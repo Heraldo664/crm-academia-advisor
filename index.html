@@ -7601,7 +7601,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.47'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.48'; // Incremente ao publicar atualizacoes;
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
 
 const TICKET_FORMACAO = 2997;
@@ -19657,14 +19657,25 @@ function limparErrosLocais() {
 (function(){
   // fundo da conversa: escritório 1 → escritório 2 → desenhos (fica salvo neste navegador)
   const OPC = ['fundo-esc1', 'fundo-esc2', 'fundo-desenho'], NOME = { 'fundo-esc1': 'Escritório', 'fundo-esc2': 'Escritório 2', 'fundo-desenho': 'Desenhos' };
-  const atual = () => { let v = 'fundo-esc1'; try { v = localStorage.getItem('aai_fundo') || v; } catch (e) {} return OPC.includes(v) ? v : 'fundo-esc1'; };
+  // a escolha fica salva no seu usuário (servidor) e no navegador: não volta sozinha ao fechar a aba
+  const doUsuario = () => { try { return (typeof user !== 'undefined' && user && user.preferencias && user.preferencias.aai_fundo) || ''; } catch (e) { return ''; } };
+  const atual = () => { let v = doUsuario(); if (!OPC.includes(v)) { try { v = localStorage.getItem('aai_fundo') || ''; } catch (e) {} } return OPC.includes(v) ? v : 'fundo-esc1'; };
+  async function salvar(v){
+    try { localStorage.setItem('aai_fundo', v); } catch (e) {}
+    try {
+      if (typeof user === 'undefined' || !user || !user.id) return;
+      user.preferencias = { ...(user.preferencias || {}), aai_fundo: v };
+      await supa('colaboradores', 'PATCH', { preferencias: user.preferencias }, `?id=eq.${user.id}`, { minimal: true, manterCache: true });
+      try { const s = JSON.parse(localStorage.getItem('crm_session') || 'null'); if (s && s.user) { s.user.preferencias = user.preferencias; localStorage.setItem('crm_session', JSON.stringify(s)); } } catch (e) {}
+    } catch (e) {}
+  }
   function aplicar(){
     const th = document.getElementById('aai-th'); if (!th) return;
     const f = atual(); OPC.forEach(c => th.classList.toggle(c, c === f));
     const main = th.parentElement; if (!main) return;
     if (getComputedStyle(main).position === 'static') main.style.position = 'relative';
     let bt = document.getElementById('aai-fundo');
-    if (!bt) { const w = document.createElement('div'); w.className = 'aai-fundo-bt'; w.innerHTML = '<button id="aai-fundo" title="Trocar o fundo da conversa"></button>'; const head = main.querySelector('.aai-head'); (head || main).after ? th.before(w) : main.appendChild(w); bt = document.getElementById('aai-fundo'); bt.onclick = () => { const i = (OPC.indexOf(atual()) + 1) % OPC.length; try { localStorage.setItem('aai_fundo', OPC[i]); } catch (e) {} aplicar(); }; }
+    if (!bt) { const w = document.createElement('div'); w.className = 'aai-fundo-bt'; w.innerHTML = '<button id="aai-fundo" title="Trocar o fundo da conversa"></button>'; const head = main.querySelector('.aai-head'); (head || main).after ? th.before(w) : main.appendChild(w); bt = document.getElementById('aai-fundo'); bt.onclick = () => { const i = (OPC.indexOf(atual()) + 1) % OPC.length; if (typeof user !== 'undefined' && user) user.preferencias = { ...(user.preferencias || {}), aai_fundo: OPC[i] }; salvar(OPC[i]); aplicar(); }; }
     const head = main.querySelector('.aai-head'); if (head && bt.parentElement) bt.parentElement.style.top = (head.offsetHeight + 10) + 'px';
     bt.textContent = '🖼 Fundo: ' + NOME[f];
   }
