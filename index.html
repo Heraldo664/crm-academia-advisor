@@ -7601,7 +7601,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.49'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.50'; // Incremente ao publicar atualizacoes;
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
 
 const TICKET_FORMACAO = 2997;
@@ -17477,7 +17477,7 @@ function limparErrosLocais() {
           ? `<button type="button" class="btn btn-sm aa-btw" title="A Bia lê as últimas mensagens (inclusive as suas) e continua a conversa do ponto em que parou" onclick="aaAcaoLead('devolver','${id}')" style="background:#dc2626!important;border-color:#dc2626!important;color:#fff!important"><svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:6px"><path d="M2 1l9 5-9 5z" fill="#fff"/></svg>Liberar</button>`
           : `<button type="button" class="btn btn-sm aa-btw" title="A Bia para de responder nesta conversa e você assume" onclick="aaAcaoLead('assumir','${id}')">⏸ Pausar</button>`}
         ${lead.status === 'Fechado' ? `<button type="button" class="btn btn-sm aa-btw" title="O aluno foi aprovado ou promovido: registra a conquista e a Bia parabeniza, pede um depoimento em vídeo e envia o link de indicação" onclick="aaConquista('${id}')">🏆 Registrar conquista</button>` : ''}
-        <button type="button" class="btn btn-sm aa-btw" title="O lead faltou à consultoria: marca no-show e envia 2 novos horários pelo WhatsApp" onclick="aaAcaoLead('noshow','${id}')">No-show: oferecer novo horário</button>
+        <button type="button" class="btn btn-sm aa-btw" title="O lead faltou à consultoria: marca no-show e manda a mensagem de no-show com o site. Se ele já tinha feito consultoria antes, não oferece nova videochamada." onclick="aaAcaoLead('noshow','${id}')">No-show</button>
         <span id="aa-wa-msg" style="font-size:13px"></span>
       </div></div>`;
     const r = lead.respostas || {};
@@ -17535,7 +17535,7 @@ function limparErrosLocais() {
   };
   window.aaAcaoLead = async function(acao, id){
     const msg = document.getElementById('aa-wa-msg');
-    if (acao === 'noshow' && !confirm('Marcar no-show e mandar ao lead 2 opções de novo horário pelo WhatsApp?')) return;
+    if (acao === 'noshow' && !confirm('Marcar no-show? A pessoa recebe a mensagem de que faltou, com o site da Formação. Se ela já tinha feito consultoria antes, não será oferecida nova videochamada.')) return;
     try {
       await aaCall('aa-whatsapp', acao, { lead_id: id });
       const r = await get('leads', `?id=eq.${id}&select=*`);
@@ -18243,7 +18243,7 @@ function limparErrosLocais() {
         <div class="aai-acts">
           ${pausada ? `<button class="btn btn-sm aai-liberar" title="A Bia está pausada nesta conversa. Clique para liberar: ela lê as últimas mensagens (inclusive as suas) e continua do ponto em que parou" onclick="aaiAcao('devolver')"><svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:6px"><path d="M2 1l9 5-9 5z" fill="#fff"/></svg>Liberar</button>` : `<button class="btn btn-primary btn-sm" title="A Bia para de responder nesta conversa e você assume" onclick="aaiAcao('assumir')">⏸ Pausar</button>`}
           <button class="btn btn-sm aai-bt" title="Abre o cadastro completo do lead no CRM" onclick="aaiFicha()">Abrir ficha</button>
-          <button class="btn btn-sm aai-bt" title="O lead faltou à consultoria: marca no-show e envia 2 novos horários pelo WhatsApp" onclick="aaiAcao('noshow')">No-show</button>
+          <button class="btn btn-sm aai-bt" title="O lead faltou à consultoria: marca no-show e manda a mensagem de no-show com o site. Se ele já tinha feito consultoria antes, não oferece nova videochamada." onclick="aaiAcao('noshow')">No-show</button>
           <button class="btn btn-sm aai-bt" title="Gera o link de pagamento no Asaas e envia ao lead pelo WhatsApp. Quando ele pagar, o lead vira Fechado sozinho e a Bia começa o acompanhamento do aluno." onclick="aaiCobrar()">💳 Cobrar</button>
           <button class="btn btn-sm aai-bt" title="Condição exclusiva: parte do valor fica para depois da contratação ou promoção. O sistema avisa quando ele conquistar e a Bia lembra do combinado 10 dias depois." onclick="aaiPosConquista()">🤝 ${l.respostas && l.respostas._pos_conquista ? 'Combinado ✓' : 'Pós-conquista'}</button>
           <button class="btn btn-sm aai-bt" title="Você ligou e o lead não atendeu: envia o modelo &quot;Tentei te ligar&quot; com o seu nome (funciona mesmo fora da janela de 24 h)" onclick="aaiModelo('aa_tentei_ligar')">📞 Tentei ligar</button>
@@ -18319,7 +18319,7 @@ function limparErrosLocais() {
   window.aaiFicha = () => { const l = leadDe(st.sel); if (!l) return; if (leads.find(x => String(x.id) === String(l.id))) editLead(l.id); else openLeadModal(l); };
   window.aaiAcao = async acao => {
     const msg = document.getElementById('aai-msg');
-    if (acao === 'noshow' && !confirm('Marcar no-show e mandar ao lead 2 opções de novo horário pelo WhatsApp?')) return;
+    if (acao === 'noshow' && !confirm('Marcar no-show? A pessoa recebe a mensagem de que faltou, com o site da Formação. Se ela já tinha feito consultoria antes, não será oferecida nova videochamada.')) return;
     try {
       const res = await call(acao, { lead_id: st.sel });
       const r = await get('leads', `?id=eq.${st.sel}&select=*`); const novo = r && r[0];
@@ -19027,7 +19027,7 @@ function limparErrosLocais() {
   window.agSemLink = () => alert('Este Closer ainda não tem link de sala.\n\nEm Admin → Automação e Diagnóstico → Closers e agenda, cole o link fixo da sala (Google Meet, Zoom ou Teams) no campo "Link da sala".');
   window.agWhats = id => { navigateTo('conversas'); setTimeout(() => window.aaiAbrir && aaiAbrir(String(id)), 300); };
   window.agReagendar = async id => { if (!confirm('Enviar ao lead 2 novos horários pelo WhatsApp para reagendar?')) return; try { await call('reagendar', { lead_id: id }); A.carregadoEm = 0; carregarExtras(true); alert('Horários enviados ao lead.'); } catch (e) { alert(e.message); } };
-  window.agNoShow = async id => { if (!confirm('Marcar no-show e enviar ao lead 2 opções de novo horário?')) return; try { await call('noshow', { lead_id: id }); A.carregadoEm = 0; carregarExtras(true); } catch (e) { alert(e.message); } };
+  window.agNoShow = async id => { if (!confirm('Marcar no-show? A pessoa recebe a mensagem de que faltou, com o site da Formação. Se ela já tinha feito consultoria antes, não será oferecida nova videochamada.')) return; try { await call('noshow', { lead_id: id }); A.carregadoEm = 0; carregarExtras(true); } catch (e) { alert(e.message); } };
 
   // o Closer clicou em "Entrar na reunião": 1 h depois, se ninguém registrar o resultado, a consultoria vira "Diagnóstico Realizado"
   window.agEntrou = (leadId, ehCall) => { if (!ehCall) call('reuniao_entrou', { lead_id: leadId }).catch(() => {}); };
@@ -19057,7 +19057,7 @@ function limparErrosLocais() {
     const amanha = somaDias(hojeSP(), 1);
     m.querySelectorAll('input[name=agr]').forEach(r => r.onchange = () => {
       const v = r.value;
-      campos.innerHTML = (v === 'realizado' || v === 'noshow' || v === 'cancelar_consultoria') ? `<div class="ag-sub">${v === 'cancelar_consultoria' ? 'Cancela a consultoria e libera o horário na agenda (inclusive no Google). A Bia continua a conversa e remarca quando o lead chamar.' : v === 'noshow' ? 'A Bia manda 2 novos horários para o lead pelo WhatsApp.' : 'A Bia faz o acompanhamento pós-consultoria a partir de amanhã. Registre a decisão depois, quando houver.'}</div>`
+      campos.innerHTML = (v === 'realizado' || v === 'noshow' || v === 'cancelar_consultoria') ? `<div class="ag-sub">${v === 'cancelar_consultoria' ? 'Cancela a consultoria e libera o horário na agenda (inclusive no Google). A Bia continua a conversa e remarca quando o lead chamar.' : v === 'noshow' ? 'A pessoa recebe a mensagem de no-show com o site da Formação. Se já tinha feito consultoria antes, não terá nova videochamada e a Bia só conversa se ela interagir.' : 'A Bia faz o acompanhamento pós-consultoria a partir de amanhã. Registre a decisão depois, quando houver.'}</div>`
         : v === 'matriculou' ? `<div class="campo">Programa<select id="agr-prog">${(progs.length ? progs : ['Formação Banker & Advisor', 'MBA Advisory, Wealth & Private Banking']).map(p => `<option>${esc(p)}</option>`).join('')}</select></div><div class="campo">Valor da venda (R$)<input id="agr-valor" inputmode="decimal" placeholder="Ex: 3.997"></div>`
         : v === 'proposta' ? `<div class="campo">Data de retorno combinada<input type="date" id="agr-data" value="${somaDias(hojeSP(), 2)}" min="${amanha}"></div><div class="ag-sub" style="margin-top:6px">Cria as tarefas de follow-up em D+1 e na data de retorno.</div>`
         : v === 'pensar' ? `<div class="campo">O que ele quer pensar?<select id="agr-mot"><option>Investimento</option><option>Momento / tempo</option><option>Falar com cônjuge ou família</option><option>Comparar com outras opções</option><option>Confiança / resultado</option><option>Outro</option></select></div><div class="ag-sub" style="margin-top:6px">Cria as tarefas de follow-up em D+1 e D+3.</div>`
