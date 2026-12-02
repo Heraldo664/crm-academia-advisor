@@ -7601,7 +7601,9 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.51'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.54'; // Incremente ao publicar atualizacoes;
+// quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
+function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
 
 const TICKET_FORMACAO = 2997;
@@ -9435,7 +9437,64 @@ function setDashView(v) {
   if (v === 'individual') renderDashIndividual();
 }
 
+// ===== Programa de indicação (R$ 150 no Pix no 8º dia após a matrícula do indicado) =====
+async function renderIndicacoes() {
+  const pg = document.getElementById('page-dashboard'); if (!pg) return;
+  let box = document.getElementById('dash-indicacoes');
+  if (!box) { box = document.createElement('div'); box.id = 'dash-indicacoes'; box.style.cssText = 'margin:18px 0'; const h = pg.querySelector('.page-header'); h ? h.after(box) : pg.prepend(box); }
+  if (!user || !['admin', 'sdr'].includes(user.papel)) { box.innerHTML = ''; return; }
+  const e = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  let lst = [];
+  try { lst = await get('aa_indicacoes', '?select=*&order=criado_em.desc&limit=500') || []; } catch (er) { box.innerHTML = '<div class="card" style="padding:14px">Programa de indicação: rode o SQL 35 no Supabase para ativar.</div>'; return; }
+  const brl = v => 'R$ ' + Number(v || 0).toFixed(2).replace('.', ',');
+  const n = s => lst.filter(i => i.status === s);
+  const aPagar = n('a_pagar'), pago = n('pago'), pend = n('pendente');
+  const rank = {}; lst.filter(i => i.status !== 'nao_elegivel').forEach(i => { const k = i.aluno_nome || i.aluno_id; rank[k] = rank[k] || { ind: 0, mat: 0 }; rank[k].ind++; if (['a_pagar', 'pago'].includes(i.status)) rank[k].mat++; });
+  const top = Object.entries(rank).sort((a, b) => b[1].mat - a[1].mat || b[1].ind - a[1].ind).slice(0, 5);
+  const hoje = new Date().toISOString().slice(0, 10);
+  const card = (t, v, c) => `<div style="flex:1;min-width:140px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px"><div style="font-size:12px;color:var(--text2)">${t}</div><div style="font-size:22px;font-weight:800;color:${c || 'var(--text)'}">${v}</div></div>`;
+  box.innerHTML = `<div class="card" style="padding:16px;border-radius:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:16px">🤝 Programa de indicação · R$ 150 no Pix</div><div style="font-size:12px;color:var(--text2)">Pix no 8º dia após a matrícula do indicado</div></div>
+    ${user.papel === 'admin' ? `<div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:10px">
+      <button class="btn btn-ghost btn-sm" onclick="indicacaoTeste()">✉️ Enviar teste para mim</button>
+      <button class="btn btn-primary btn-sm" onclick="indicacaoDisparar()">📣 Enviar programa de indicação</button>
+      <span id="ind-msg" style="font-size:12px;color:var(--text2)"></span></div>` : ''}
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+      ${card('Indicações recebidas', lst.filter(i => i.status !== 'nao_elegivel').length)}
+      ${card('Em andamento', pend.length)}
+      ${card('Matrículas por indicação', aPagar.length + pago.length, '#22c55e')}
+      ${card('A pagar', brl(aPagar.reduce((s, i) => s + Number(i.valor || 0), 0)), '#f59e0b')}
+      ${card('Pago', brl(pago.reduce((s, i) => s + Number(i.valor || 0), 0)))}
+    </div>
+    ${aPagar.length ? `<div style="font-weight:700;margin:6px 0">A pagar</div>` + aPagar.map(i => `<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--border)">
+      <div style="flex:1;min-width:220px"><b>${e(i.aluno_nome)}</b> · indicou ${e(i.lead_nome)}<br><span style="font-size:12px;color:var(--text2)">Pix: ${e(i.chave_pix || 'sem chave (a Bia pede ao aluno)')} · pagar em ${e(String(i.pagar_em || '').slice(0, 10))}${String(i.pagar_em || '').slice(0, 10) <= hoje ? ' · <b style="color:#f59e0b">HOJE</b>' : ''}</span></div>
+      <button class="btn btn-primary btn-sm" onclick="indicacaoPaga('${e(i.id)}')">Marcar como pago</button></div>`).join('') : '<div style="font-size:13px;color:var(--text2)">Nenhum Pix a pagar agora.</div>'}
+    ${top.length ? `<div style="font-weight:700;margin:12px 0 6px">Alunos que mais indicam</div>` + top.map(([k, v], ix) => `<div style="font-size:13px;padding:3px 0">${ix + 1}. ${e(k)} · ${v.ind} indicação(ões) · ${v.mat} matrícula(s)</div>`).join('') : ''}
+  </div>`;
+}
+async function chamarWa(acao, extra) {
+  const r = await fetch(SUPA_URL + '/functions/v1/aa-whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY },
+    body: JSON.stringify({ acao, colaborador_id: user && user.id, session_token: user && user.session_token, ...extra }) });
+  const j = await r.json().catch(() => ({})); if (!r.ok || j.erro) throw new Error(j.erro || ('HTTP ' + r.status)); return j;
+}
+window.indicacaoTeste = async () => {
+  const m = document.getElementById('ind-msg'); const tel = prompt('WhatsApp para o teste (com DDD):', user.telefone || ''); if (tel === null) return;
+  m.textContent = 'Enviando teste...';
+  try { const j = await chamarWa('indicacao_programa', { modo: 'teste', telefone: tel }); m.textContent = j.msg || 'Teste enviado.'; } catch (e) { m.textContent = '❌ ' + e.message; }
+};
+window.indicacaoDisparar = async () => {
+  const m = document.getElementById('ind-msg');
+  if (!confirm('Enviar o programa de indicação para os alunos ativos? Vai em lotes: WhatsApp 30 por dia e e-mail 20 por hora, sem repetir para quem já recebeu.')) return;
+  m.textContent = 'Agendando envios...';
+  try { const j = await chamarWa('indicacao_programa', { modo: 'disparar' }); m.textContent = j.msg || 'Agendado.'; } catch (e) { m.textContent = '❌ ' + e.message; }
+};
+window.indicacaoPaga = async (id) => {
+  if (!confirm('Confirmar que o Pix de R$ 150 desta indicação foi pago?')) return;
+  try { await supa('aa_indicacoes', 'PATCH', { status: 'pago', pago_em: new Date().toISOString() }, `?id=eq.${id}`, { minimal: true }); } catch (er) { alert('Não consegui marcar como pago: ' + (er.message || er)); }
+  renderIndicacoes();
+};
 function renderDashboard() {
+  setTimeout(() => renderIndicacoes().catch(() => {}), 0);
   const toggle = document.getElementById('dash-view-toggle');
   if (user.papel === 'admin') {
     toggle.style.display = 'flex';
@@ -10138,7 +10197,7 @@ function renderNextActions() {
   // Closer → apenas leads onde é closer responsável
   const visibleLeads = leads.filter(l => {
     if (!user) return false;
-    if (user.papel === 'admin') return true;
+    if (verTudo()) return true;
     if (user.papel === 'sdr') return l.sdr_id === user.id;
     if (user.papel === 'closer') return l.closer_nome === user.nome;
     return false;
@@ -10602,7 +10661,7 @@ Passando pra te lembrar da nossa conversa. Muitos bancários que ajudamos estava
 }
 
 function renderFollowupPanel() {
-  const visible = user.papel === 'admin' || user.papel === 'closer'
+  const visible = verTudo() || user.papel === 'closer'
     ? leads
     : leads.filter(l => l.sdr_id === user.id || l.sdr_nome === user.nome);
 
@@ -11208,6 +11267,8 @@ function openLeadModal(lead = null) {
   window._leadModalSujo = false;
   window._statusAoAbrirModal = null;
   document.getElementById('modal-lead-title').textContent = lead ? 'Editar Lead' : 'Novo Lead';
+  { const ip = lead && lead.respostas && lead.respostas.indicado_por; const t = document.getElementById('modal-lead-title');
+    if (ip && ip.nome) { const sp = document.createElement('span'); sp.textContent = '🤝 Indicado por ' + ip.nome; sp.style.cssText = 'margin-left:10px;font-size:12px;font-weight:700;padding:3px 10px;border-radius:999px;background:rgba(34,197,94,.15);color:#22c55e;border:1px solid rgba(34,197,94,.4);vertical-align:middle'; t.appendChild(sp); } }
   const fields = ['nome','empresa','cargo','linkedin','telefone','email','cidade','cert','programa','objetivo','status','data-diag','closer','data-compra','motivo-perda','obs','id','principal-objetivo','area-interesse','processos-reprovados','instituicao-desejada','faixa-salarial','origem','turma','inicio-curso','encerramento-curso','valor'];
   fields.forEach(f => { const el = document.getElementById('l-' + f); if (el) el.value = ''; });
   document.getElementById('l-status').value = 'Contatado';
@@ -12259,7 +12320,7 @@ setInterval(() => { if (document.getElementById('events-board')) { _evAgsEm = 0;
 function renderEventsBoard() {
   if (!document.getElementById('events-board')) return;
   if (!_evAgs) { evCarregarAgs(); }
-  const meu = l => user.papel === 'sdr' ? l.sdr_id === user.id : user.papel === 'closer' ? l.closer_nome === user.nome : true;
+  const meu = l => verTudo() ? true : user.papel === 'sdr' ? l.sdr_id === user.id : user.papel === 'closer' ? l.closer_nome === user.nome : true;
   const leadPor = id => leads.find(l => String(l.id) === String(id));
   const hojeStr = todayStr();
   const limite = new Date(Date.now() - 3 * 86400e3).toISOString().slice(0, 10);
@@ -14151,7 +14212,7 @@ function onStatusReuniaoChange() {
 // ── Visibilidade de leads por papel ──────────────────────────────────
 function isLeadVisivel(l) {
   if (!user) return false;
-  if (user.papel === 'admin') return true;
+  if (verTudo()) return true;
   if (user.papel === 'sdr') return l.sdr_id === user.id;
   if (user.papel === 'closer') return l.closer_nome === user.nome;
   return false;
@@ -15028,7 +15089,7 @@ function checkComprasAgendadasHoje() {
   const candidatos = leads.filter(l =>
     l.status === 'Compra Agendada' &&
     l.data_compra_prevista === hoje &&
-    (user.papel === 'admin' || l.sdr_id === user.id || l.closer_nome === user.nome)
+    (verTudo() || l.sdr_id === user.id || l.closer_nome === user.nome)
   );
   for (const lead of candidatos) {
     const jaNaFila = comprasHojeQueue.some(l => l.id === lead.id) || (currentCompraHojePopup && currentCompraHojePopup.id === lead.id);
@@ -18238,7 +18299,7 @@ function limparErrosLocais() {
       <div class="aai-head">
         <button class="btn btn-ghost btn-sm aai-back" onclick="aaiVoltar()">← Contatos</button>
         <div><h3>${esc(l.nome || 'Sem nome')} ${window.aaFaixaBadge ? aaFaixaBadge(l) : ''}</h3>
-          <div class="aai-sub aai-sub2">${l.status ? `<span class="aai-st" style="--c:${corStatus(l.status)}">${esc(l.status)}</span>` : ''}${(l.produto_sugerido || l.programa) ? `<span class="aai-prog">${/mba/i.test(l.programa || l.produto_sugerido || '') ? 'MBA' : 'FBA'}</span>` : ''}${l.respostas && l.respostas._pos_conquista ? `<span class="aai-prog" title="Combinado pós-conquista" style="border-color:#f5a623;color:#f5a623">🤝 ${esc({ aguardando: 'aguardando conquista', conquistou: 'conquistou', cobrado: 'lembrado', link_enviado: 'link enviado', pago: 'pago' }[l.respostas._pos_conquista.status] || '')}</span>` : ''}</div>
+          <div class="aai-sub aai-sub2">${l.status ? `<span class="aai-st" style="--c:${corStatus(l.status)}">${esc(l.status)}</span>` : ''}${l.respostas && l.respostas.indicado_por && l.respostas.indicado_por.nome ? `<span class="aai-st" style="--c:#22c55e" title="Veio por indicação de aluno">🤝 Indicado por ${esc(l.respostas.indicado_por.nome)}</span>` : ''}${(l.produto_sugerido || l.programa) ? `<span class="aai-prog">${/mba/i.test(l.programa || l.produto_sugerido || '') ? 'MBA' : 'FBA'}</span>` : ''}${l.respostas && l.respostas._pos_conquista ? `<span class="aai-prog" title="Combinado pós-conquista" style="border-color:#f5a623;color:#f5a623">🤝 ${esc({ aguardando: 'aguardando conquista', conquistou: 'conquistou', cobrado: 'lembrado', link_enviado: 'link enviado', pago: 'pago' }[l.respostas._pos_conquista.status] || '')}</span>` : ''}</div>
           <div class="aai-sub">${l.respostas && l.respostas._bloqueado ? '<b style="color:#ff6b6b">⛔ Contato bloqueado</b>' : (pausada ? '<b style="color:#f5a623">⏸ Bia pausada: você está no controle</b>' : '<b style="color:#22c97b">🟢 Bia respondendo sozinha</b>') + (l.opt_out ? ' · <b style="color:#ff6b6b">pediu para não receber mensagens</b>' : '')}</div></div>
         <div class="aai-acts">
           ${pausada ? `<button class="btn btn-sm aai-liberar" title="A Bia está pausada nesta conversa. Clique para liberar: ela lê as últimas mensagens (inclusive as suas) e continua do ponto em que parou" onclick="aaiAcao('devolver')"><svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-1px;margin-right:6px"><path d="M2 1l9 5-9 5z" fill="#fff"/></svg>Liberar</button>` : `<button class="btn btn-primary btn-sm" title="A Bia para de responder nesta conversa e você assume" onclick="aaiAcao('assumir')">⏸ Pausar</button>`}
@@ -18923,7 +18984,7 @@ function limparErrosLocais() {
       ids.forEach(id => A.leadsEm[id] = Date.now());
       if (ids.length) {
         const fr = await get('leads', `?id=in.(${ids.join(',')})&select=*`).catch(() => []);
-        (fr || []).forEach(n => { const i = leads.findIndex(l => String(l.id) === String(n.id)); if (i >= 0) Object.assign(leads[i], n); else if (user.papel === 'admin') leads.push(n); });
+        (fr || []).forEach(n => { const i = leads.findIndex(l => String(l.id) === String(n.id)); if (i >= 0) Object.assign(leads[i], n); else if (verTudo()) leads.push(n); });
       }
     } catch (e) {}
     renderNova();
@@ -18933,7 +18994,7 @@ function limparErrosLocais() {
   }
   function itens(aba){
     const [de, ate] = intervalo(aba);
-    const meu = l => user.papel === 'admin' || l.closer_nome === user.nome || l.sdr_id === user.id;
+    const meu = l => verTudo() || l.closer_nome === user.nome || l.sdr_id === user.id;
     const lista = [];
     for (const l of leads) {
       if (!l.data_diagnostico || l.data_diagnostico < de || l.data_diagnostico > ate || !meu(l)) continue;
@@ -19134,7 +19195,7 @@ function limparErrosLocais() {
       const ents = await get('aa_agendamentos', `?select=id,lead_id,closer_id,lead_entrou_em&lead_entrou_em=gte.${desde}`).catch(() => []);
       for (const a of ents || []) {
         const l = leads.find(x => String(x.id) === String(a.lead_id));
-        const meu = user.papel === 'admin' || (l && (l.closer_nome === user.nome || l.sdr_id === user.id)) || A.closers.some(c => c.id === a.closer_id && String(c.colaborador_id) === String(user.id));
+        const meu = verTudo() || (l && (l.closer_nome === user.nome || l.sdr_id === user.id)) || A.closers.some(c => c.id === a.closer_id && String(c.colaborador_id) === String(user.id));
         if (!meu) continue;
         alertar(`entrou-${a.id}`, '🟢 Lead entrou na sala', `${l?.nome || 'Seu lead'} tocou em "Entrar na consultoria". Entre na reunião agora.`, () => navigateTo('leads'));
       }
