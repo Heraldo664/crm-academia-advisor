@@ -784,6 +784,10 @@ async function enviarPedidoEsqueciSenha() {
         </div>
       </div>
       </div>
+      <div id="dash-filtros" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
+        <select id="dash-f-origem" onchange="renderDashboard()" title="Filtrar por origem" style="color-scheme:dark;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700"><option value="">Todas as origens</option></select>
+        <select id="dash-f-utm" onchange="renderDashboard()" title="Filtrar por utm_source" style="color-scheme:dark;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700"><option value="">Todos os utm_source</option></select>
+      </div>
       <div class="view-toggle" id="dash-view-toggle" style="display:none">
         <button class="view-btn active" id="dvt-geral" onclick="setDashView('geral')">Visão Geral</button>
         <button class="view-btn" id="dvt-individual" onclick="setDashView('individual')">Por Colaborador</button>
@@ -7601,7 +7605,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.56'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.57'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9496,7 +9500,23 @@ window.indicacaoPaga = async (id) => {
   try { await supa('aa_indicacoes', 'PATCH', { status: 'pago', pago_em: new Date().toISOString() }, `?id=eq.${id}`, { minimal: true }); } catch (er) { alert('Não consegui marcar como pago: ' + (er.message || er)); }
   renderIndicacoes();
 };
+function preencherFiltrosDash() {
+  const fo = document.getElementById('dash-f-origem'), fu = document.getElementById('dash-f-utm'); if (!fo || !fu) return;
+  const opts = (sel, vals, rot) => { const atual = sel.value; const lst = [...new Set(vals.filter(Boolean))].sort(); sel.innerHTML = `<option value="">${rot}</option>` + lst.map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${String(v).replace(/</g, '&lt;')}</option>`).join(''); if (lst.includes(atual)) sel.value = atual; };
+  opts(fo, ['diagnostico-alta-renda', ...leads.map(l => l.origem)], 'Todas as origens');
+  opts(fu, ['mailerfind', ...leads.map(l => l.utm_source)], 'Todos os utm_source');
+}
 function renderDashboard() {
+  preencherFiltrosDash();
+  const fo = (document.getElementById('dash-f-origem') || {}).value || '', fu = (document.getElementById('dash-f-utm') || {}).value || '';
+  if (fo || fu) {   // filtro de origem / utm_source: o Dashboard inteiro passa a contar só esses leads
+    const todos = leads;
+    leads = todos.filter(l => (!fo || l.origem === fo) && (!fu || l.utm_source === fu));
+    try { return renderDashboardBase(); } finally { leads = todos; }
+  }
+  return renderDashboardBase();
+}
+function renderDashboardBase() {
   setTimeout(() => renderIndicacoes().catch(() => {}), 0);
   const toggle = document.getElementById('dash-view-toggle');
   if (user.papel === 'admin') {
