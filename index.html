@@ -7601,7 +7601,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.55'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.56'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -10862,7 +10862,7 @@ function applyAgendaPanelVisibility() {
   const panel = document.getElementById('closer-agenda-panel');
   if (!panel) return;
   const shouldShow = panel.dataset.shouldShow === '1';
-  panel.style.display = (shouldShow && currentView === 'list') ? 'block' : 'none';
+  panel.style.display = (shouldShow && (currentView === 'list' || (user && user.papel === 'sdr' && verTudo()))) ? 'block' : 'none';
 }
 
 // ── Ações rápidas de um item da Agenda de Hoje (sem precisar abrir o
@@ -10949,20 +10949,20 @@ function renderCloserAgenda() {
   if (!panel || !list) return;
 
   // Só mostrar para Closer (e Admin que quer ver)
-  if (user.papel === 'sdr') { panel.dataset.shouldShow = '0'; applyAgendaPanelVisibility(); return; }
+  if (user.papel === 'sdr' && !verTudo()) { panel.dataset.shouldShow = '0'; applyAgendaPanelVisibility(); return; }
 
   const hoje = todayStr();
   if (dateEl) dateEl.textContent = formatDate(hoje);
 
   // Tarefas de hoje do Closer (call_fechamento) ordenadas por hora
   const tarefasHoje = tarefas
-    .filter(t => t.data === hoje && (user.papel === 'admin' || t.colaborador_id === user.id))
+    .filter(t => t.data === hoje && (verTudo() || t.colaborador_id === user.id))
     .sort((a, b) => (a.hora || '99:99').localeCompare(b.hora || '99:99'));
 
   // Também leads com diagnóstico agendado para hoje
   const diagHoje = leads.filter(l =>
     l.data_diagnostico === hoje &&
-    (user.papel === 'admin' || l.closer_nome === user.nome)
+    (verTudo() || l.closer_nome === user.nome)
   );
 
   if (!tarefasHoje.length && !diagHoje.length) {
@@ -19079,7 +19079,7 @@ function limparErrosLocais() {
     const list = document.getElementById('closer-agenda-list');
     const dateEl = document.getElementById('closer-agenda-date');
     if (!panel || !list || !user) return;
-    if (user.papel === 'sdr' || user.papel === 'mentor') { panel.dataset.shouldShow = '0'; if (typeof applyAgendaPanelVisibility === 'function') applyAgendaPanelVisibility(); return; }
+    if ((user.papel === 'sdr' && !verTudo()) || user.papel === 'mentor') { panel.dataset.shouldShow = '0'; if (typeof applyAgendaPanelVisibility === 'function') applyAgendaPanelVisibility(); return; }
     panel.dataset.shouldShow = '1'; if (typeof applyAgendaPanelVisibility === 'function') applyAgendaPanelVisibility();
     const tit = panel.querySelector('.panel-title span'); if (tit && !tit.dataset.ok) { tit.dataset.ok = 1; tit.lastChild.textContent = ' Minha agenda'; }
     const desc = panel.querySelector('p'); if (desc) desc.textContent = 'Consultorias e calls em ordem cronológica. Entre na reunião, leia o briefing e registre o resultado em um clique.';
