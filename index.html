@@ -7601,7 +7601,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.54'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.55'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9479,8 +9479,11 @@ async function chamarWa(acao, extra) {
 }
 window.indicacaoTeste = async () => {
   const m = document.getElementById('ind-msg'); const tel = prompt('WhatsApp para o teste (com DDD):', user.telefone || ''); if (tel === null) return;
+  let em = ''; try { em = localStorage.getItem('aa_email_teste') || user.email || ''; } catch (e) {}
+  em = prompt('E-mail para o teste:', em); if (em === null) return;
+  try { localStorage.setItem('aa_email_teste', em); } catch (e) {}
   m.textContent = 'Enviando teste...';
-  try { const j = await chamarWa('indicacao_programa', { modo: 'teste', telefone: tel }); m.textContent = j.msg || 'Teste enviado.'; } catch (e) { m.textContent = '❌ ' + e.message; }
+  try { const j = await chamarWa('indicacao_programa', { modo: 'teste', telefone: tel, email: em }); m.textContent = j.msg || 'Teste enviado.'; } catch (e) { m.textContent = '❌ ' + e.message; }
 };
 window.indicacaoDisparar = async () => {
   const m = document.getElementById('ind-msg');
