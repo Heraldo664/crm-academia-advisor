@@ -7605,7 +7605,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.57'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.59'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9476,6 +9476,57 @@ async function renderIndicacoes() {
     ${top.length ? `<div style="font-weight:700;margin:12px 0 6px">Alunos que mais indicam</div>` + top.map(([k, v], ix) => `<div style="font-size:13px;padding:3px 0">${ix + 1}. ${e(k)} · ${v.ind} indicação(ões) · ${v.mat} matrícula(s)</div>`).join('') : ''}
   </div>`;
 }
+// ===== Campanha de e-mail frio (Mailerfind): diagnósticos, WhatsApp, Clube, agendamentos e matrículas =====
+const CAMP_EMAIL_TEXTO = 'Vim pelo e-mail do Diagn';
+async function renderCampanhaEmail() {
+  const pg = document.getElementById('page-dashboard'); if (!pg) return;
+  let box = document.getElementById('dash-campanha-email');
+  if (!box) { box = document.createElement('div'); box.id = 'dash-campanha-email'; box.style.cssText = 'margin:18px 0'; const ref = document.getElementById('dash-indicacoes') || pg.querySelector('.page-header'); ref ? ref.after(box) : pg.prepend(box); }
+  if (!user || user.papel !== 'admin') { box.innerHTML = ''; return; }
+  const e = (t) => String(t ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const dia = (iso) => { if (!iso) return null; const d = new Date(iso); return isNaN(d) ? null : new Date(d.getTime() - 3 * 3600e3).toISOString().slice(0, 10); };
+  let ls = [], wa = [];
+  try {
+    [ls, wa] = await Promise.all([
+      getAll('leads', '?select=id,nome,status,origem,utm_source,utm_medium,utm_content,criado_em,data_compra_prevista,respostas&utm_source=in.(email,mailerfind)'),
+      getAll('whatsapp_conversas', `?select=lead_id,enviada_em&remetente=eq.lead&texto=ilike.*${encodeURIComponent(CAMP_EMAIL_TEXTO)}*&order=enviada_em.asc`),
+    ]);
+  } catch (er) { box.innerHTML = '<div class="card" style="padding:14px">Campanha de e-mail: rode o SQL 40 no Supabase para ativar.</div>'; return; }
+  const waLead = {}; wa.forEach(m => { if (m.lead_id && !waLead[m.lead_id]) waLead[m.lead_id] = m.enviada_em; });
+  const idsWa = Object.keys(waLead).filter(id => !ls.some(l => String(l.id) === id));
+  if (idsWa.length) { for (let i = 0; i < idsWa.length; i += 150) ls = ls.concat(await get('leads', `?select=id,nome,status,origem,utm_source,utm_medium,utm_content,criado_em,data_compra_prevista,respostas&id=in.(${idsWa.slice(i, i + 150).join(',')})`).catch(() => [])); }
+  const ids = ls.map(l => String(l.id));
+  let ags = [];
+  for (let i = 0; i < ids.length; i += 150) ags = ags.concat(await get('aa_agendamentos', `?select=lead_id,criado_em,status&lead_id=in.(${ids.slice(i, i + 150).join(',')})`).catch(() => []));
+  const linhas = {}; const L = (d) => (linhas[d] = linhas[d] || { e1: 0, e2: 0, e3: 0, out: 0, wa: 0, ag: 0, mat: 0, ouro: 0, diam: 0 });
+  const tot = { e1: 0, e2: 0, e3: 0, out: 0, wa: 0, ag: 0, mat: 0, ouro: 0, diam: 0 };
+  const soma = (d, k) => { tot[k]++; if (d) L(d)[k]++; };
+  ls.forEach(l => {
+    const r = l.respostas || {}; const ehEmail = ['email', 'mailerfind'].includes(l.utm_source);
+    if (ehEmail && (r._diag_ar_em || l.origem === 'diagnostico-alta-renda')) { const c = String(l.utm_content || '').replace(/[^0-9]/g, ''); soma(dia(r._diag_ar_em || l.criado_em), c === '1' ? 'e1' : c === '2' ? 'e2' : c === '3' ? 'e3' : 'out'); }
+    if (waLead[l.id]) soma(dia(waLead[l.id]), 'wa');
+    if (r._clube_comprou) soma(dia(r._clube_comprou), r._clube_ingresso === 'Diamante' ? 'diam' : 'ouro');
+    if (l.status === 'Fechado') soma(dia(l.data_compra_prevista || l.criado_em), 'mat');
+  });
+  const agLead = {}; ags.filter(a => a.status !== 'cancelado').forEach(a => { if (!agLead[a.lead_id] || a.criado_em < agLead[a.lead_id]) agLead[a.lead_id] = a.criado_em; });
+  Object.values(agLead).forEach(d => soma(dia(d), 'ag'));
+  const dias = Object.keys(linhas).sort().reverse();
+  const card = (t, v, c) => `<div style="flex:1;min-width:120px;background:var(--surface2);border:1px solid var(--border);border-radius:12px;padding:12px 14px"><div style="font-size:12px;color:var(--text2)">${t}</div><div style="font-size:22px;font-weight:800;color:${c || 'var(--text)'}">${v}</div></div>`;
+  const th = (t) => `<th style="text-align:center;padding:6px 8px;font-size:12px">${t}</th>`, td = (v) => `<td style="text-align:center;padding:6px 8px">${v || '·'}</td>`;
+  box.innerHTML = `<div class="card" style="padding:16px;border-radius:14px">
+    <div style="display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap"><div style="font-weight:800;font-size:16px">✉️ Campanha de e-mail frio · Mailerfind</div><div style="font-size:12px;color:var(--text2)">utm_source = email · WhatsApp com "Vim pelo e-mail do Diagnóstico Alta Renda"</div></div>
+    <div style="display:flex;gap:10px;flex-wrap:wrap;margin:12px 0">
+      ${card('Diagnósticos · e-mail 1', tot.e1)}${card('Diagnósticos · e-mail 2', tot.e2)}${card('Diagnósticos · e-mail 3', tot.e3)}
+      ${card('Conversas no WhatsApp', tot.wa, '#38bdf8')}${card('Clube · Ouro', tot.ouro, '#f59e0b')}${card('Clube · Diamante', tot.diam, '#a78bfa')}
+      ${card('Agendamentos', tot.ag)}${card('Matrículas', tot.mat, '#22c55e')}
+    </div>
+    ${tot.out ? `<div style="font-size:12px;color:var(--text2);margin-bottom:8px">+ ${tot.out} diagnóstico(s) com utm_source=email sem e-mail identificado (utm_content vazio).</div>` : ''}
+    ${dias.length ? `<div class="table-wrap"><table><thead><tr><th style="padding:6px 8px;font-size:12px">Dia</th>${th('Diag. e1')}${th('Diag. e2')}${th('Diag. e3')}${th('WhatsApp')}${th('Ouro')}${th('Diamante')}${th('Agend.')}${th('Matríc.')}</tr></thead><tbody>
+      ${dias.map(d => { const x = linhas[d]; return `<tr><td style="padding:6px 8px;white-space:nowrap">${d.split('-').reverse().join('/')}</td>${td(x.e1)}${td(x.e2)}${td(x.e3)}${td(x.wa)}${td(x.ouro)}${td(x.diam)}${td(x.ag)}${td(x.mat)}</tr>`; }).join('')}
+    </tbody></table></div>` : '<div style="font-size:13px;color:var(--text2)">Ainda sem resultados da campanha. Os números aparecem aqui assim que os primeiros leads chegarem.</div>'}
+    <div style="font-size:11px;color:var(--text2);margin-top:8px">Clube: conta quem comprou pelo site (evento "compra" com produto Clube) ou quem confirmou a compra para a Bia. Matrícula: lead da campanha com status Fechado (dia da compra prevista).</div>
+  </div>`;
+}
 async function chamarWa(acao, extra) {
   const r = await fetch(SUPA_URL + '/functions/v1/aa-whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY },
     body: JSON.stringify({ acao, colaborador_id: user && user.id, session_token: user && user.session_token, ...extra }) });
@@ -9504,7 +9555,7 @@ function preencherFiltrosDash() {
   const fo = document.getElementById('dash-f-origem'), fu = document.getElementById('dash-f-utm'); if (!fo || !fu) return;
   const opts = (sel, vals, rot) => { const atual = sel.value; const lst = [...new Set(vals.filter(Boolean))].sort(); sel.innerHTML = `<option value="">${rot}</option>` + lst.map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${String(v).replace(/</g, '&lt;')}</option>`).join(''); if (lst.includes(atual)) sel.value = atual; };
   opts(fo, ['diagnostico-alta-renda', ...leads.map(l => l.origem)], 'Todas as origens');
-  opts(fu, ['mailerfind', ...leads.map(l => l.utm_source)], 'Todos os utm_source');
+  opts(fu, ['mailerfind', 'email', ...leads.map(l => l.utm_source)], 'Todos os utm_source');
 }
 function renderDashboard() {
   preencherFiltrosDash();
@@ -9518,6 +9569,7 @@ function renderDashboard() {
 }
 function renderDashboardBase() {
   setTimeout(() => renderIndicacoes().catch(() => {}), 0);
+  setTimeout(() => renderCampanhaEmail().catch(() => {}), 0);
   const toggle = document.getElementById('dash-view-toggle');
   if (user.papel === 'admin') {
     toggle.style.display = 'flex';
@@ -17688,6 +17740,7 @@ function limparErrosLocais() {
         <div class="aa-row"><input id="aa-cred-v" type="number" step="0.01" min="0" placeholder="Saldo atual no Console (US$)" style="max-width:240px"><button type="button" class="btn btn-primary btn-sm" onclick="aaCreditoSalvar()">Salvar saldo</button>
         <a class="btn btn-ghost btn-sm" href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Recarregar no Console ↗</a><button type="button" class="btn btn-ghost btn-sm" onclick="aaAlertaTestar()">Testar alerta no WhatsApp</button><span id="aa-cred-msg"></span></div>
         <div style="font-size:12px;color:var(--muted);margin-top:6px">Depois de cada recarga, digite aqui o saldo que aparece no Console. O CRM desconta o gasto de cada resposta da Bia e avisa antes de acabar. É uma estimativa (áudio e transcrição não entram).</div></div>`; })()}<div class="aa-row" style="margin:10px 0 18px"><button type="button" class="btn btn-primary btn-sm" onclick="aaSalvarGeral()">Salvar</button><span id="aa-g-msg"></span></div>
+      ${await aaProspBox()}
       <h4 style="margin:6px 0">Links para cadastrar</h4>
       <div style="font-size:13px;color:var(--muted)">URL de callback do webhook (Meta › WhatsApp › Configuração):</div><code class="aa-copy">${SUPA_URL}/functions/v1/aa-whatsapp</code>
       <div style="font-size:13px;color:var(--muted)">Código para colar nas páginas (bolha):</div><code class="aa-copy">${aaEsc(`<script src="https://diagnostico-academiaadvisor.netlify.app/widget.js" data-origem="nome-da-pagina" data-modo="bolha" defer><\/script>`)}</code>
@@ -17708,6 +17761,43 @@ function limparErrosLocais() {
     });
     if (g.automacao_ligada && !confirm('Ligar a automação para TODOS os leads novos? A partir de agora, todo lead de formulário recebe WhatsApp automático.')) return;
     await cfgSet('geral', g); document.getElementById('aa-g-msg').innerHTML = '<span class="aa-ok">Salvo.</span>';
+  };
+  // ---- prospecção ativa + pedido de indicação (04/12/2026): qualidade do número, enviados hoje e limites
+  async function aaProspBox(){
+    let p = null, erro = '';
+    try { p = await aaCall('aa-whatsapp', 'prospeccao_painel'); } catch (e) { erro = e.message; }
+    if (!p) return `<div class="aa-box" style="margin:6px 0 14px"><h4 style="margin:0 0 6px">📣 Prospecção ativa e indicações</h4><span class="aa-no">${aaEsc(erro || 'sem dados')}</span><div style="font-size:12px;color:var(--muted)">Publique a aa-whatsapp nova e rode o SQL 42.</div></div>`;
+    const c = p.config || {}, e = p.estado || {}, q = String(e.qualidade || '').toUpperCase();
+    const cor = q === 'GREEN' ? '🟢' : q === 'YELLOW' ? '🟡' : q === 'RED' ? '🔴' : '⚪';
+    const quando = e.verificado_em ? new Date(e.verificado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
+    const est = !c.ligada && !c.indicacao_ligada ? '<span style="color:var(--muted)">Desligadas</span>' : e.pausado_motivo ? `<b class="aa-no">Pausadas: ${aaEsc(e.pausado_motivo)}</b>` : (e.modelo_pendente || e.modelo_ind_pendente) ? `<b class="aa-no">Modelo ${aaEsc(e.modelo_pendente || e.modelo_ind_pendente)} não encontrado na Meta: confira o nome do modelo</b>` : '<b class="aa-ok">Rodando (só com qualidade GREEN, seg–sex, 9h–18h)</b>';
+    return `<div class="aa-box" style="margin:6px 0 14px"><h4 style="margin:0 0 6px">📣 Prospecção ativa e indicações</h4>
+      <div style="font-size:15px;margin-bottom:6px">Qualidade do número: <b>${cor} ${aaEsc(q || 'sem leitura')}</b>${e.tier ? ` · limite ${aaEsc(e.tier)}` : ''} <span style="font-size:12px;color:var(--muted)">(verificado ${aaEsc(quando)})</span></div>
+      <div style="font-size:15px;margin-bottom:6px">Enviados hoje: prospecção <b>${p.hoje.prospeccao}/${p.limite_hoje.prospeccao}</b> · pedidos de indicação <b>${p.hoje.indicacao}/${p.limite_hoje.indicacao}</b></div>
+      <div style="font-size:14px;margin-bottom:8px">Situação: ${est}${c.ligada && e.liberada_em ? ` · rampa desde ${aaEsc(String(e.liberada_em).split('-').reverse().join('/'))}` : ''}</div>
+      <div class="aa-grid2">
+        <div><label>Prospecção ativa (status Contatar)</label><select id="aa-pr-lig"><option value="0" ${!c.ligada?'selected':''}>Desligada</option><option value="1" ${c.ligada?'selected':''}>Ligada</option></select></div>
+        <div><label>Pedido de indicação (status Fechado)</label><select id="aa-pr-ind"><option value="0" ${!c.indicacao_ligada?'selected':''}>Desligado</option><option value="1" ${c.indicacao_ligada?'selected':''}>Ligado</option></select></div>
+        <div><label>Por dia na rampa (primeiros dias)</label><input id="aa-pr-li" type="number" min="1" max="30" value="${aaEsc(c.limite_inicial ?? 15)}"></div>
+        <div><label>Por dia depois da rampa</label><input id="aa-pr-lc" type="number" min="1" max="30" value="${aaEsc(c.limite_cheio ?? 30)}"></div>
+        <div><label>Dias de rampa</label><input id="aa-pr-dr" type="number" min="0" max="30" value="${aaEsc(c.dias_rampa ?? 7)}"></div>
+        <div><label>Pedidos de indicação por dia</label><input id="aa-pr-il" type="number" min="1" max="30" value="${aaEsc(c.indicacao_limite_dia ?? 10)}"></div>
+      </div>
+      <div class="aa-row" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" onclick="aaProspSalvar()">Salvar</button><button type="button" class="btn btn-ghost btn-sm" onclick="aaProspVerificar()">Verificar qualidade agora</button><span id="aa-pr-msg" style="font-size:13px"></span></div>
+      <div style="font-size:12px;color:var(--muted);margin-top:6px">Só envia com a qualidade GREEN. Com YELLOW ou RED, para sozinho e cria a tarefa "⚠️ Qualidade da conta WhatsApp caiu, prospecção pausada". Só leads com cadastro em formulário do site, mais recentes primeiro, um por vez com intervalo aleatório. Quem responde SAIR ou "não tenho interesse" nunca mais entra.</div></div>`;
+  }
+  window.aaProspSalvar = async function(){
+    const m = document.getElementById('aa-pr-msg'); m.textContent = 'Salvando...';
+    const v = id => document.getElementById(id).value;
+    try {
+      await aaCall('aa-whatsapp', 'prospeccao_salvar', { ligada: v('aa-pr-lig') === '1', indicacao_ligada: v('aa-pr-ind') === '1', limite_inicial: v('aa-pr-li'), limite_cheio: v('aa-pr-lc'), dias_rampa: v('aa-pr-dr'), indicacao_limite_dia: v('aa-pr-il') });
+      m.innerHTML = '<span class="aa-ok">Salvo.</span>'; setTimeout(() => aaTab(), 800);
+    } catch (e) { m.innerHTML = `<span class="aa-no">${aaEsc(e.message)}</span>`; }
+  };
+  window.aaProspVerificar = async function(){
+    const m = document.getElementById('aa-pr-msg'); m.textContent = 'Consultando a Meta...';
+    try { await aaCall('aa-whatsapp', 'prospeccao_painel', { verificar: true }); aaTab(); }
+    catch (e) { m.innerHTML = `<span class="aa-no">${aaEsc(e.message)}</span>`; }
   };
   window.aaCreditoSalvar = async function(){
     const m = document.getElementById('aa-cred-msg'); m.textContent = 'Salvando...';
