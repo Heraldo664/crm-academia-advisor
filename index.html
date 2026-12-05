@@ -7616,7 +7616,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.61'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.62'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -18544,7 +18544,7 @@ function limparErrosLocais() {
       const pode = m.wa_message_id ? ` cit" data-wa="${esc(m.wa_message_id)}" data-tx="${esc(String(tx).slice(0, 200))}" title="Clique para responder a esta mensagem` : '';
       // se a pessoa escreveu DEPOIS desta mensagem (posição na conversa ou horário), ela viu: azul, mesmo com a confirmação de leitura desligada
       const stE = m.remetente !== 'lead' && m.status_entrega !== 'failed' && (idxUltLead > i || ultLeadTs >= new Date(m.enviada_em).getTime()) ? 'read' : (m.status_entrega || (m.wa_message_id ? 'sent' : ''));
-      const tk = m.remetente === 'lead' ? '' : ({ sent: tick(1, '#7b8a96', 'Enviada (ainda não chegou no celular da pessoa)'), delivered: tick(2, '#7b8a96', 'Entregue, ainda não visualizada'), read: tick(2, '#1d9bf0', 'Visualizada'), failed: ' <span title="' + esc(motivoFalha(m.erro_entrega)) + '" style="color:#ff6b6b;font-weight:800;cursor:help">❗ não entregue</span>' })[stE] || '';
+      const tk = m.remetente === 'lead' ? '' : ({ sent: tick(1, '#7b8a96', 'Enviada (ainda não chegou no celular da pessoa)'), delivered: tick(2, '#7b8a96', 'Entregue, ainda não visualizada'), read: tick(2, '#1d9bf0', 'Visualizada'), failed: ' <span title="' + esc(motivoFalha(m.erro_entrega)) + '" style="color:#ff6b6b;font-weight:800;cursor:help">❗ não entregue' + (motivoCurto(m.erro_entrega) ? ' · ' + esc(motivoCurto(m.erro_entrega)) : '') + '</span>' })[stE] || '';
       return sep + `<div class="aai-m ${cls}${pode}">${q}${corpo}<small>${esc(autor)}${hr}${tk}</small></div>`;
     }).join('');
     const pausada = iaPausada(l);
@@ -18698,6 +18698,10 @@ function limparErrosLocais() {
     th.appendChild(d); th.scrollTop = th.scrollHeight; return d;
   }
   function enviada(d){ const sp = d && d.querySelector('small span[title="Enviando"]'); if (sp) { sp.title = 'Enviada'; sp.innerHTML = '<svg width="12" height="12" viewBox="0 0 12 12" style="vertical-align:-2px"><path d="M1.5 6.5l3 3 6-7" fill="none" stroke="#7b8a96" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>'; } }
+  function motivoCurto(c){
+    return ({ '131049': 'limite de marketing da Meta (tenta de novo em ~1 dia)', '131026': 'número sem WhatsApp', '131050': 'pessoa bloqueou marketing', '131047': 'fora das 24 h',
+      '131042': 'pagamento da Meta', '131048': 'limite por qualidade', '130472': 'teste da Meta', '132001': 'modelo não encontrado', '132015': 'modelo pausado', '132016': 'modelo desativado' })[String(c || '')] || (c ? 'código ' + c : '');
+  }
   function motivoFalha(c){
     const M = { '131049': 'A Meta segurou mensagens de marketing para este número (limite por pessoa, para não lotar o WhatsApp dela). O sistema tenta de novo sozinho em cerca de 1 dia. Se tiver pressa, ligue ou mande e-mail.',
       '131026': 'Este número não pode receber: não tem WhatsApp, está com versão antiga ou não aceitou os termos. Ligue ou mande e-mail.',
@@ -19639,6 +19643,9 @@ function limparErrosLocais() {
      =================================================================== -->
 <style>
   #instagram-btn{display:none!important}
+  /* menu centralizado entre a logo e o LOGAR (com o botão Mentoria junto) */
+  #topbar-nav{margin-left:auto}
+  #topbar-nav:not(:has(+ .mt-btn)){margin-right:auto}
   .mt-btn{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 18px;border-radius:20px;border:1.5px solid var(--border);background:var(--surface2);color:#fff;font-size:15px;font-weight:800;cursor:pointer;flex-shrink:0;white-space:nowrap;margin:0 auto 0 6px}
   .mt-btn:hover{background:var(--surface3);border-color:#ffffff44}
   .mt-num{display:none;min-width:30px;height:30px;padding:0 8px;border-radius:15px;background:#C5F018;color:#0b0b0b;font-size:19px;font-weight:900;align-items:center;justify-content:center;line-height:1}
