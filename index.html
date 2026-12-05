@@ -7605,7 +7605,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.59'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.60'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -17968,6 +17968,7 @@ function limparErrosLocais() {
   .aai-bt.alerta{color:#ff8a8a!important;border-color:rgba(255,107,107,.8)!important}
   .aai-list{overflow-y:auto;flex:1}
   .aai-c{padding:12px 14px;border-bottom:1px solid rgba(255,255,255,.05);cursor:pointer;display:flex;gap:12px;align-items:center;position:relative;transition:background .12s}
+  .aai-c:focus{outline:none} .aai-c:focus-visible{outline:2px solid #3fa9ff;outline-offset:-2px}
   .aai-c:hover{background:rgba(255,255,255,.035)}
   .aai-c.sel{background:rgba(197,240,24,.07)}
   .aai-c.sel:before{content:"";position:absolute;left:0;top:8px;bottom:8px;width:3px;border-radius:0 3px 3px 0;background:#C5F018}
@@ -18316,8 +18317,21 @@ function limparErrosLocais() {
     renderFiltros();
     const el = document.getElementById('aai-list'); if (!el) return;
     const lista = conversas();
-    if (!lista.length) { el.innerHTML = `<div class="aai-vazio">${st.msgs.length ? 'Nenhuma conversa neste filtro.' : 'Ainda não há conversas.<br>Elas aparecem aqui assim que o WhatsApp oficial começar a enviar e receber mensagens.'}</div>`; atualizarContador(0); return; }
-    el.innerHTML = lista.map(c => {
+    if (!lista.length) { el.innerHTML = `<div class="aai-vazio">${st.msgs.length ? 'Nenhuma conversa neste filtro.' : 'Ainda não há conversas.<br>Elas aparecem aqui assim que o WhatsApp oficial começar a enviar e receber mensagens.'}</div>`; el._html = null; atualizarContador(0); return; }
+    // clique na lista: tratado na própria lista (que não é redesenhada), então funciona mesmo se a lista se atualizar no meio do clique
+    if (!el.dataset.cliques) {
+      el.dataset.cliques = '1';
+      let ini = null;
+      el.addEventListener('pointerdown', e => { const it = e.target.closest('.aai-c'); ini = it ? { id: it.dataset.id, x: e.clientX, y: e.clientY } : null; });
+      el.addEventListener('pointerup', e => {
+        const it = e.target.closest('.aai-c'), d = ini; ini = null;
+        if (!d || !it || it.dataset.id !== d.id || Math.abs(e.clientX - d.x) > 10 || Math.abs(e.clientY - d.y) > 10) return;   // arrastou/rolou: não abre
+        aaiAbrir(d.id);
+      });
+      el.addEventListener('pointercancel', () => { ini = null; });
+      el.addEventListener('keydown', e => { const it = e.target.closest('.aai-c'); if (it && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); aaiAbrir(it.dataset.id); } });
+    }
+    const html = lista.map(c => {
       const l = c.lead, u = c.ultima;
       const quem = u.remetente === 'lead' ? '' : u.remetente === 'humano' ? 'Você: ' : u.remetente === 'sistema' ? '⚠ ' : 'Bia: ';
       const fx = (l.faixa || '').toUpperCase();
@@ -18327,7 +18341,7 @@ function limparErrosLocais() {
         c.alerta ? '<span class="al">● Precisa de você</span>' : iaPausada(l) ? '<span class="eq">⏸ Equipe no comando</span>' : '<span class="ok">● Bia respondendo</span>',
         l.status ? `<span>· ${esc(l.status)}</span>` : '',
       ].join('');
-      return `<div class="aai-c ${String(st.sel) === String(c.id) ? 'sel' : ''}" onclick="aaiAbrir('${esc(c.id)}')" title="${esc(l.nome || '')}">
+      return `<div class="aai-c ${String(st.sel) === String(c.id) ? 'sel' : ''}" data-id="${esc(c.id)}" role="button" tabindex="0" title="${esc(l.nome || '')}">
         <div class="aai-av ${fx ? 'f' + esc(fx) : ''}">${esc((l.nome || '?').trim().charAt(0).toUpperCase())}<i class="${estado}"></i></div>
         <div class="aai-cb">
           <div class="aai-cn"><span class="aai-nome">${esc(l.nome || l.telefone || 'Sem nome')}${window.aaTocandoLead === String(c.id) ? '<span class="aai-tocando" title="Áudio desta conversa tocando">🔊</span>' : ''}${podeLigar(l) ? '<span class="aai-telok" title="Autorizou ligações pelo WhatsApp">📞</span>' : ''}</span><span class="aai-ct ${c.naoLidas ? 'nova' : ''}">${hora(u.enviada_em)}</span></div>
@@ -18335,6 +18349,7 @@ function limparErrosLocais() {
           <div class="aai-meta">${meta}</div>
         </div></div>`;
     }).join('');
+    if (el._html !== html) { el.innerHTML = html; el._html = html; }   // só redesenha quando algo mudou
     atualizarContador(lista.reduce((s, c) => s + (c.naoLidas ? 1 : 0), 0));
   }
   function corStatus(s) {
@@ -18483,7 +18498,12 @@ function limparErrosLocais() {
   window.aaiFiltro = k => { st.filtro = k; renderLista(); };
   window.aaiBusca = v => { st.busca = v; renderLista(); };
   window.aaiAbrir = id => {
+    const trocou = String(st.sel) !== String(id);
     st.sel = id;
+    if (trocou) {   // mostra na hora que a conversa está abrindo (o histórico chega em seguida)
+      const main = document.getElementById('aai-main'), l0 = leadDe(id);
+      if (main) main.innerHTML = `<div class="aai-vazio">Abrindo a conversa${l0 && l0.nome ? ' de ' + esc(l0.nome) : ''}…</div>`;
+    }
     // abriu a conversa: o alerta vermelho ("Precisa de você") é dado como visto e a conversa sai da aba Atenção
     const comAlerta = st.msgs.filter(m => String(m.lead_id) === String(id) && m.precisa_humano);
     if (comAlerta.length) { comAlerta.forEach(m => m.precisa_humano = false); call('alerta_visto', { lead_id: id }).catch(() => {}); }
