@@ -916,6 +916,11 @@ async function enviarPedidoEsqueciSenha() {
         <div id="dash-objecoes"></div>
       </div>
 
+      <div class="panel" style="margin-top:0" id="painel-crescimento">
+        <div class="panel-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/></svg> Plano de matrículas · meta, trilhas e oportunidades</div>
+        <p style="font-size:18px;color:var(--muted);margin-bottom:14px">Quanto o funil precisa gerar para bater a meta de matrículas do mês, com as taxas reais do CRM, e onde estão as vendas mais próximas. Visível apenas para Admin.</p>
+        <div id="dash-crescimento"></div>
+      </div>
       <div class="panel" style="margin-top:0" id="painel-dashboard-executivo">
         <div class="panel-title"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M3 3v18h18"/><path d="M18 9l-5 5-4-4-5 5"/></svg> Dashboard Executivo — CAC · ROI · ROAS</div>
         <p style="font-size:18px;color:var(--muted);margin-bottom:14px">Indicadores de retorno sobre investimento em mídia paga. Visível apenas para Admin.</p>
@@ -950,6 +955,7 @@ async function enviarPedidoEsqueciSenha() {
         <div class="view-toggle">
           <button class="view-btn" id="vt-list" onclick="setView('list')">Lista</button>
           <button class="view-btn active" id="vt-kanban" onclick="setView('kanban')">Kanban</button>
+          <button class="view-btn" id="vt-registro" onclick="navigateTo('daily')" title="Registro diário (Daily Report)">Registro</button>
         </div>
         <button class="btn btn-primary" onclick="openLeadModal()">+ Novo Lead</button>
       </div>
@@ -1051,6 +1057,11 @@ async function enviarPedidoEsqueciSenha() {
     <div class="page-header">
       <div class="page-title">Daily Report</div>
       <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">
+        <div class="view-toggle">
+          <button class="view-btn" onclick="navigateTo('leads'); setView('list')">Lista</button>
+          <button class="view-btn" onclick="navigateTo('leads'); setView('kanban')">Kanban</button>
+          <button class="view-btn active" onclick="navigateTo('daily')">Registro</button>
+        </div>
         
         <div style="position:relative;display:inline-flex;align-items:center">
           <button id="daily-picker-btn" onclick="toggleDailyPicker()"
@@ -7605,7 +7616,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.60'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.61'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -8675,7 +8686,6 @@ function buildNav() {
   const pages = [
     { id: 'dashboard', label: 'Dashboard' },
     { id: 'leads', label: 'Leads' },
-    { id: 'daily', label: 'Registro' },
     { id: 'scripts', label: 'Scripts' },
     { id: 'treinamento', label: '<svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#d4af37" stroke-width="2.5" stroke-linecap="round"><path d="M22 10v6M2 10l10-5 10 5-10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/></svg> Treino' },
   ];
@@ -8768,7 +8778,7 @@ window.addEventListener('pageshow', resetHorizontalScrollBars);
 function navigateTo(pageId) {
   // Botão do menu a destacar (pode diferir da página real exibida): o Guia
   // do Mentor agora vive dentro de Treinamento, então destaca essa aba.
-  const navId = (pageId === 'guia-mentor') ? 'treinamento' : pageId;
+  const navId = (pageId === 'guia-mentor') ? 'treinamento' : (pageId === 'daily') ? 'leads' : pageId;   // Registro fica dentro de Leads
   // Mentor: o único botão do menu ("Treinamento") abre direto o Guia do Mentor,
   // já que esse papel não tem acesso a mais nada no sistema.
   const targetPageId = (pageId === 'treinamento' && user && user.papel === 'mentor') ? 'guia-mentor' : pageId;
@@ -9860,6 +9870,125 @@ function renderDashGeral() {
   if (typeof renderMapaProdutividade === 'function') renderMapaProdutividade();
   if (typeof renderDashboardExecutivo === 'function') renderDashboardExecutivo();
   if (typeof renderMetaSemanalSDR === 'function') renderMetaSemanalSDR();
+  try { renderCrescimento(); } catch (e) { const c = document.getElementById('dash-crescimento'); if (c) c.innerHTML = '<span style="color:var(--red)">Não foi possível calcular: ' + e.message + '</span>'; }
+}
+
+// ===== Plano de matrículas (05/12/2026): meta reversa, trilhas e oportunidades =====
+// Taxas de referência do Plano de Crescimento, usadas só enquanto o CRM ainda não tem histórico suficiente
+const CRESC_REF = { agendamento: 0.18, comparecimento: 0.71, fechamento: 0.25 };
+const _C_ETAPAS = ['Contatar','Contatado','Respondeu','Diagnóstico Agendado','Diagnóstico Realizado','Proposta Enviada','Compra Agendada','Fechado'];
+function _cEsc(v) { return String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c])); }
+function _cTrilha(l) {
+  const t = (l.respostas && l.respostas.trilha) || '';
+  if (t === 'performance_promocao') return 'perf';
+  if (t === 'contratacao') return 'contr';
+  const c = String(l.cargo_atual || '').toLowerCase();
+  if (/desempreg|estudant|nenhum|não trabalho|nao trabalho|outra área|outra area|transição|transicao/.test(c)) return 'contr';
+  if (/gerente|assistente|caixa|agente|especialista|banker|analista|assessor|advisor|private|consultor|supervisor|coordenador/.test(c)) return 'perf';
+  return 'nd';
+}
+window.cSalvarMeta = function (v) {
+  const n = Math.max(1, Math.min(1000, Math.round(Number(v) || 30)));
+  try { localStorage.setItem('aa_meta_matriculas', String(n)); } catch (e) {}
+  renderCrescimento();
+};
+window.cAbrirLead = function (id) { const l = leads.find(x => String(x.id) === String(id)); if (l) openLeadModal(l); };
+function renderCrescimento() {
+  const el = document.getElementById('dash-crescimento');
+  if (!el) return;
+  let meta = 30;
+  try { meta = Number(localStorage.getItem('aa_meta_matriculas')) || 30; } catch (e) {}
+  // maior etapa que cada lead já alcançou (status atual + histórico)
+  const maxIdx = new Map();
+  (Array.isArray(historicoStatus) ? historicoStatus : []).forEach(h => {
+    const i = _C_ETAPAS.indexOf(h.status_novo), k = String(h.lead_id);
+    if (i > (maxIdx.has(k) ? maxIdx.get(k) : -1)) maxIdx.set(k, i);
+  });
+  const idx = l => Math.max(_C_ETAPAS.indexOf(l.status), maxIdx.has(String(l.id)) ? maxIdx.get(String(l.id)) : -1);
+  const iAg = _C_ETAPAS.indexOf('Diagnóstico Agendado'), iRe = _C_ETAPAS.indexOf('Diagnóstico Realizado');
+  const agendou = l => idx(l) >= iAg || !!l.data_diagnostico;
+  const realizou = l => idx(l) >= iRe;
+  const fechou = l => l.status === 'Fechado';
+  // coorte: leads criados entre 90 e 7 dias atrás (tiveram tempo de andar no funil)
+  const t90 = Date.now() - 90 * 864e5, t7 = Date.now() - 7 * 864e5;
+  const coorte = leads.filter(l => { const t = Date.parse(l.criado_em || ''); return t >= t90 && t <= t7; });
+  const nAgC = coorte.filter(agendou).length, nReC = coorte.filter(realizou).length, nFeC = coorte.filter(fechou).length;
+  const tx = {
+    agendamento: coorte.length >= 30 && nAgC >= 5 ? nAgC / coorte.length : null,
+    comparecimento: nAgC >= 5 && nReC >= 3 ? Math.min(1, nReC / nAgC) : null,
+    fechamento: nReC >= 5 ? Math.min(1, nFeC / nReC) : null,
+  };
+  const usa = k => (tx[k] != null && tx[k] > 0 ? tx[k] : CRESC_REF[k]);
+  const pct = v => Math.round(v * 100) + '%';
+  const precisaRe = Math.ceil(meta / usa('fechamento'));
+  const precisaAg = Math.ceil(precisaRe / usa('comparecimento'));
+  const precisaLe = Math.ceil(precisaAg / usa('agendamento'));
+  const UTEIS = 22;
+  // mês atual
+  const hoje = todayStr(), mesRef = hoje.slice(0, 7);
+  const dia = Number(hoje.slice(8, 10)), diasMes = new Date(Number(hoje.slice(0, 4)), Number(hoje.slice(5, 7)), 0).getDate();
+  const doMes = l => String(l.criado_em || '').slice(0, 7) === mesRef;
+  const leadsMes = leads.filter(doMes).length;
+  const agMes = leads.filter(l => String(l.data_diagnostico || '').slice(0, 7) === mesRef).length;
+  const matMes = leads.filter(l => fechou(l) && String(l.data_compra_prevista || l.criado_em || '').slice(0, 7) === mesRef).length;
+  const projLeads = Math.round(leadsMes / Math.max(1, dia) * diasMes);
+  const faltamDia = Math.max(0, Math.ceil((precisaLe - leadsMes) / Math.max(1, diasMes - dia + 1)));
+  const cor = (atual, alvo) => atual >= alvo ? 'var(--green)' : atual >= alvo * 0.7 ? 'var(--yellow)' : 'var(--red)';
+  const fonte = k => tx[k] != null ? `<span style="color:var(--green)">real</span>` : `<span style="color:var(--yellow)">referência</span>`;
+  const card = (rot, val, sub, corV) => `<div class="stat-card"><div class="stat-label">${rot}</div><div class="stat-value" style="${corV ? 'color:' + corV : ''}">${val}</div><div style="font-size:14px;color:var(--muted);margin-top:4px">${sub}</div></div>`;
+
+  // trilhas (últimos 90 dias)
+  const ult90 = leads.filter(l => Date.parse(l.criado_em || '') >= t90);
+  const TR = { perf: 'Performance & Promoção (já está no banco)', contr: 'Contratação (quer entrar ou voltar)', nd: 'Trilha não identificada' };
+  const linhasTrilha = Object.keys(TR).map(k => {
+    const g = ult90.filter(l => _cTrilha(l) === k), a = g.filter(agendou).length, f = g.filter(fechou).length;
+    return `<tr><td style="font-weight:600">${TR[k]}</td><td>${g.length}</td><td>${a} <span style="color:var(--muted)">(${g.length ? pct(a / g.length) : '—'})</span></td><td>${f} <span style="color:var(--muted)">(${g.length ? pct(f / g.length) : '—'})</span></td></tr>`;
+  }).join('');
+
+  // oportunidades de receita (as vendas mais próximas primeiro)
+  const ativo = l => !l.opt_out && !(l.respostas && (l.respostas._dono || l.respostas._bloqueado));
+  const porValor = (a, b) => (b.valor_oportunidade || 0) - (a.valor_oportunidade || 0) || diasSemInteracao(b) - diasSemInteracao(a);
+  const ops = [
+    { ico: '📅', tit: 'Consultorias que passaram sem registro', dica: 'Marque como realizada ou no-show; no-show recebe novo horário.',
+      lista: leads.filter(l => ativo(l) && l.status === 'Diagnóstico Agendado' && l.data_diagnostico && String(l.data_diagnostico).slice(0, 10) < hoje) },
+    { ico: '💰', tit: 'Propostas paradas há 3+ dias', dica: 'Ligue ou mande áudio do Closer: são as vendas mais próximas.',
+      lista: leads.filter(l => ativo(l) && ['Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada'].includes(l.status) && diasSemInteracao(l) >= 3) },
+    { ico: '♻️', tit: 'Reativar quem já agendou (Nutrição/Perdido há 30+ dias)', dica: 'Novo motivo de conversa: turma nova, aula ao vivo, depoimento do mesmo cargo.',
+      lista: leads.filter(l => ativo(l) && ['Nutrição', 'Perdido'].includes(l.status) && agendou(l) && diasSemInteracao(l) >= 30) },
+    { ico: '🎓', tit: 'Alunos com 60+ dias: próximo degrau', dica: 'MBA, mentoria individual ou certificação (CPA, C-PRO, CFP).',
+      lista: leads.filter(l => ativo(l) && fechou(l) && !/mba/i.test(String(l.programa || '')) && Date.parse(l.data_compra_prevista || l.criado_em || '') <= Date.now() - 60 * 864e5) },
+    { ico: '🤝', tit: 'Alunos que ainda não receberam pedido de indicação', dica: 'R$ 150 no Pix por indicado matriculado (Programa de Indicação).',
+      lista: leads.filter(l => ativo(l) && fechou(l) && !(l.respostas && (l.respostas._convite_indicacao_em || l.respostas._pedido_indicacao_em))) },
+  ];
+  const blocoOp = o => {
+    const top = o.lista.slice().sort(porValor).slice(0, 6);
+    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px">
+      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${o.ico} ${o.tit}</b><span style="font-size:22px;font-weight:800;color:${o.lista.length ? 'var(--accent)' : 'var(--muted)'}">${o.lista.length}</span></div>
+      <div style="font-size:13px;color:var(--muted);margin:2px 0 8px">${o.dica}</div>
+      ${top.length ? top.map(l => `<div onclick="cAbrirLead('${_cEsc(l.id)}')" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:14px" title="Abrir ficha"><span>${_cEsc(l.nome || 'Sem nome')}</span><span style="color:var(--muted);white-space:nowrap">${l.valor_oportunidade ? formatBRL(l.valor_oportunidade) + ' · ' : ''}${diasSemInteracao(l)}d</span></div>`).join('') : '<div style="font-size:13px;color:var(--muted)">Nada pendente.</div>'}
+      ${o.lista.length > 6 ? `<div style="font-size:12px;color:var(--muted);margin-top:4px">+ ${o.lista.length - 6} na lista de Leads</div>` : ''}
+    </div>`;
+  };
+
+  el.innerHTML = `
+    <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-bottom:12px;font-size:16px">
+      <span>Meta de matrículas por mês:</span>
+      <input type="number" min="1" max="1000" value="${meta}" onchange="cSalvarMeta(this.value)" style="width:90px;font-size:16px;padding:6px 8px;border-radius:8px;background:var(--surface3);border:1px solid var(--border);color:var(--text)">
+      <span style="color:var(--muted);font-size:14px">Taxas usadas: agendamento ${pct(usa('agendamento'))} (${fonte('agendamento')}) · comparecimento ${pct(usa('comparecimento'))} (${fonte('comparecimento')}) · fechamento ${pct(usa('fechamento'))} (${fonte('fechamento')})</span>
+    </div>
+    <div class="stats-grid" style="margin-bottom:14px">
+      ${card('Leads necessários no mês', precisaLe, `≈ ${Math.ceil(precisaLe / UTEIS)} por dia útil`)}
+      ${card('Consultorias agendadas', precisaAg, `≈ ${Math.ceil(precisaAg / UTEIS)} por dia útil`)}
+      ${card('Consultorias realizadas', precisaRe, `≈ ${Math.ceil(precisaRe / UTEIS)} por dia útil`)}
+      ${card('Leads neste mês', leadsMes, `projeção ${projLeads} de ${precisaLe} · faltam ≈ ${faltamDia}/dia`, cor(projLeads, precisaLe))}
+      ${card('Agendadas neste mês', agMes, `meta ${precisaAg}`, cor(agMes / Math.max(1, dia) * diasMes, precisaAg))}
+      ${card('Matrículas neste mês', matMes, `meta ${meta}`, cor(matMes / Math.max(1, dia) * diasMes, meta))}
+    </div>
+    <p style="font-size:13px;color:var(--muted);margin:-4px 0 14px">"real" = calculada com os leads criados entre 90 e 7 dias atrás (${coorte.length} leads, ${nAgC} agendaram, ${nReC} realizaram, ${nFeC} fecharam). "referência" = taxa do Plano de Crescimento, usada até haver histórico suficiente.</p>
+    <h4 style="margin:4px 0 8px">Trilhas · últimos 90 dias</h4>
+    <div class="table-wrap" style="margin-bottom:16px"><table><thead><tr><th>Trilha</th><th>Leads</th><th>Agendaram</th><th>Matricularam</th></tr></thead><tbody>${linhasTrilha}</tbody></table></div>
+    <h4 style="margin:4px 0 8px">Oportunidades de receita · clique no nome para abrir a ficha</h4>
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${ops.map(blocoOp).join('')}</div>`;
 }
 
 // Painéis "Atividade no Período" e "Mês Atual" da visão geral do Admin.
