@@ -7616,7 +7616,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.63'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.64'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -20071,9 +20071,17 @@ function limparErrosLocais() {
     return el;
   }
   async function responder(id, resposta) {
-    try { await chamarWa('alerta_reuniao_responder', { agendamento_id: id, resposta }); } catch (e) {}
+    // some na hora; depois avisa o servidor (com login pelo CRM; sem login, pela inscrição de notificação deste computador)
     const card = document.getElementById('aa-ar-' + id); if (card) card.remove();
     mostrado[id] = Date.now() + 24 * 3600_000;
+    let ok = false;
+    try { if (typeof user !== 'undefined' && user && user.session_token) { const r = await chamarWa('alerta_reuniao_responder', { agendamento_id: id, resposta }); ok = !!(r && r.ok !== false && !r.erro); } } catch (e) {}
+    if (!ok) try {
+      const reg = 'serviceWorker' in navigator ? await navigator.serviceWorker.ready : null;
+      const sub = reg ? await reg.pushManager.getSubscription() : null;
+      if (sub) await fetch(SUPA_URL + '/functions/v1/aa-whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY }, body: JSON.stringify({ acao: 'push_responder', endpoint: sub.endpoint, agendamento_id: id, resposta }) });
+    } catch (e) {}
+    try { (await navigator.serviceWorker?.getRegistration())?.getNotifications({ tag: 'reuniao-' + id }).then((ns) => ns.forEach((n) => n.close())); } catch (e) {}
   }
   window.aaAlertaResponder = responder;
   function mostrar(alertas, soarSempre) {
@@ -20087,8 +20095,9 @@ function limparErrosLocais() {
       card.style.cssText = 'background:#0C2547;border:2px solid #F28A2E;border-radius:14px;padding:16px 18px;box-shadow:0 16px 40px rgba(0,0,0,.55);color:#fff;font-family:inherit';
       card.innerHTML = '<div style="font-weight:900;font-size:17px;margin-bottom:6px">' + esc(a.titulo) + '</div>'
         + '<div style="font-size:14px;color:#C9D5E8;line-height:1.45;margin-bottom:12px">' + esc(a.corpo) + '</div>'
-        + '<div style="display:flex;gap:8px"><button onclick="aaAlertaResponder(' + JSON.stringify(a.id) + ',\'confirmar\')" style="flex:1;background:#22c55e;color:#06210f;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✅ Confirmar</button>'
-        + '<button onclick="aaAlertaResponder(' + JSON.stringify(a.id) + ',\'cancelar\')" style="flex:1;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✖ Cancelar</button></div>';
+        + '<div style="display:flex;gap:8px"><button type="button" data-aa-resp="confirmar" style="flex:1;background:#22c55e;color:#06210f;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✅ Confirmar</button>'
+        + '<button type="button" data-aa-resp="cancelar" style="flex:1;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✖ Cancelar</button></div>';
+      card.querySelectorAll('[data-aa-resp]').forEach((b) => { b.onclick = () => responder(a.id, b.getAttribute('data-aa-resp')); });
     }
     if (novo) tocar();
     return novo;
