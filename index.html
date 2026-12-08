@@ -7616,7 +7616,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.62'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.63'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -20036,6 +20036,113 @@ function limparErrosLocais() {
   }
   new MutationObserver(() => { const th = document.getElementById('aai-th'); if (th && !OPC.some(c => th.classList.contains(c))) aplicar(); }).observe(document.body, { childList: true, subtree: true });
   window.addEventListener('resize', aplicar);
+})();
+</script>
+
+<script>
+/* ═══ ALERTA DE REUNIÃO (07/12/2026) ═════════════════════════════════════
+   30 min antes de qualquer reunião agendada, de 10 em 10 min, até alguém tocar em Confirmar ou Cancelar:
+   som de chamada de vídeo + aviso na tela (CRM aberto) e notificação do sistema (mesmo com o CRM fechado). */
+(function aaAlertaReuniao() {
+  const SITE = /^https?:$/.test(location.protocol);
+  const mostrado = {};                       // id → quando tocou pela última vez nesta tela
+  const esc = (t) => String(t ?? '').replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+  let ctx = null;
+  function audio() { try { if (!ctx) ctx = new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === 'suspended') ctx.resume(); } catch (e) {} return ctx; }
+  document.addEventListener('click', audio, { once: false, passive: true });
+  // toque de chamada de vídeo: 3 notas subindo, repetido por ~12 s
+  function tocar() {
+    const c = audio(); if (!c) return;
+    const t0 = c.currentTime + 0.05;
+    for (let r = 0; r < 6; r++) [659.25, 783.99, 1046.5].forEach((f, i) => {
+      const o = c.createOscillator(), g = c.createGain(), t = t0 + r * 2 + i * 0.18;
+      o.type = 'sine'; o.frequency.value = f; o.connect(g); g.connect(c.destination);
+      g.gain.setValueAtTime(0.0001, t); g.gain.exponentialRampToValueAtTime(0.35, t + 0.02); g.gain.exponentialRampToValueAtTime(0.0001, t + 0.5);
+      o.start(t); o.stop(t + 0.55);
+    });
+  }
+  function caixa() {
+    let el = document.getElementById('aa-alerta-reuniao');
+    if (!el) {
+      el = document.createElement('div'); el.id = 'aa-alerta-reuniao';
+      el.style.cssText = 'position:fixed;right:20px;bottom:20px;z-index:99999;width:380px;max-width:calc(100vw - 40px);display:flex;flex-direction:column;gap:10px';
+      document.body.appendChild(el);
+    }
+    return el;
+  }
+  async function responder(id, resposta) {
+    try { await chamarWa('alerta_reuniao_responder', { agendamento_id: id, resposta }); } catch (e) {}
+    const card = document.getElementById('aa-ar-' + id); if (card) card.remove();
+    mostrado[id] = Date.now() + 24 * 3600_000;
+  }
+  window.aaAlertaResponder = responder;
+  function mostrar(alertas, soarSempre) {
+    let novo = false;
+    for (const a of alertas || []) {
+      if (!a.id) continue;
+      if (!soarSempre && mostrado[a.id] && Date.now() - mostrado[a.id] < 9.5 * 60_000) continue;
+      mostrado[a.id] = Date.now(); novo = true;
+      let card = document.getElementById('aa-ar-' + a.id);
+      if (!card) { card = document.createElement('div'); card.id = 'aa-ar-' + a.id; caixa().appendChild(card); }
+      card.style.cssText = 'background:#0C2547;border:2px solid #F28A2E;border-radius:14px;padding:16px 18px;box-shadow:0 16px 40px rgba(0,0,0,.55);color:#fff;font-family:inherit';
+      card.innerHTML = '<div style="font-weight:900;font-size:17px;margin-bottom:6px">' + esc(a.titulo) + '</div>'
+        + '<div style="font-size:14px;color:#C9D5E8;line-height:1.45;margin-bottom:12px">' + esc(a.corpo) + '</div>'
+        + '<div style="display:flex;gap:8px"><button onclick="aaAlertaResponder(' + JSON.stringify(a.id) + ',\'confirmar\')" style="flex:1;background:#22c55e;color:#06210f;border:none;border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✅ Confirmar</button>'
+        + '<button onclick="aaAlertaResponder(' + JSON.stringify(a.id) + ',\'cancelar\')" style="flex:1;background:transparent;color:#fff;border:1px solid rgba(255,255,255,.4);border-radius:10px;padding:10px;font-weight:800;cursor:pointer">✖ Cancelar</button></div>';
+    }
+    if (novo) tocar();
+    return novo;
+  }
+  // aviso vindo do navegador (push): toca e mostra na tela
+  if ('serviceWorker' in navigator) navigator.serviceWorker.addEventListener('message', (e) => {
+    const d = e.data || {};
+    if (d.tipo === 'aa_alerta_reuniao') mostrar(d.alertas, true);
+    if (d.tipo === 'aa_alerta_respondido') { const c = document.getElementById('aa-ar-' + d.id); if (c) c.remove(); mostrado[d.id] = Date.now() + 24 * 3600_000; }
+  });
+  // CRM aberto: confere a cada minuto (funciona mesmo sem a notificação do sistema ativada)
+  async function conferir() {
+    if (typeof user === 'undefined' || !user || !user.session_token) return;
+    try {
+      const r = await chamarWa('alertas_reuniao', {});
+      const lista = r.alertas || [];
+      // some da tela o que já foi respondido em outro computador
+      document.querySelectorAll('[id^="aa-ar-"]').forEach((c) => { if (!lista.some((a) => 'aa-ar-' + a.id === c.id)) c.remove(); });
+      const tocou = mostrar(lista, false);
+      if (tocou && 'Notification' in window && Notification.permission === 'granted' && !(navigator.serviceWorker && navigator.serviceWorker.controller && aaPushOk))
+        lista.forEach((a) => { try { new Notification(a.titulo, { body: a.corpo, tag: 'reuniao-' + a.id, requireInteraction: true }); } catch (e) {} });
+    } catch (e) {}
+  }
+  setInterval(conferir, 60_000); setTimeout(conferir, 8000);
+  // notificação do sistema mesmo com o CRM fechado (Web Push)
+  let aaPushOk = false;
+  function b64ToU8(b) { const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
+  async function ativarPush() {
+    if (!SITE || !('serviceWorker' in navigator) || !('PushManager' in window) || Notification.permission !== 'granted') return false;
+    if (typeof user === 'undefined' || !user || !user.session_token) return false;
+    const reg = await navigator.serviceWorker.ready;
+    let sub = await reg.pushManager.getSubscription();
+    if (!sub) { const { chave } = await chamarWa('push_chave', {}); sub = await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: b64ToU8(chave) }); }
+    await chamarWa('push_inscrever', { inscricao: sub.toJSON() });
+    aaPushOk = true; const b = document.getElementById('aa-push-banner'); if (b) b.remove();
+    return true;
+  }
+  function banner() {
+    if (!SITE || !('Notification' in window) || Notification.permission === 'granted' || document.getElementById('aa-push-banner')) return;
+    try { if (sessionStorage.getItem('aa_push_banner_fechado')) return; } catch (e) {}
+    const b = document.createElement('div'); b.id = 'aa-push-banner';
+    b.style.cssText = 'position:fixed;left:20px;bottom:20px;z-index:99998;max-width:420px;background:#0C2547;border:1px solid #F28A2E;border-radius:12px;padding:12px 14px;color:#fff;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.5);display:flex;gap:10px;align-items:center';
+    b.innerHTML = Notification.permission === 'denied'
+      ? '<span style="flex:1">🔔 As notificações do CRM estão bloqueadas. Clique no cadeado ao lado do endereço › Notificações › Permitir, para receber o alerta das reuniões.</span><button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer" onclick="this.parentNode.remove();try{sessionStorage.setItem(\'aa_push_banner_fechado\',1)}catch(e){}">×</button>'
+      : '<span style="flex:1">🔔 Ative o alerta das reuniões neste computador (toca 30 min antes, mesmo com o CRM fechado).</span><button id="aa-push-ativar" style="background:#F28A2E;color:#1B0E00;border:none;border-radius:8px;padding:8px 12px;font-weight:800;cursor:pointer">Ativar</button><button style="background:none;border:none;color:#fff;font-size:18px;cursor:pointer" onclick="this.parentNode.remove();try{sessionStorage.setItem(\'aa_push_banner_fechado\',1)}catch(e){}">×</button>';
+    document.body.appendChild(b);
+    const at = document.getElementById('aa-push-ativar');
+    if (at) at.onclick = async () => { audio(); const p = await Notification.requestPermission().catch(() => 'default'); if (p === 'granted') ativarPush().catch(() => {}); else b.remove(); };
+  }
+  const iniciar = setInterval(() => {
+    if (typeof user === 'undefined' || !user || !user.session_token) return;
+    clearInterval(iniciar);
+    ativarPush().catch(() => {}).finally(() => { if (!aaPushOk) banner(); });
+  }, 3000);
 })();
 </script>
 </body>
