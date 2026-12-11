@@ -7616,7 +7616,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.64'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.67'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -20154,5 +20154,226 @@ function limparErrosLocais() {
   }, 3000);
 })();
 </script>
+<!-- FINANCEIRO (11/12/2026, v2): bloco na ficha + aba Financeiro, pela especificação completa do site (inclui a consulta).
+     O navegador só fala com o servidor do CRM; quem assina e chama o site é a Edge Function. Nenhum segredo aqui. -->
+<style>
+  .aaf-bloco { border:1px solid var(--border); border-radius:14px; padding:14px 16px; margin:10px 0 6px; background:var(--surface2); }
+  .aaf-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(220px,1fr)); gap:10px 18px; }
+  .aaf-item b { display:block; font-size:12px; color:var(--muted); text-transform:uppercase; letter-spacing:.3px; margin-bottom:2px; }
+  .aaf-item span { font-size:14.5px; color:#fff; }
+  .aaf-selo { display:inline-block; padding:2px 10px; border-radius:999px; font-size:12px; font-weight:800; }
+  .aaf-teste { background:#facc15; color:#1a1400; }
+  .aaf-st { background:rgba(79,138,255,.18); color:#cfe0ff; }
+  .aaf-st.ok { background:rgba(34,197,94,.18); color:#bbf7d0; } .aaf-st.ruim { background:rgba(239,68,68,.18); color:#fecaca; } .aaf-st.esp { background:rgba(250,204,21,.18); color:#fef08a; }
+  .aaf-bts { display:flex; gap:8px; flex-wrap:wrap; margin-top:12px; }
+  .aaf-ops { margin-top:12px; border-top:1px solid var(--border); padding-top:10px; font-size:13px; }
+  .aaf-ops div.l { display:flex; gap:8px; align-items:baseline; flex-wrap:wrap; padding:4px 0; color:#dbe2f0; }
+  .aaf-nota { color:var(--muted); font-size:12.5px; margin-top:8px; }
+  .aaf-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin:14px 0 18px; }
+  .aaf-card { border:1px solid var(--border); border-radius:14px; padding:14px 16px; background:var(--surface2); cursor:pointer; }
+  .aaf-card .n { font-size:30px; font-weight:900; color:#fff; } .aaf-card .t { font-size:13px; color:var(--muted); font-weight:700; }
+  .aaf-tab { width:100%; border-collapse:collapse; font-size:14px; }
+  .aaf-tab th { text-align:left; color:var(--muted); font-size:12px; text-transform:uppercase; padding:8px; border-bottom:1px solid var(--border); }
+  .aaf-tab td { padding:9px 8px; border-bottom:1px solid var(--border); color:#fff; vertical-align:top; }
+  .aaf-tab tr:hover td { background:rgba(255,255,255,.03); }
+  .aaf-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:100000; display:flex; align-items:center; justify-content:center; }
+  .aaf-modal > div { background:#151a28; border:1px solid var(--border); border-radius:16px; padding:20px; width:min(540px,92vw); color:#fff; }
+  .aaf-modal textarea, .aaf-modal input[type=text] { width:100%; margin:8px 0; background:var(--surface2); color:#fff; border:1px solid var(--border); border-radius:10px; padding:10px; font:inherit; box-sizing:border-box; }
+  .aaf-modal textarea { min-height:100px; }
+</style>
+<script>
+(function aaFinanceiro(){
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const dt = (v) => { if (!v) return '—'; const m = String(v).match(/^(\d{4})-(\d{2})-(\d{2})$/); if (m) return m[3] + '/' + m[2] + '/' + m[1]; const d = new Date(v); return isNaN(d) ? esc(v) : d.toLocaleDateString('pt-BR', { timeZone: 'America/Sao_Paulo' }); };
+  const dth = (v) => v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const TIPOS = { contratacao:'Contratação', promocao:'Promoção', migracao_area:'Migração de área', migracao_instituicao:'Migração de instituição', efetivacao:'Efetivação', carta_oferta:'Carta-oferta', recontratacao:'Recontratação' };
+  const NOMES = { pendente:'Aguardando aprovação', aprovada:'Aprovada', recusada:'Recusada' };
+  const ACOES = { registrar:'Registrar conquista', aprovar:'Aprovar', recusar:'Recusar', guia_liberar:'Liberar Guia' };
+  const ESTADOS = { ok:'Concluída', erro:'Recusada pelo site', falha_temporaria:'Falha temporária', enviando:'Enviando' };
+  const selo = (s) => s ? `<span class="aaf-selo aaf-st ${s === 'aprovada' ? 'ok' : s === 'recusada' ? 'ruim' : 'esp'}">${esc(NOMES[s] || s)}</span>` : '—';
+  const podeBotoes = () => user && (user.papel === 'admin' || user.papel === 'closer');
+  const item = (t, v) => `<div class="aaf-item"><b>${esc(t)}</b><span>${v}</span></div>`;
+  const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+  // ------------------------------------------------ bloco na ficha do lead (os dados vêm da consulta ao site, feita pelo servidor)
+  const STATUS = { pendente:'Aguardando aprovação', aprovada:'Aprovada', recusada:'Recusada' };
+  const brl = (v) => v == null || v === '' ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const seloSaldo = (sa) => !sa ? 'Sem Saldo' : sa.pago ? '<span class="aaf-selo aaf-st ok">Pago</span>' : `<span class="aaf-selo aaf-st esp">${esc(String(sa.status || 'em aberto').replace(/_/g, ' '))}</span>`;
+  let leadAtual = null;
+  function montarBloco(r) {
+    const box = document.getElementById('aaf-bloco'); if (!box) return;
+    const f = r.financeiro || null, d = (f && f.dados) || {}, ops = r.operacoes || [], m = d.matricula || null, g = d.guia || {}, cs = d.conquistas || [];
+    const teste = r.ambiente !== 'producao';
+    const topo = `<div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:10px;flex-wrap:wrap">
+        <div style="font-weight:800">${teste ? '<span class="aaf-selo aaf-teste">TESTE · prévia do site</span> ' : ''}${f && f.consultado_em ? 'Consultado no site em ' + dth(f.consultado_em) : 'Ainda não consultado no site'}</div>
+        ${r.pode_consultar ? '<button type="button" class="btn btn-sm" data-aaf="atualizar">↻ Atualizar do site</button>' : ''}</div>
+      ${r.configurado === false ? '<div style="color:#fca5a5;margin-bottom:8px">A integração ainda não foi configurada no servidor (Secrets do Supabase).</div>' : ''}
+      ${r.aviso ? `<div style="color:#fca5a5;margin-bottom:8px">${esc(r.aviso)}</div>` : (f && f.consulta_erro ? `<div style="color:#fca5a5;margin-bottom:8px">Última consulta: ${esc(f.consulta_erro)}</div>` : '')}`;
+    const mat = m ? `<div class="aaf-grid">
+        ${item('Entrada confirmada', dt(m.data_entrada))}
+        ${item('Prazo da conquista', dt(m.prazo_conquista))}
+        ${item('Termo', esc(m.termo_versao || '—'))}
+        ${item('Autorização do cartão', m.autorizacao_cartao ? 'Sim' : 'Não')}
+        ${item('Cartão', m.cartao_ativo ? `Ativo${m.cartao && (m.cartao.bandeira || m.cartao.final) ? ' · ' + esc(m.cartao.bandeira || '') + (m.cartao.final ? ' final ' + esc(m.cartao.final) : '') : ''}` : 'Sem cartão ativo')}
+        ${item('Guia do Contratado', g.liberado ? 'Liberado' + (g.data ? ' em ' + dth(g.data) : '') : 'Não liberado')}
+      </div>` : (f && f.guia_liberado ? `<div class="aaf-grid">${item('Guia do Contratado', 'Liberado')}</div>` : '');
+    const lista = cs.length ? `<div style="margin-top:14px;font-weight:800">Conquistas (${cs.length})</div>` + cs.map((c) => { const sa = c.saldo;
+        return `<div style="border:1px solid var(--border);border-radius:12px;padding:10px 12px;margin-top:8px">
+          <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap"><div><span class="aaf-selo aaf-st ${c.status === 'aprovada' ? 'ok' : c.status === 'recusada' ? 'ruim' : 'esp'}">${esc(STATUS[c.status] || c.status || '—')}</span>
+            <b style="margin-left:6px">${esc(TIPOS[c.tipo] || c.tipo || '')}</b> · ${esc([c.cargo, c.instituicao].filter(Boolean).join(' · '))} · ${dt(c.data)}</div>
+          ${c.status === 'pendente' && r.pode_revisar && c.conquista_id ? `<div style="display:flex;gap:6px"><button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff" data-aaf="aprovar" data-cid="${esc(c.conquista_id)}">✅ Aprovar</button><button type="button" class="btn btn-sm" style="background:#dc2626;color:#fff" data-aaf="recusar" data-cid="${esc(c.conquista_id)}">✖ Recusar</button></div>` : ''}</div>
+          ${c.revisado_por ? `<div style="color:var(--muted);font-size:12.5px;margin-top:4px">Revisado por ${esc(c.revisado_por.nome || '')}${c.canal ? ' · canal ' + esc(c.canal) : ''}</div>` : ''}
+          <div style="margin-top:6px;font-size:13.5px">Saldo: ${seloSaldo(sa)}${sa ? ` · vencimento ${dt(sa.vencimento)} · ${brl(sa.valor)}${sa.forma ? ' em ' + esc(sa.forma) : ''}` : ''}</div></div>`; }).join('')
+      : (f && f.consultado_em ? '<div style="margin-top:12px;color:var(--muted)">Nenhuma conquista registrada no site.</div>' : '');
+    const bts = r.pode_liberar && !(g.liberado || (f && f.guia_liberado)) ? `<div class="aaf-bts"><button type="button" class="btn btn-sm" data-aaf="liberar_guia">📘 Liberar Guia</button></div>` : '';
+    const hist = ops.length ? `<div class="aaf-ops"><div style="font-weight:800;margin-bottom:4px">Operações enviadas ao site</div>${ops.map((o) =>
+        `<div class="l"><span style="color:var(--muted)">${dth(o.criado_em)}</span><b>${esc(ACOES[o.acao] || o.acao)}</b><span>${esc(ESTADOS[o.estado] || o.estado)}</span><span style="color:var(--muted)">${esc(o.ator_nome || '')}</span>
+          ${o.erro_txt ? `<span style="color:#fca5a5;flex-basis:100%">${esc(o.erro_txt)}</span>` : ''}
+          ${r.pode_liberar && (o.estado === 'falha_temporaria' || o.estado === 'enviando') ? `<button type="button" class="btn btn-sm" data-aaf-rep="${esc(o.request_id)}">↻ Tentar de novo</button>` : ''}</div>`).join('')}</div>` : '';
+    box.innerHTML = topo + mat + lista + bts + hist;
+    box.querySelectorAll('[data-aaf]').forEach((b) => { b.onclick = () => {
+      const t = b.getAttribute('data-aaf'), cid = b.getAttribute('data-cid');
+      if (t === 'atualizar') return carregar(true);
+      if (t === 'aprovar') return pedir({ titulo: 'Aprovar conquista', rotulo: 'Parecer da revisão: comprovante, URL do LinkedIn ou relato (de 3 a 2.000 caracteres).', confirmar: 'Conferi a evidência e aprovo esta conquista. Sei que o site agenda o Saldo.' }, (v) => agir('aprovar', { evidencia: v.texto, conquista_id: cid, confirmar: true }));
+      if (t === 'recusar') return pedir({ titulo: 'Recusar conquista', rotulo: 'Motivo da recusa (de 3 a 2.000 caracteres). O Guia já liberado continua liberado.' }, (v) => agir('recusar', { evidencia: v.texto, conquista_id: cid }));
+      if (t === 'liberar_guia') return pedir({ titulo: 'Liberar Guia do Contratado', rotulo: 'Motivo da liberação sem conquista (de 3 a 2.000 caracteres). Não cria conquista nem Saldo.' }, (v) => agir('liberar_guia', { evidencia: v.texto }));
+    }; });
+    box.querySelectorAll('[data-aaf-rep]').forEach((b) => { b.onclick = () => repetir(b.getAttribute('data-aaf-rep')); });
+  }
+  function pedir(o, ok) {
+    const m = document.createElement('div'); m.className = 'aaf-modal';
+    m.innerHTML = `<div><div style="font-weight:900;font-size:18px;margin-bottom:6px">${esc(o.titulo)}</div>
+      <div style="color:var(--muted)">${esc(o.rotulo)}</div><textarea maxlength="2000"></textarea><div data-cont style="color:var(--muted);font-size:12px;text-align:right">0 / 2000</div>
+      ${o.confirmar ? `<label style="display:flex;gap:8px;align-items:flex-start;margin:4px 0 10px"><input type="checkbox" style="margin-top:3px"> ${esc(o.confirmar)}</label>` : ''}
+      <div style="display:flex;gap:8px;justify-content:flex-end"><button type="button" class="btn btn-sm" data-x>Cancelar</button><button type="button" class="btn btn-sm btn-primary" data-ok>Enviar ao site</button></div>
+      <div data-err style="color:#fca5a5;margin-top:8px"></div></div>`;
+    document.body.appendChild(m);
+    const ta = m.querySelector('textarea');
+    ta.oninput = () => { m.querySelector('[data-cont]').textContent = ta.value.length + ' / 2000'; };
+    m.querySelector('[data-x]').onclick = () => m.remove();
+    m.querySelector('[data-ok]').onclick = () => {
+      const texto = ta.value.trim(); const ck = m.querySelector('input[type=checkbox]');
+      const err = (t) => { m.querySelector('[data-err]').textContent = t; };
+      if (texto.length < 3) return err('Escreva pelo menos 3 caracteres.');
+      if (ck && !ck.checked) return err('Marque a confirmação.');
+      m.remove(); ok({ texto });
+    };
+  }
+  async function agir(tipo, extra) {
+    if (!leadAtual) return;
+    const box = document.getElementById('aaf-bloco'); if (box) box.style.opacity = '.5';
+    try {
+      const r = await chamarWa('financeiro_acao', { lead_id: leadAtual, tipo, ...extra });
+      alert((r.reenvio ? 'Operação anterior repetida (mesmo pedido). ' : '') + (tipo === 'aprovar' ? 'Conquista aprovada no site.' : tipo === 'recusar' ? 'Conquista recusada no site.' : 'Guia liberado no site.'));
+    } catch (e) { alert('Não deu certo: ' + e.message); }
+    finally { if (box) box.style.opacity = ''; carregar(false); }
+  }
+  async function repetir(rid) {
+    if (!leadAtual) return;
+    try { await chamarWa('financeiro_reenviar', { lead_id: leadAtual, request_id: rid }); alert('Operação concluída no site.'); }
+    catch (e) { alert('Não deu certo: ' + e.message); }
+    finally { carregar(false); }
+  }
+  async function carregar(atualizar) {
+    const id = leadAtual; const box = document.getElementById('aaf-bloco'); if (!id || !box) return;
+    box.innerHTML = '<div style="color:var(--muted)">Consultando o site...</div>';
+    try { const r = await chamarWa('financeiro_ficha', { lead_id: id, atualizar: !!atualizar }); if (id === leadAtual) montarBloco(r); }
+    catch (e) { box.innerHTML = `<div style="color:#fca5a5">Não consegui carregar o financeiro: ${esc(e.message)}</div>`; }
+  }
+  function prepararFicha(lead) {
+    const hist = document.getElementById('l-historico-section'); if (!hist) return;
+    let tit = document.getElementById('aaf-titulo'), box = document.getElementById('aaf-bloco');
+    if (!tit) {
+      tit = document.createElement('div'); tit.className = 'modal-section'; tit.id = 'aaf-titulo'; tit.textContent = 'Financeiro · Matrícula, Conquista, Guia e Saldo';
+      box = document.createElement('div'); box.className = 'aaf-bloco'; box.id = 'aaf-bloco';
+      hist.parentNode.insertBefore(tit, hist); hist.parentNode.insertBefore(box, hist);
+    }
+    const mostra = !!(lead && lead.id && user && user.papel !== 'mentor');
+    tit.style.display = box.style.display = mostra ? '' : 'none';
+    leadAtual = mostra ? lead.id : null;
+    if (mostra) carregar();
+  }
+  const _ol = window.openLeadModal;
+  if (typeof _ol === 'function') {
+    window.openLeadModal = function(lead){ const r = _ol.apply(this, arguments); try { prepararFicha(lead); } catch (e) { console.error(e); } return r; };
+    try { openLeadModal = window.openLeadModal; } catch (e) {}
+  }
+
+  // ------------------------------------------------ aba Financeiro (admin e closer)
+  const filtro = { filtro: '' };
+  function criarPagina() {
+    if (document.getElementById('page-financeiro')) return;
+    const ref = document.getElementById('page-dashboard'); if (!ref) return;
+    const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'page-financeiro';
+    ref.parentNode.appendChild(pg);
+  }
+  function botaoMenu() {
+    if (!podeBotoes()) return;
+    const nav = document.getElementById('topbar-nav'); if (!nav || document.getElementById('nav-financeiro')) return;
+    const b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-financeiro';
+    b.setAttribute('onclick', "navigateTo('financeiro')"); b.textContent = 'Financeiro';
+    const ref = document.getElementById('nav-admin');
+    if (ref) nav.insertBefore(b, ref); else nav.appendChild(b);
+  }
+  async function renderAba() {
+    const pg = document.getElementById('page-financeiro'); if (!pg) return;
+    if (!podeBotoes()) { pg.innerHTML = '<div style="padding:30px;color:var(--muted)">Sem acesso.</div>'; return; }
+    if (pg.dataset.ok !== '3') {
+      pg.dataset.ok = '3';
+      pg.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap"><h1 style="margin:0">Financeiro</h1>
+        <button type="button" class="btn btn-sm" id="aaf-rec">↻ Recarregar</button></div>
+        <div style="color:var(--muted);margin-top:4px">Matrícula, conquistas, Guia e Saldo consultados no site (ao abrir a ficha e de hora em hora). Para aprovar, recusar ou liberar o Guia, abra a ficha do aluno.</div>
+        <div id="aaf-aviso"></div>
+        <div class="aaf-cards" id="aaf-cards"></div>
+        <div style="margin-bottom:12px"><select id="aaf-f" style="padding:8px 10px;border-radius:10px;background:var(--surface2);color:#fff;border:1px solid var(--border)">
+          <option value="">Todos</option><option value="pendente">Com conquista aguardando aprovação</option><option value="aprovada">Conquista aprovada</option><option value="recusada">Conquista recusada</option>
+          <option value="saldo_aberto">Saldo em aberto</option><option value="saldo_pago">Saldo pago</option><option value="sem_conquista">Guia liberado sem conquista</option><option value="erro_consulta">Erro na consulta</option></select></div>
+        <div style="overflow:auto"><table class="aaf-tab"><thead><tr><th>Aluno</th><th>Conquista</th><th>Tipo, cargo e instituição</th><th>Saldo</th><th>Vencimento</th><th>Valor</th><th>Guia</th><th>Consultado</th></tr></thead><tbody id="aaf-tb"><tr><td colspan="8" style="color:var(--muted)">Carregando...</td></tr></tbody></table></div>`;
+      pg.querySelector('#aaf-rec').onclick = () => renderAba();
+      pg.querySelector('#aaf-f').onchange = (e) => { filtro.filtro = e.target.value; renderAba(); };
+    }
+    try {
+      const r = await chamarWa('financeiro_lista', filtro);
+      const s = r.resumo || {}, sy = r.sincronizacao || {};
+      pg.querySelector('#aaf-aviso').innerHTML = (r.configurado ? '' : '<div style="color:#fca5a5;margin-top:8px">A integração ainda não foi configurada no servidor (Secrets do Supabase).</div>')
+        + (r.ambiente !== 'producao' ? '<div style="margin-top:8px"><span class="aaf-selo aaf-teste">TESTE · prévia do site</span></div>' : '')
+        + (sy.pausado_ate && new Date(sy.pausado_ate) > new Date() ? `<div style="color:#fca5a5;margin-top:8px">Sincronização pausada até ${dth(sy.pausado_ate)}: ${esc(sy.motivo || '')}</div>` : sy.ultimo ? `<div style="color:var(--muted);margin-top:8px;font-size:12.5px">Última sincronização: ${dth(sy.ultimo)}</div>` : '');
+      const card = (n, t, f) => `<div class="aaf-card" data-f="${esc(f)}"><div class="n">${n || 0}</div><div class="t">${esc(t)}</div></div>`;
+      const cards = pg.querySelector('#aaf-cards');
+      cards.innerHTML = card(s.pendentes, 'Conquistas aguardando aprovação', 'pendente') + card(s.aprovadas, 'Conquistas aprovadas', 'aprovada') + card(s.saldos_abertos, 'Saldos em aberto', 'saldo_aberto')
+        + card(s.vencem_mes, 'Saldos que vencem neste mês', 'saldo_aberto') + card(s.saldos_pagos, 'Saldos pagos', 'saldo_pago') + card(s.guias_sem_conquista, 'Guias sem conquista', 'sem_conquista') + card(s.erros_consulta, 'Erros na consulta', 'erro_consulta');
+      cards.querySelectorAll('.aaf-card').forEach((c) => c.onclick = () => { filtro.filtro = c.getAttribute('data-f') || ''; renderAba(); });
+      pg.querySelector('#aaf-f').value = filtro.filtro;
+      const tb = pg.querySelector('#aaf-tb');
+      tb.innerHTML = (r.lista || []).length ? r.lista.map((x) => { const d = x.dados || {}, c = (d.conquistas || []).find((z) => z.conquista_id === x.conquista_id) || (d.conquistas || [])[0] || {};
+        return `<tr data-lead="${esc(x.lead_id)}" style="cursor:pointer">
+          <td><b>${esc((x.lead && x.lead.nome) || x.email || 'Aluno')}</b>${x.ambiente !== 'producao' ? ' <span class="aaf-selo aaf-teste">TESTE</span>' : ''}<div style="color:var(--muted);font-size:12px">${esc(x.email || '')}</div>${x.consulta_erro_txt ? `<div style="color:#fca5a5;font-size:12px">${esc(x.consulta_erro_txt)}</div>` : ''}</td>
+          <td>${selo(x.conquista_status)}${x.conquistas_pendentes > 1 ? `<div style="color:var(--muted);font-size:12px">${x.conquistas_pendentes} pendentes</div>` : ''}</td>
+          <td>${esc(TIPOS[c.tipo] || c.tipo || '')}<div style="color:var(--muted);font-size:12px">${esc([c.cargo, c.instituicao].filter(Boolean).join(' · '))}</div></td>
+          <td>${x.saldo_id ? (x.saldo_pago ? 'Pago' : esc(String(x.saldo_status || 'em aberto').replace(/_/g, ' '))) : '—'}</td><td>${dt(x.saldo_data_cobranca)}</td><td>${x.saldo_valor != null ? brlA(x.saldo_valor) : '—'}</td>
+          <td>${x.guia_liberado ? 'Liberado' : '—'}</td><td style="color:var(--muted);font-size:12px">${dth(x.consultado_em)}</td></tr>`; }).join('')
+        : '<tr><td colspan="8" style="color:var(--muted)">Nenhum aluno com esse filtro.</td></tr>';
+      tb.querySelectorAll('tr[data-lead]').forEach((tr) => tr.onclick = async () => {
+        const id = tr.getAttribute('data-lead'); let l = (typeof leads !== 'undefined' ? leads : []).find((z) => String(z.id) === id);
+        if (!l) { try { const rr = await fetch(SUPA_URL + '/rest/v1/leads?id=eq.' + encodeURIComponent(id) + '&select=*', { headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY } }); const arr = await rr.json(); l = arr && arr[0]; } catch (e) {} }
+        if (l) openLeadModal(l); else alert('Lead não encontrado no CRM.');
+      });
+    } catch (e) { const tb = pg.querySelector('#aaf-tb'); if (tb) tb.innerHTML = `<tr><td colspan="8" style="color:#fca5a5">Não consegui carregar: ${esc(e.message)}</td></tr>`; }
+  }
+  const brlA = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+  const _bn = window.buildNav;
+  if (typeof _bn === 'function') {
+    window.buildNav = function(){ const r = _bn.apply(this, arguments); try { criarPagina(); botaoMenu(); } catch (e) { console.error(e); } return r; };
+    try { buildNav = window.buildNav; } catch (e) {}
+  }
+  const _nt = window.navigateTo;
+  if (typeof _nt === 'function') {
+    window.navigateTo = function(pageId){ if (pageId === 'financeiro') criarPagina(); const r = _nt.apply(this, arguments); if (pageId === 'financeiro') { try { renderAba(); } catch (e) { console.error(e); } } return r; };
+    try { navigateTo = window.navigateTo; } catch (e) {}
+  }
+  try { if (typeof user !== 'undefined' && user) { criarPagina(); botaoMenu(); } } catch (e) {}
+})();
+</script>
+
 </body>
 </html>
