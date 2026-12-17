@@ -7649,7 +7649,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.70'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.71'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -20187,6 +20187,220 @@ function limparErrosLocais() {
   }, 3000);
 })();
 </script>
+<!-- PAINEL DE PROSPECÇÃO (17/12/2026): e-mail frio do Mailerfind. Admin e SDR veem; só admin pausa/retoma campanhas.
+     Respostas do e-mail NUNCA disparam WhatsApp: a equipe responde por e-mail, no Mailerfind. Endereço direto: #painel-prospeccao -->
+<style>
+  .pp-wrap { padding:4px 0 40px; }
+  .pp-top { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .pp-top h1 { margin:0; margin-right:auto; }
+  .pp-top select, .pp-per button { background:var(--surface2); color:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 12px; font-weight:700; }
+  .pp-per button { cursor:pointer; } .pp-per button.on { background:#4f8aff; border-color:#4f8aff; }
+  .pp-alerta { border-radius:12px; padding:10px 14px; margin-top:10px; font-weight:700; }
+  .pp-alerta.v { background:rgba(239,68,68,.15); border:1px solid rgba(239,68,68,.6); color:#fecaca; }
+  .pp-alerta.a { background:rgba(250,204,21,.12); border:1px solid rgba(250,204,21,.5); color:#fef08a; }
+  .pp-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; margin-top:14px; }
+  .pp-card { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+  .pp-card .n { font-size:28px; font-weight:900; color:#fff; } .pp-card .t { font-size:13px; color:var(--muted); font-weight:700; }
+  .pp-var { font-size:12.5px; font-weight:800; margin-top:2px; } .pp-var.up { color:#86efac; } .pp-var.dn { color:#fca5a5; } .pp-var.eq { color:var(--muted); }
+  .pp-sec { margin-top:22px; } .pp-sec h2 { font-size:17px; margin:0 0 10px; color:#fff; }
+  .pp-grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(420px,1fr)); gap:14px; }
+  .pp-box { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:12px; height:290px; }
+  .pp-funil { display:flex; gap:6px; flex-wrap:wrap; align-items:stretch; }
+  .pp-et { flex:1; min-width:130px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center; }
+  .pp-et .n { font-size:24px; font-weight:900; color:#fff; } .pp-et .t { font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; }
+  .pp-seta { display:flex; flex-direction:column; justify-content:center; align-items:center; min-width:56px; color:var(--muted); font-size:12px; font-weight:800; } .pp-seta b { color:#cfe0ff; }
+  .pp-resp { background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:12px 14px; margin-bottom:8px; }
+  .pp-resp.atraso { border-color:rgba(239,68,68,.8); background:rgba(239,68,68,.08); }
+  .pp-resp.ok { opacity:.65; }
+  .pp-tag { display:inline-block; padding:2px 9px; border-radius:999px; font-size:12px; font-weight:800; background:rgba(79,138,255,.18); color:#cfe0ff; }
+  .pp-sub { color:var(--muted); font-size:12.5px; }
+</style>
+<script>
+(function aaProspeccao(){
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const pode = () => typeof user !== 'undefined' && user && (user.papel === 'admin' || user.papel === 'sdr');
+  const diaSP = (iso) => iso ? new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) : null;
+  const hojeSP = () => diaSP(new Date().toISOString());
+  const somaDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const int = (v) => v == null ? '—' : Math.round(v).toLocaleString('pt-BR');
+  const fpct = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const pct = (a, b) => b > 0 ? a / b * 100 : null;
+  const dth = (v) => v ? new Date(v).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '';
+  const CLASS = { interessado: 'Interessado', duvida: 'Dúvida', nao_agora: 'Não agora', sair: 'Sair', outro: 'Outro' };
+  const est = { dias: 30, campanha: '', dados: null, graf: {} };
+
+  function filtra(d) {
+    const c = est.campanha;
+    const ev = (d.eventos || []).filter((e) => !c || e.campanha === c);
+    const ls = (d.leads || []).filter((l) => !c || l.utm_campaign === c);
+    return { ev, ls };
+  }
+  const noIntervalo = (iso, de, ate) => { const x = diaSP(iso); return !!x && x >= de && x <= ate; };
+  function contas(d, de, ate) {
+    const { ev, ls } = filtra(d);
+    return {
+      respostas: ev.filter((e) => e.tipo === 'resposta' && noIntervalo(e.criado_em, de, ate)).length,
+      descad: ev.filter((e) => e.tipo === 'descadastro' && noIntervalo(e.criado_em, de, ate)).length,
+      diag: ls.filter((l) => l.diagnostico && noIntervalo(l.criado_em, de, ate)).length,
+      conversas: ls.filter((l) => l.conversa_em && noIntervalo(l.conversa_em, de, ate)).length,
+      ingressos: ls.filter((l) => l.ingresso_clube && noIntervalo(l.ingresso_em, de, ate)).length,
+      matriculas: ls.filter((l) => l.matricula_em && noIntervalo(l.matricula_em, de, ate)).length,
+    };
+  }
+  function variacao(a, b) {
+    if (!b) return a ? '<div class="pp-var up">▲ novo (0 na semana anterior)</div>' : '<div class="pp-var eq">= sem dados nas duas semanas</div>';
+    const v = (a - b) / b * 100;
+    return `<div class="pp-var ${v > 0 ? 'up' : v < 0 ? 'dn' : 'eq'}">${v > 0 ? '▲' : v < 0 ? '▼' : '='} ${Math.abs(v).toLocaleString('pt-BR', { maximumFractionDigits: 0 })}% vs. 7 dias anteriores (${int(b)})</div>`;
+  }
+  function render() {
+    const pg = document.getElementById('page-prospeccao'); const d = est.dados; if (!pg || !d) return;
+    const hoje = hojeSP(), d7 = somaDias(hoje, -6), p7a = somaDias(hoje, -13), p7b = somaDias(hoje, -7);
+    const s = contas(d, d7, hoje), a = contas(d, p7a, p7b);
+    const iniP = somaDias(hoje, -(est.dias - 1)), P = contas(d, iniP, hoje);
+    // campanhas do filtro
+    const camps = [...new Set([...(d.eventos || []).map((e) => e.campanha), ...(d.leads || []).map((l) => l.utm_campaign)].filter(Boolean))].sort();
+    const sel = pg.querySelector('#pp-camp'); const atual = est.campanha;
+    sel.innerHTML = '<option value="">Todas as campanhas</option>' + camps.map((c) => `<option value="${esc(c)}"${c === atual ? ' selected' : ''}>${esc(c)}</option>`).join('');
+    // alertas
+    const atrasadas = (d.pendentes || []).filter((e) => (!est.campanha || e.campanha === est.campanha) && Date.now() - Date.parse(e.criado_em) > 24 * 3600_000);
+    const taxaDesc = pct(s.descad, s.respostas);
+    let al = '';
+    if (atrasadas.length) al += `<div class="pp-alerta v">⏰ ${atrasadas.length} resposta(s) sem tratar há mais de 24 horas. Veja a lista "Respostas para tratar".</div>`;
+    if ((taxaDesc != null && taxaDesc > 1) || (!s.respostas && s.descad > 0)) al += `<div class="pp-alerta a">⚠️ Descadastros na semana: ${int(s.descad)} (${s.respostas ? fpct(taxaDesc) + ' das respostas' : 'sem respostas na semana'}), acima de 1%. Revise lista, assunto e frequência.</div>`;
+    const card = (n, t, prev, extra = '') => `<div class="pp-card"><div class="n">${int(n)}</div><div class="t">${t}</div>${variacao(n, prev)}${extra}</div>`;
+    const envTot = (d.envios || []).reduce((acc, r) => { acc.e += r.enviados || 0; acc.b += r.bounces || 0; acc.d += r.descadastros || 0; return acc; }, { e: 0, b: 0, d: 0 });
+    const aguard = !(d.envios || []).length;
+    const ingTot = (d.ingressos || []).filter((i) => noIntervalo(i.pago_em, d7, hoje)).length;
+    const funil = [['Respostas + diagnósticos', P.respostas + P.diag], ['Conversas no WhatsApp', P.conversas], ['Ingressos do Clube', P.ingressos], ['Matrículas', P.matriculas]];
+    pg.querySelector('#pp-corpo').innerHTML = `${al}
+      <div class="pp-sub" style="margin-top:12px">Cartões: últimos 7 dias (${d7.split('-').reverse().join('/')} a ${hoje.split('-').reverse().join('/')}) contra os 7 anteriores${est.campanha ? ' · campanha ' + esc(est.campanha) : ''}.</div>
+      <div class="pp-cards">
+        ${card(s.respostas, 'Respostas ao e-mail', a.respostas)}
+        ${card(s.diag, 'Diagnósticos vindos do e-mail', a.diag)}
+        ${card(s.conversas, 'Conversas no WhatsApp vindas do e-mail', a.conversas)}
+        ${card(s.ingressos, 'Ingressos do Clube Advisor', a.ingressos, `<div class="pp-sub">Clube no total (todas as origens): ${int(ingTot)}</div>`)}
+        ${card(s.matriculas, 'Matrículas', a.matriculas)}
+      </div>
+      <div class="pp-cards">
+        <div class="pp-card"><div class="n" style="font-size:${aguard ? '15px' : '28px'}">${aguard ? 'aguardando integração' : int(envTot.e)}</div><div class="t">E-mails enviados (${est.dias} dias)</div></div>
+        <div class="pp-card"><div class="n" style="font-size:${aguard ? '15px' : '28px'}">${aguard ? 'aguardando integração' : int(envTot.b)}</div><div class="t">Bounces</div></div>
+        <div class="pp-card"><div class="n" style="font-size:${aguard ? '15px' : '28px'}">${aguard ? 'aguardando integração' : int(envTot.d)}</div><div class="t">Descadastros (envios)</div></div>
+      </div>
+      <div class="pp-sec"><h2>Funil (${est.dias} dias)</h2><div class="pp-funil">${funil.map((f, i) => (i ? `<div class="pp-seta"><b>${fpct(pct(f[1], funil[i - 1][1]))}</b>→</div>` : '') + `<div class="pp-et"><div class="n">${int(f[1])}</div><div class="t">${f[0]}</div></div>`).join('')}</div>
+        <div class="pp-sub" style="margin-top:6px">Conversas, ingressos e matrículas contam os leads que vieram do e-mail (diagnóstico com utm_source=mailerfind ou 1ª mensagem no WhatsApp com "(ref: email…)").</div></div>
+      <div class="pp-sec pp-grid2">
+        <div><h2>Por dia (últimos 30 dias)</h2><div class="pp-box"><canvas id="pp-g1"></canvas></div></div>
+        <div><h2>Diagnósticos por e-mail da sequência (${est.dias} dias)</h2><div class="pp-box"><canvas id="pp-g2"></canvas></div></div>
+        <div><h2>Respostas por classificação (${est.dias} dias)</h2><div class="pp-box"><canvas id="pp-g3"></canvas></div></div>
+        <div><h2>Comandos recentes</h2><div class="pp-box" style="overflow:auto;height:auto;min-height:120px">${(d.comandos || []).length ? d.comandos.map((c) => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><b>${esc(c.texto)}</b><div class="pp-sub">${dth(c.criado_em)} · ${esc(c.nome || '')}</div></div>`).join('') : '<div class="pp-sub">Nenhum comando ainda.</div>'}</div></div>
+      </div>
+      <div class="pp-sec"><h2>Respostas para tratar</h2><div class="pp-sub" style="margin-bottom:8px">Responda por e-mail, no Mailerfind. Uma resposta ao e-mail não dispara WhatsApp: a pessoa não autorizou.</div><div id="pp-lista"></div></div>`;
+    lista();
+    graficos(d);
+  }
+  function lista() {
+    const d = est.dados, box = document.getElementById('pp-lista'); if (!box) return;
+    const ini = somaDias(hojeSP(), -(est.dias - 1));
+    const pend = (d.pendentes || []).filter((e) => !est.campanha || e.campanha === est.campanha).slice().sort((x, y) => Date.parse(x.criado_em) - Date.parse(y.criado_em));   // mais antigas (as em vermelho) primeiro
+    const tratadas = (d.eventos || []).filter((e) => e.tipo === 'resposta' && e.tratado && diaSP(e.criado_em) >= ini && (!est.campanha || e.campanha === est.campanha)).slice(0, 150);
+    const linha = (e) => {
+      const atraso = !e.tratado && Date.now() - Date.parse(e.criado_em) > 24 * 3600_000;
+      return `<div class="pp-resp ${atraso ? 'atraso' : ''} ${e.tratado ? 'ok' : ''}">
+        <div style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap"><div><b>${esc(e.nome || e.email || 'Sem nome')}</b> ${e.classificacao ? `<span class="pp-tag">${esc(CLASS[e.classificacao] || e.classificacao)}</span>` : ''}
+          <div class="pp-sub">${esc(e.email || '')}${e.instagram ? ' · @' + esc(e.instagram) : ''}${e.campanha ? ' · ' + esc(e.campanha) : ''} · ${dth(e.criado_em)}${atraso ? ' · <b style="color:#fca5a5">mais de 24 h sem tratar</b>' : ''}${e.tratado ? ' · tratada por ' + esc(e.tratado_por || '') + ' ' + dth(e.tratado_em) : ''}</div></div>
+          <div style="display:flex;gap:6px;align-items:flex-start"><a class="btn btn-sm" href="https://app.mailerfind.com" target="_blank" rel="noopener">Abrir no Mailerfind</a>
+          ${e.tratado ? `<button type="button" class="btn btn-sm" data-pp-reab="${e.id}">Reabrir</button>` : `<button type="button" class="btn btn-sm btn-primary" data-pp-ok="${e.id}">Marcar como tratada</button>`}</div></div>
+        ${e.texto ? `<div style="margin-top:8px;white-space:pre-wrap;color:#dbe2f0;max-height:140px;overflow:auto">${esc(e.texto)}</div>` : ''}</div>`;
+    };
+    box.innerHTML = (pend.length ? pend.map(linha).join('') : '<div class="pp-sub" style="margin-bottom:10px">Nenhuma resposta pendente. 🎉</div>')
+      + (tratadas.length ? `<div class="pp-sub" style="margin:12px 0 6px">Tratadas no período (${tratadas.length})</div>` + tratadas.map(linha).join('') : '');
+    box.querySelectorAll('[data-pp-ok]').forEach((b) => b.onclick = () => tratar(Number(b.dataset.ppOk), false));
+    box.querySelectorAll('[data-pp-reab]').forEach((b) => b.onclick = () => tratar(Number(b.dataset.ppReab), true));
+  }
+  async function tratar(id, desfazer) {
+    try { await chamarWa('mf_tratar', { id, desfazer }); carregar(); } catch (e) { alert('Não deu certo: ' + e.message); }
+  }
+  function graficos(d) {
+    const vai = () => {
+      for (const g of Object.values(est.graf)) { try { g.destroy(); } catch (e) {} }
+      const hoje = hojeSP(), dias = []; for (let i = 29; i >= 0; i--) dias.push(somaDias(hoje, -i));
+      const { ev, ls } = filtra(d);
+      const conta = (arr, f) => dias.map((x) => arr.filter((o) => diaSP(f(o)) === x).length);
+      const base = { responsive: true, maintainAspectRatio: false, plugins: { legend: { labels: { color: '#dbe2f0' } } }, scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.05)' } }, y: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,.05)' } } } };
+      const c1 = document.getElementById('pp-g1'), c2 = document.getElementById('pp-g2'), c3 = document.getElementById('pp-g3');
+      if (c1) est.graf.g1 = new Chart(c1.getContext('2d'), { type: 'bar', options: base, data: { labels: dias.map((x) => x.slice(8, 10) + '/' + x.slice(5, 7)), datasets: [
+        { label: 'Respostas', data: conta(ev.filter((e) => e.tipo === 'resposta'), (e) => e.criado_em), backgroundColor: '#4f8aff' },
+        { label: 'Diagnósticos', data: conta(ls.filter((l) => l.diagnostico), (l) => l.criado_em), backgroundColor: '#22c55e' },
+        { label: 'Conversas no WhatsApp', data: conta(ls.filter((l) => l.conversa_em), (l) => l.conversa_em), backgroundColor: '#f59e0b' } ] } });
+      const ini = somaDias(hoje, -(est.dias - 1));
+      const dP = ls.filter((l) => l.diagnostico && diaSP(l.criado_em) >= ini);
+      const grupo = (v) => { const s = String(v || '').toLowerCase().replace(/[^a-z0-9]/g, ''); return ['email1', 'email2', 'email3', 'lembrete'].includes(s) ? s : 'outros'; };
+      const rot = ['email1', 'email2', 'email3', 'lembrete', 'outros'];
+      if (c2) est.graf.g2 = new Chart(c2.getContext('2d'), { type: 'bar', options: { ...base, plugins: { legend: { display: false } } }, data: { labels: ['E-mail 1', 'E-mail 2', 'E-mail 3', 'Lembrete', 'Outros / sem utm'], datasets: [{ label: 'Diagnósticos', data: rot.map((r) => dP.filter((l) => grupo(l.utm_content) === r).length), backgroundColor: '#22c55e' }] } });
+      const rP = ev.filter((e) => e.tipo === 'resposta' && diaSP(e.criado_em) >= ini);
+      const cl = ['interessado', 'duvida', 'nao_agora', 'sair'];
+      if (c3) est.graf.g3 = new Chart(c3.getContext('2d'), { type: 'bar', options: { ...base, indexAxis: 'y', plugins: { legend: { display: false } }, scales: { x: { beginAtZero: true, ticks: { color: '#94a3b8', precision: 0 }, grid: { color: 'rgba(255,255,255,.05)' } }, y: { ticks: { color: '#dbe2f0' }, grid: { display: false } } } }, data: { labels: cl.map((c) => CLASS[c]), datasets: [{ label: 'Respostas', data: cl.map((c) => rP.filter((e) => e.classificacao === c).length), backgroundColor: ['#22c55e', '#4f8aff', '#facc15', '#ef4444'] }] } });
+    };
+    if (typeof Chart !== 'undefined') return vai();
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; s.onload = vai; document.head.appendChild(s);
+  }
+  async function carregar() {
+    const pg = document.getElementById('page-prospeccao'); if (!pg) return;
+    const st = pg.querySelector('#pp-status'); if (st) st.textContent = 'Carregando...';
+    try { est.dados = await chamarWa('mf_painel', { dias: est.dias }); if (st) st.textContent = ''; botoes(); render(); }
+    catch (e) { if (st) st.textContent = ''; pg.querySelector('#pp-corpo').innerHTML = `<div style="color:#fca5a5;margin-top:14px">Não consegui carregar: ${esc(e.message)}</div>`; }
+  }
+  function botoes() {
+    const b = document.getElementById('pp-cmds'); if (!b) return;
+    const d = est.dados || {};
+    if (!d.pode_comandar) { b.innerHTML = ''; return; }
+    b.innerHTML = `<button type="button" class="btn btn-sm" style="background:#dc2626;color:#fff" data-cmd="pausar">⏸ Pausar campanhas</button><button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff" data-cmd="retomar">▶ Retomar campanhas</button>`;
+    b.querySelectorAll('[data-cmd]').forEach((x) => x.onclick = async () => {
+      const c = x.dataset.cmd;
+      if (!(d.comandos_configurados || {})[c]) { alert(`A URL para ${c} ainda não foi configurada (Secret ${c === 'pausar' ? 'MF_WEBHOOK_PAUSAR' : 'MF_WEBHOOK_RETOMAR'} no Supabase).`); return; }
+      if (!confirm(c === 'pausar' ? 'Pausar TODAS as campanhas de e-mail frio no Mailerfind agora?' : 'Retomar as campanhas de e-mail frio no Mailerfind agora?')) return;
+      x.disabled = true;
+      try { await chamarWa('mf_comando', { comando: c }); alert(c === 'pausar' ? 'Comando de pausa enviado ao Mailerfind.' : 'Comando de retomada enviado ao Mailerfind.'); }
+      catch (e) { alert('Não deu certo: ' + e.message); }
+      finally { x.disabled = false; carregar(); }
+    });
+  }
+  function montar() {
+    const pg = document.getElementById('page-prospeccao'); if (!pg) return;
+    if (!pode()) { pg.innerHTML = '<div style="padding:30px;color:var(--muted)">Sem acesso.</div>'; return; }
+    try { if (location.hash !== '#painel-prospeccao') history.replaceState(null, '', '#painel-prospeccao'); } catch (e) {}
+    if (pg.dataset.ok === '1') { carregar(); return; }
+    pg.dataset.ok = '1';
+    pg.innerHTML = `<div class="pp-wrap"><div class="pp-top"><h1>Painel de Prospecção</h1>
+        <div class="pp-per" style="display:flex;gap:6px"><button type="button" data-d="7">7 dias</button><button type="button" data-d="30" class="on">30 dias</button><button type="button" data-d="90">90 dias</button></div>
+        <select id="pp-camp"><option value="">Todas as campanhas</option></select>
+        <span id="pp-cmds" style="display:flex;gap:6px"></span><button type="button" class="btn btn-sm" id="pp-rec">↻</button></div>
+      <div id="pp-status" class="pp-sub" style="margin-top:6px"></div><div id="pp-corpo"></div></div>`;
+    pg.querySelectorAll('[data-d]').forEach((b) => b.onclick = () => { est.dias = Number(b.dataset.d); pg.querySelectorAll('[data-d]').forEach((x) => x.classList.toggle('on', x === b)); carregar(); });
+    pg.querySelector('#pp-camp').onchange = (e) => { est.campanha = e.target.value; render(); };
+    pg.querySelector('#pp-rec').onclick = carregar;
+    carregar();
+  }
+  function criarPagina() {
+    if (document.getElementById('page-prospeccao')) return;
+    const ref = document.getElementById('page-dashboard'); if (!ref) return;
+    const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'page-prospeccao'; ref.parentNode.appendChild(pg);
+  }
+  function botaoMenu() {
+    if (!pode()) return;
+    const nav = document.getElementById('topbar-nav'); if (!nav || document.getElementById('nav-prospeccao')) return;
+    const b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-prospeccao'; b.setAttribute('onclick', "navigateTo('prospeccao')"); b.textContent = 'Prospecção';
+    const ref = document.getElementById('nav-admin'); if (ref) nav.insertBefore(b, ref); else nav.appendChild(b);
+  }
+  window.aaProspeccao = { contas, est };
+  const _bn = window.buildNav;
+  if (typeof _bn === 'function') { window.buildNav = function(){ const r = _bn.apply(this, arguments); try { criarPagina(); botaoMenu(); if (location.hash === '#painel-prospeccao' && pode()) setTimeout(() => navigateTo('prospeccao'), 300); } catch (e) { console.error(e); } return r; }; try { buildNav = window.buildNav; } catch (e) {} }
+  const _nt = window.navigateTo;
+  if (typeof _nt === 'function') { window.navigateTo = function(p){ if (p === 'prospeccao') criarPagina(); else if (location.hash === '#painel-prospeccao') { try { history.replaceState(null, '', location.pathname + location.search); } catch (e) {} } const r = _nt.apply(this, arguments); if (p === 'prospeccao') { try { montar(); } catch (e) { console.error(e); } } return r; }; try { navigateTo = window.navigateTo; } catch (e) {} }
+  try { if (typeof user !== 'undefined' && user) { criarPagina(); botaoMenu(); } } catch (e) {}
+})();
+</script>
+
 <!-- PERFORMANCE LINKEDIN ADS (17/12/2026): importação do CSV do Campaign Manager, ligação com os leads (UTM), painel e guia "O que melhorar".
      Só admin. O CSV é lido no navegador e as linhas vão para o servidor do CRM; as contas do painel são feitas aqui. -->
 <style>
