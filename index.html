@@ -974,6 +974,7 @@ async function enviarPedidoEsqueciSenha() {
       <div style="display:flex;align-items:baseline;gap:12px;margin-bottom:14px">
         <h2 style="font-size:18px;font-weight:800;color:var(--text)"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg> Todos os Leads</h2>
         <span id="leads-total-count" style="font-size:18px;color:var(--muted)"></span>
+        <button type="button" id="btn-exportar-leads" class="btn-secondary" onclick="exportarLeadsPlanilha()" style="margin-left:auto;white-space:nowrap;display:none">⬇ Exportar planilha</button>
       </div>
       <div class="table-wrap">
         <div class="table-toolbar">
@@ -6630,6 +6631,38 @@ window.carregarRegistros = carregarRegistros;
 window.concluirSessao = concluirSessao;
 window.excluirSessao = excluirSessao;
 window.exportarHistorico = exportarHistorico;
+// EXPORTAR PLANILHA DE LEADS (só admin): todos os leads do CRM, gerada no navegador (nada passa por terceiros)
+async function exportarLeadsPlanilha(){
+  if (!user || user.papel !== 'admin') { alert('Só admin pode exportar a planilha de leads.'); return; }
+  const bt = document.getElementById('btn-exportar-leads'); const txt0 = bt ? bt.textContent : '';
+  if (bt) { bt.disabled = true; bt.textContent = 'Gerando planilha...'; }
+  try {
+    const todos = await getAll('leads', '?select=*&order=criado_em.desc');
+    if (!todos.length) { alert('Nenhum lead encontrado.'); return; }
+    const dataBR = (v) => { if (!v) return ''; const d = new Date(v); return isNaN(d) ? String(v) : d.toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' }); };
+    const cols = [
+      ['Nome', (l) => l.nome], ['WhatsApp', (l) => l.telefone], ['E-mail', (l) => l.email], ['Status', (l) => l.status], ['Programa', (l) => l.programa],
+      ['Origem', (l) => l.origem], ['UTM source', (l) => l.utm_source], ['Cargo atual', (l) => l.cargo_atual || (l.respostas && l.respostas.cargo_atual)], ['Empresa', (l) => l.empresa],
+      ['Cidade', (l) => l.respostas && l.respostas.cidade], ['LinkedIn', (l) => l.linkedin], ['Score', (l) => l.score], ['SDR', (l) => l.sdr_nome], ['Closer', (l) => l.closer_nome],
+      ['Data da consultoria', (l) => l.data_diagnostico ? String(l.data_diagnostico).slice(0, 10).split('-').reverse().join('/') + (l.hora_diagnostico ? ' ' + l.hora_diagnostico : '') : ''],
+      ['Valor', (l) => l.valor_oportunidade], ['Motivo da perda', (l) => l.motivo_perda], ['Não quer receber mensagens', (l) => l.opt_out ? 'Sim' : ''],
+      ['Última mensagem do lead', (l) => dataBR(l.ultima_msg_lead_em)], ['Cadastro', (l) => dataBR(l.criado_em)],
+    ];
+    const cel = (v) => {
+      let t = v == null ? '' : String(v).replace(/\r?\n/g, ' ').trim();
+      if (/^[=@]/.test(t) || /^[+\-][^0-9 ]/.test(t)) t = "'" + t;   // evita fórmula ao abrir no Excel
+      return /[";\n]/.test(t) ? '"' + t.replace(/"/g, '""') + '"' : t;
+    };
+    const linhas = [cols.map((c) => c[0]).join(';')].concat(todos.map((l) => cols.map((c) => { try { return cel(c[1](l)); } catch (e) { return ''; } }).join(';')));
+    const blob = new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob);
+    a.download = 'leads_academia_advisor_' + new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) + '.csv';
+    document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 5000);
+  } catch (e) { alert('Não consegui gerar a planilha: ' + (e && e.message ? e.message : e)); }
+  finally { if (bt) { bt.disabled = false; bt.textContent = txt0; } }
+}
+window.exportarLeadsPlanilha = exportarLeadsPlanilha;
+setInterval(() => { const b = document.getElementById('btn-exportar-leads'); if (b) b.style.display = (typeof user !== 'undefined' && user && user.papel === 'admin') ? '' : 'none'; }, 1500);
 window.fecharModal = fecharModal;
 window.filtrarHistorico = filtrarHistorico;
 window.formatarData = formatarData;
@@ -7616,7 +7649,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.67'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.68'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
