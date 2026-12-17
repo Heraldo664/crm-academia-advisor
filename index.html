@@ -7649,7 +7649,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.71'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.72'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -8430,6 +8430,30 @@ function conectarRealtime() {
   }
 
   conectarRealtime();
+
+  // ECONOMIA DE TRÁFEGO: cada alteração de lead (inclusive as da Bia) chega pelo tempo real com o lead inteiro, em
+  // cada aba aberta. Aba esquecida em segundo plano por mais de 3 min: desliga o tempo real. Ao voltar: reconecta e
+  // baixa só os leads alterados nesse intervalo.
+  let _rtEscondidaEm = 0, _rtTimerEsconder = null, _rtDesligado = false;
+  document.addEventListener('visibilitychange', () => {
+    if (document.hidden) {
+      _rtEscondidaEm = Date.now();
+      clearTimeout(_rtTimerEsconder);
+      _rtTimerEsconder = setTimeout(() => {
+        if (!document.hidden || !ws) return;
+        _rtDesligado = true;
+        try { clearTimeout(reconnectTimer); ws.onclose = null; ws.close(); } catch (e) {}
+      }, 3 * 60 * 1000);
+    } else {
+      clearTimeout(_rtTimerEsconder);
+      if (_rtDesligado && user) {
+        _rtDesligado = false;
+        const desde = _rtEscondidaEm || Date.now();
+        conectarRealtime();
+        aplicarLeadsAlterados(desde).catch((e) => console.warn('Sincronização ao voltar falhou:', e));
+      }
+    }
+  });
   // Push notification periodic check
   // ECONOMIA: de 5min para 10min, e pula enquanto a aba está oculta.
   trackInterval(setInterval(skipInBackground(() => { if (typeof checkPushNotifications === 'function') checkPushNotifications(); }), 10 * 60 * 1000));
@@ -9373,6 +9397,23 @@ function renderCycleTime() {
     }).join('')}`;
 }
 
+// ECONOMIA DE TRÁFEGO (SQL 48): baixa só os leads que mudaram desde um momento (coluna atualizado_em,
+// que o banco atualiza sozinho). Sem o SQL 48, usa o caminho antigo (ultima_interacao).
+async function buscarLeadsAlterados(desdeIso) {
+  try { return await get('leads', `?select=*&atualizado_em=gte.${encodeURIComponent(desdeIso)}&order=atualizado_em.desc&limit=1000`); }
+  catch (e) { return await get('leads', `?select=*&ultima_interacao=gte.${encodeURIComponent(desdeIso)}`); }
+}
+async function aplicarLeadsAlterados(desdeMs) {
+  if (typeof user === 'undefined' || !user || !Array.isArray(leads)) return;
+  const alterados = await buscarLeadsAlterados(new Date(desdeMs - 2 * 60 * 1000).toISOString());
+  (alterados || []).forEach(atual => {
+    const i = leads.findIndex(l => l.id === atual.id);
+    if (i >= 0) leads[i] = atual; else leads.unshift(atual);
+    if (typeof atualizarLeadNoCacheIDB === 'function') atualizarLeadNoCacheIDB(atual);
+  });
+  if ((alterados || []).length && typeof recarregarDadosDebounced === 'function') recarregarDadosDebounced();
+}
+
 async function loadData() {
   try {
     // ── Leads: carga completa, mas em cache curto (IDB) ───────────────
@@ -9411,7 +9452,7 @@ async function loadData() {
       const tsCache = window._cacheHitTs && window._cacheHitTs[chaveLeads];
       if (tsCache) {
         const desde = new Date(tsCache - 5 * 60 * 1000).toISOString();
-        const alterados = await get('leads', `?select=*&ultima_interacao=gte.${encodeURIComponent(desde)}`);
+        const alterados = await buscarLeadsAlterados(desde);
         (alterados || []).forEach(atual => {
           const i = leads.findIndex(l => l.id === atual.id);
           if (i >= 0) leads[i] = atual; else leads.unshift(atual);
@@ -20278,7 +20319,7 @@ function limparErrosLocais() {
         ${card(s.respostas, 'Respostas ao e-mail', a.respostas)}
         ${card(s.diag, 'Diagnósticos vindos do e-mail', a.diag)}
         ${card(s.conversas, 'Conversas no WhatsApp vindas do e-mail', a.conversas)}
-        ${card(s.ingressos, 'Ingressos do Clube Advisor', a.ingressos, `<div class="pp-sub">Clube no total (todas as origens): ${int(ingTot)}</div>`)}
+        ${card(s.ingressos, 'Ingressos do Clube Advisor · sábado, 20/02/2027', a.ingressos, `<div class="pp-sub">Clube no total (todas as origens): ${int(ingTot)}</div>`)}
         ${card(s.matriculas, 'Matrículas', a.matriculas)}
       </div>
       <div class="pp-cards">
@@ -20292,7 +20333,7 @@ function limparErrosLocais() {
         <div><h2>Por dia (últimos 30 dias)</h2><div class="pp-box"><canvas id="pp-g1"></canvas></div></div>
         <div><h2>Diagnósticos por e-mail da sequência (${est.dias} dias)</h2><div class="pp-box"><canvas id="pp-g2"></canvas></div></div>
         <div><h2>Respostas por classificação (${est.dias} dias)</h2><div class="pp-box"><canvas id="pp-g3"></canvas></div></div>
-        <div><h2>Comandos recentes</h2><div class="pp-box" style="overflow:auto;height:auto;min-height:120px">${(d.comandos || []).length ? d.comandos.map((c) => `<div style="padding:6px 0;border-bottom:1px solid var(--border)"><b>${esc(c.texto)}</b><div class="pp-sub">${dth(c.criado_em)} · ${esc(c.nome || '')}</div></div>`).join('') : '<div class="pp-sub">Nenhum comando ainda.</div>'}</div></div>
+
       </div>
       <div class="pp-sec"><h2>Respostas para tratar</h2><div class="pp-sub" style="margin-bottom:8px">Responda por e-mail, no Mailerfind. Uma resposta ao e-mail não dispara WhatsApp: a pessoa não autorizou.</div><div id="pp-lista"></div></div>`;
     lista();
@@ -20310,7 +20351,7 @@ function limparErrosLocais() {
           <div class="pp-sub">${esc(e.email || '')}${e.instagram ? ' · @' + esc(e.instagram) : ''}${e.campanha ? ' · ' + esc(e.campanha) : ''} · ${dth(e.criado_em)}${atraso ? ' · <b style="color:#fca5a5">mais de 24 h sem tratar</b>' : ''}${e.tratado ? ' · tratada por ' + esc(e.tratado_por || '') + ' ' + dth(e.tratado_em) : ''}</div></div>
           <div style="display:flex;gap:6px;align-items:flex-start"><a class="btn btn-sm" href="https://app.mailerfind.com" target="_blank" rel="noopener">Abrir no Mailerfind</a>
           ${e.tratado ? `<button type="button" class="btn btn-sm" data-pp-reab="${e.id}">Reabrir</button>` : `<button type="button" class="btn btn-sm btn-primary" data-pp-ok="${e.id}">Marcar como tratada</button>`}</div></div>
-        ${e.texto ? `<div style="margin-top:8px;white-space:pre-wrap;color:#dbe2f0;max-height:140px;overflow:auto">${esc(e.texto)}</div>` : ''}</div>`;
+        ${e.texto ? `<div style="margin-top:8px;white-space:pre-wrap;color:#dbe2f0;max-height:140px;overflow:auto">${esc(e.texto)}</div>` : (e.dados && e.dados.obs ? `<div style="margin-top:8px;color:#fde68a">⚠️ ${esc(e.dados.obs)}</div>` : '')}</div>`;
     };
     box.innerHTML = (pend.length ? pend.map(linha).join('') : '<div class="pp-sub" style="margin-bottom:10px">Nenhuma resposta pendente. 🎉</div>')
       + (tratadas.length ? `<div class="pp-sub" style="margin:12px 0 6px">Tratadas no período (${tratadas.length})</div>` + tratadas.map(linha).join('') : '');
@@ -20350,20 +20391,9 @@ function limparErrosLocais() {
     try { est.dados = await chamarWa('mf_painel', { dias: est.dias }); if (st) st.textContent = ''; botoes(); render(); }
     catch (e) { if (st) st.textContent = ''; pg.querySelector('#pp-corpo').innerHTML = `<div style="color:#fca5a5;margin-top:14px">Não consegui carregar: ${esc(e.message)}</div>`; }
   }
-  function botoes() {
+  function botoes() {   // o Mailerfind não recebe comandos: o admin abre as campanhas lá
     const b = document.getElementById('pp-cmds'); if (!b) return;
-    const d = est.dados || {};
-    if (!d.pode_comandar) { b.innerHTML = ''; return; }
-    b.innerHTML = `<button type="button" class="btn btn-sm" style="background:#dc2626;color:#fff" data-cmd="pausar">⏸ Pausar campanhas</button><button type="button" class="btn btn-sm" style="background:#16a34a;color:#fff" data-cmd="retomar">▶ Retomar campanhas</button>`;
-    b.querySelectorAll('[data-cmd]').forEach((x) => x.onclick = async () => {
-      const c = x.dataset.cmd;
-      if (!(d.comandos_configurados || {})[c]) { alert(`A URL para ${c} ainda não foi configurada (Secret ${c === 'pausar' ? 'MF_WEBHOOK_PAUSAR' : 'MF_WEBHOOK_RETOMAR'} no Supabase).`); return; }
-      if (!confirm(c === 'pausar' ? 'Pausar TODAS as campanhas de e-mail frio no Mailerfind agora?' : 'Retomar as campanhas de e-mail frio no Mailerfind agora?')) return;
-      x.disabled = true;
-      try { await chamarWa('mf_comando', { comando: c }); alert(c === 'pausar' ? 'Comando de pausa enviado ao Mailerfind.' : 'Comando de retomada enviado ao Mailerfind.'); }
-      catch (e) { alert('Não deu certo: ' + e.message); }
-      finally { x.disabled = false; carregar(); }
-    });
+    b.innerHTML = (typeof user !== 'undefined' && user && user.papel === 'admin') ? '<a class="btn btn-sm btn-primary" href="https://app.mailerfind.com" target="_blank" rel="noopener">Abrir campanhas no Mailerfind</a>' : '';
   }
   function montar() {
     const pg = document.getElementById('page-prospeccao'); if (!pg) return;
