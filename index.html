@@ -7646,7 +7646,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.73'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.76'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9381,17 +9381,7 @@ function renderCycleTime() {
       <div class="stat-card gold-border" onclick="irParaLeadsPorStatus('Fechado', '')" title="Ver os leads fechados que compõem essa média" style="cursor:pointer"><div class="stat-label">⏱ Cadastro → Venda</div><div class="stat-value gold">${mediaVend ? mediaVend + ' dias' : '—'}</div><div class="stat-sub">${leadsVend.length} vendas</div></div>
     </div>
     <div style="font-size:18px;font-weight:800;letter-spacing:.4px;color:var(--muted);margin-bottom:14px">VOLUME POR ETAPA</div>
-    ${counts.map(({s, n}) => {
-      const pct = Math.round(n / maxN * 100);
-      const cor = corMap[s] || 'var(--muted)';
-      return `<div onclick="irParaLeadsPorStatus('${s}', '')" title="Ver os leads em '${s}'" style="cursor:pointer;display:grid;grid-template-columns:180px 1fr auto;align-items:center;gap:12px;margin-bottom:10px">
-        <div style="font-size:18px;font-weight:600">${s}</div>
-        <div style="background:var(--surface3);border-radius:5px;height:14px">
-          <div style="height:14px;border-radius:5px;background:${cor};width:${pct}%"></div>
-        </div>
-        <div style="font-size:18px;font-weight:800;color:${cor};min-width:30px;text-align:right">${n}</div>
-      </div>`;
-    }).join('')}`;
+    ${aaColunasHtml(counts.map(({s, n}) => ({ rotulo: s, valor: n, texto: String(n), cor: ({ 'Contatar': '#d97706', 'Contatado': '#2563eb', 'Respondeu': '#0ea5e9', 'Diagnóstico Agendado': '#7c3aed', 'Diagnóstico Realizado': '#6d28d9', 'Proposta Enviada': '#b8862b', 'Compra Agendada': '#ca8a04', 'Fechado': '#16a34a', 'Perdido': '#dc2626' })[s] || '#64748b', status: s.startsWith('Cancelou') ? '' : s })), 220)}`;
 }
 
 // ECONOMIA DE TRÁFEGO (SQL 48): baixa só os leads que mudaram desde um momento (coluna atualizado_em,
@@ -9638,6 +9628,38 @@ function preencherFiltrosDash() {
   opts(fo, ['diagnostico-alta-renda', ...leads.map(l => l.origem)], 'Todas as origens');
   opts(fu, ['mailerfind', 'email', ...leads.map(l => l.utm_source)], 'Todos os utm_source');
 }
+// CENTRAL DO DIA (aba "Hoje" do Dashboard): o que precisa de ação agora para virar venda. Usa os leads já carregados (sem consulta extra).
+function renderCentralDoDia() {
+  const geral = document.getElementById('dash-geral'); if (!geral || typeof leads === 'undefined') return;
+  let box = document.getElementById('dash-hoje');
+  if (!box) { box = document.createElement('div'); box.id = 'dash-hoje'; box.dataset.aba = 'hoje'; geral.prepend(box); }
+  const hoje = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dias = (d) => d ? (Date.now() - Date.parse(d)) / 864e5 : 999;
+  const ativos = leads.filter(l => !['Fechado', 'Perdido'].includes(l.status));
+  const quente = l => l.faixa === 'A' || /quente/i.test(l.temperatura || '') || (l.respostas && Number(l.respostas.urgencia) >= 4);
+  const blocos = [
+    { ic: '📅', t: 'Consultorias de hoje', cor: '#2563eb', dica: 'Confirme presença e revise o briefing',
+      ls: leads.filter(l => l.data_diagnostico === hoje && l.status !== 'Perdido').sort((a, b) => String(a.hora_diagnostico || '').localeCompare(String(b.hora_diagnostico || ''))),
+      extra: l => l.hora_diagnostico ? String(l.hora_diagnostico).slice(0, 5) : '' },
+    { ic: '💳', t: 'Prontos para fechar', cor: '#16a34a', dica: 'Proposta enviada ou compra agendada',
+      ls: ativos.filter(l => ['Proposta Enviada', 'Compra Agendada'].includes(l.status)), extra: l => l.valor_oportunidade ? formatBRL(l.valor_oportunidade) : l.status },
+    { ic: '🔥', t: 'Quentes sem agendamento', cor: '#dc2626', dica: 'Alta intenção: ligar ou chamar agora',
+      ls: ativos.filter(l => quente(l) && ['Contatar', 'Contatado', 'Respondeu', 'Nutrição'].includes(l.status)), extra: l => l.status },
+    { ic: '⏰', t: 'Parados em etapa de venda', cor: '#d97706', dica: '3+ dias sem interação após o diagnóstico',
+      ls: ativos.filter(l => ['Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada'].includes(l.status) && dias(l.ultima_interacao) >= 3), extra: l => Math.floor(dias(l.ultima_interacao)) + ' dias' },
+    { ic: '🆕', t: 'Novos sem contato', cor: '#7c3aed', dica: 'Chegaram nas últimas 48 h',
+      ls: ativos.filter(l => l.status === 'Contatar' && dias(l.criado_em) <= 2), extra: l => l.origem || '' },
+  ];
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  box.innerHTML = `<div class="cd-cab"><div><div class="cd-tit">Central do Dia</div><div class="cd-sub">O que precisa de ação agora para virar venda · clique no nome para abrir a ficha</div></div>
+    <div class="cd-data">${new Date().toLocaleDateString('pt-BR', { weekday: 'long', day: '2-digit', month: 'long', timeZone: 'America/Sao_Paulo' })}</div></div>
+    <div class="cd-grid">${blocos.map(b => `<div class="cd-card" style="--c:${b.cor}">
+      <div class="cd-topo"><span class="cd-ic">${b.ic}</span><span class="cd-n">${b.ls.length}</span></div>
+      <div class="cd-t">${b.t}</div><div class="cd-d">${b.dica}</div>
+      <div class="cd-lista">${b.ls.slice(0, 4).map(l => `<button type="button" onclick="editLead(${JSON.stringify(l.id).replace(/"/g, '&quot;')})"><span>${esc(l.nome || 'Sem nome')}</span><em>${esc(b.extra(l))}</em></button>`).join('') || '<div class="cd-vazio">Nada pendente ✓</div>'}
+      ${b.ls.length > 4 ? `<div class="cd-mais">+ ${b.ls.length - 4} lead(s)</div>` : ''}</div></div>`).join('')}</div>`;
+}
+
 function renderDashboard() {
   preencherFiltrosDash();
   const fo = (document.getElementById('dash-f-origem') || {}).value || '', fu = (document.getElementById('dash-f-utm') || {}).value || '';
@@ -9646,7 +9668,7 @@ function renderDashboard() {
     leads = todos.filter(l => (!fo || l.origem === fo) && (!fu || l.utm_source === fu));
     try { return renderDashboardBase(); } finally { leads = todos; }
   }
-  return renderDashboardBase();
+  try { return renderDashboardBase(); } finally { try { renderCentralDoDia(); } catch (e) { console.warn('Central do Dia:', e); } }
 }
 function renderDashboardBase() {
   setTimeout(() => renderIndicacoes().catch(() => {}), 0);
@@ -10253,23 +10275,27 @@ function renderNoShowPorColab(mesStr) {
 }
 
 
+// GRÁFICO DE COLUNAS VERTICAIS (usado no Funil Financeiro e no Volume por Etapa)
+function aaColunasHtml(itens, altura) {
+  altura = altura || 240;
+  const max = Math.max(1, ...itens.map(x => x.valor || 0));
+  return `<div class="aa-col-graf" style="--alt:${altura}px">${itens.map(x => {
+    const pct = x.valor > 0 ? Math.max(3, Math.round(x.valor / max * 100)) : 0;
+    const clique = x.status ? ` onclick="irParaLeadsPorStatus('${String(x.status).replace(/'/g, "\\'")}', '')" title="Ver os leads em '${x.status}'" style="cursor:pointer"` : '';
+    return `<div class="aa-col"${clique}>
+      <div class="aa-col-area"><div class="aa-col-v" style="color:${x.cor}">${x.texto}</div><div class="aa-col-barra" style="height:${pct}%;background:linear-gradient(180deg,${x.cor},${x.cor}cc)"></div></div>
+      <div class="aa-col-rot">${x.rotulo}</div></div>`;
+  }).join('')}</div>`;
+}
+
 function renderFunnel() {
   const stages = ['Contatar','Contatado','Diagnóstico Agendado','Diagnóstico Realizado','Proposta Enviada','Fechado'];
-  const colors = ['#7785a3','#4f8aff','#7c5cfc','#f5a623','#22c97b'];
-  const maxVal = Math.max(1, ...stages.map(s => leads.filter(l => l.status === s).reduce((sum,l) => sum + (l.valor_oportunidade||0), 0)));
-  let html = '';
-  stages.forEach((s, i) => {
+  const colors = ['#64748b','#2563eb','#7c3aed','#d97706','#0891b2','#16a34a'];
+  const itens = stages.map((s, i) => {
     const valStage = leads.filter(l => l.status === s).reduce((sum,l) => sum + (l.valor_oportunidade||0), 0);
-    const pct = Math.max(4, Math.round(valStage / maxVal * 100));
-    html += `
-      <div class="funnel-row">
-        <div class="funnel-label">${s}</div>
-        <div class="funnel-bar-bg">
-          <div class="funnel-bar-fill" style="width:${pct}%;background:${colors[i]}">${formatBRL(valStage)}</div>
-        </div>
-      </div>`;
+    return { rotulo: s, valor: valStage, texto: formatBRL(valStage), cor: colors[i], status: s };
   });
-  document.getElementById('dash-funnel').innerHTML = html;
+  document.getElementById('dash-funnel').innerHTML = aaColunasHtml(itens, 260);
 }
 
 function renderRankings() {
@@ -19849,18 +19875,32 @@ function limparErrosLocais() {
     el.textContent = semana.length; el.classList.toggle('on', semana.length > 0); el.classList.toggle('agora', emBreve);
     const b = document.getElementById('mt-btn'); if (b) b.title = semana.length ? `${semana.length} mentoria(s)/simulação(ões) nos próximos 7 dias${emBreve ? ' · uma começa em menos de 1 hora' : ''}` : 'Nenhuma mentoria agendada nos próximos 7 dias';
   }
-  // bipe e notificação 1 hora antes (uma vez por agendamento, por navegador)
+  // avisos 5 h e 1 h antes: bipe + notificação do navegador + pop-up de urgência na tela (1 vez por faixa)
   function alertar(){
     let vistos = {}; try { vistos = JSON.parse(localStorage.getItem('mt_alertados') || '{}'); } catch (e) {}
-    const agora = Date.now();
+    const agora = Date.now(); const novos = [];
     for (const m of MT.lista) {
+      if (!ativo(m) || /realizado|no_show/.test(m.status || '')) continue;
       const falta = Date.parse(m.inicio) - agora;
-      if (!ativo(m) || falta <= 0 || falta > 60 * 60e3 || vistos[m.id + m.inicio]) continue;
-      vistos[m.id + m.inicio] = 1; try { localStorage.setItem('mt_alertados', JSON.stringify(vistos)); } catch (e) {}
-      try { window.aaBips && window.aaBips(); } catch (e) {}
-      const txt = `${m.tipo === 'simulacao' ? 'Simulação' : 'Mentoria'} com ${m.aluno_nome || 'aluno'} às ${hora(m.inicio)}${m.mentor ? ' (' + m.mentor + ')' : ''}`;
-      try { if (window.Notification && Notification.permission === 'granted') { const n = new Notification('⏰ Começa em 1 hora', { body: txt, tag: 'mt-' + m.id, requireInteraction: true }); n.onclick = () => { window.focus(); abrir(); n.close(); }; } } catch (e) {}
-      try { if (typeof showToast === 'function') showToast('⏰ ' + txt); } catch (e) {}
+      if (falta <= 0 || falta > 5 * 3600e3) continue;
+      const faixa = falta <= 3600e3 ? '1h' : '5h';
+      const k = m.id + m.inicio + '|' + faixa;
+      if (vistos[k] || (faixa === '1h' && vistos[m.id + m.inicio])) continue;
+      vistos[k] = 1; if (faixa === '1h') vistos[m.id + m.inicio + '|5h'] = 1;
+      novos.push({ m, faixa, falta });
+    }
+    if (!novos.length) return;
+    try { localStorage.setItem('mt_alertados', JSON.stringify(vistos)); } catch (e) {}
+    try { window.aaBips && window.aaBips(); } catch (e) {}
+    for (const { m, faixa, falta } of novos) {
+      const h = Math.floor(falta / 3600e3), min = Math.round((falta % 3600e3) / 60e3);
+      const quando = faixa === '1h' ? 'em ' + Math.max(1, Math.round(falta / 60e3)) + ' min' : 'em ' + h + 'h' + String(min).padStart(2, '0');
+      const tipo = m.tipo === 'simulacao' ? 'Simulação' : 'Mentoria';
+      const txt = `${tipo} com ${m.aluno_nome || 'aluno'} às ${hora(m.inicio)}${m.mentor ? ' (' + m.mentor + ')' : ''}`;
+      try { if (window.Notification && Notification.permission === 'granted') { const n = new Notification('⏰ ' + tipo + ' ' + quando, { body: txt, tag: 'mt-' + m.id + faixa, requireInteraction: true }); n.onclick = () => { window.focus(); abrir(); n.close(); }; } } catch (e) {}
+      if (window.aaAvisoUrgente) window.aaAvisoUrgente({ id: 'mt-' + m.id + '-' + faixa, nivel: faixa === '1h' ? 'critico' : 'atencao', icone: '⏰', titulo: tipo + ' ' + quando, texto: txt,
+        acoes: [{ rot: 'Ver agenda', primario: true, fn: () => abrir() }, { rot: 'Abrir aluno', fn: () => window.mtAluno(m.lead_id) }] });
+      else { try { if (typeof showToast === 'function') showToast('⏰ ' + txt); } catch (e) {} }
     }
   }
 
@@ -21140,13 +21180,29 @@ function limparErrosLocais() {
       ['mensagens', '💬 Mensagens prontas', el => el.classList.contains('section-title') && /Mensagens Prontas/i.test(el.textContent)],
       ['objecoes', '🤖 Objeções (IA)', el => !!el.querySelector && !!el.querySelector('#ai-gerar-btn')],
     ]},
-    dashboard: { containers: ['#page-dashboard', '#dash-geral'], pular: ['dash-geral', 'dash-individual'], abas: [
-      ['resumo', '📊 Resumo', el => el.id === 'dash-kpis-macro'],
-      ['funil', '🔻 Funil e vendas', el => /Forecast de Receita|Funil Financeiro|Conversão por Etapa|Velocidade do Funil|Conversão por Formulário|Contratos em Carência/i.test(tit(el))],
-      ['equipe', '👥 Equipe', el => /No-Show por Colaborador|Ranking SDRs|Meta Semanal|Capacidade dos SDRs|Leads em Risco|Central de Objeções|Mapa de Produtividade/i.test(tit(el))],
-      ['crescimento', '🚀 Crescimento e ROI', el => /Plano de matrículas|Dashboard Executivo/i.test(tit(el))],
-      ['indicacoes', '🤝 Indicações', el => el.id === 'dash-indicacoes'],
-      ['email', '✉️ E-mail frio', el => el.id === 'dash-campanha-email'],
+    dashboard: { containers: ['#page-dashboard', '#dash-geral'], pular: ['dash-geral', 'dash-individual'], ordenar: '#dash-geral', abas: [
+      ['hoje', '🎯 Hoje', el => el.id === 'dash-hoje' || el.id === 'dash-kpis-macro' || /^Atividade no Período|Leads em Risco/i.test(tit(el))],
+      ['receita', '💰 Receita', el => /Forecast de Receita|Funil Financeiro|Contratos em Carência|Dashboard Executivo|Plano de matrículas/i.test(tit(el))],
+      ['funil', '🔻 Funil e conversão', el => el.id === 'dash-stats' || /Visão Geral|Conversão por Etapa|Velocidade do Funil|Conversão por Formulário/i.test(tit(el))],
+      ['equipe', '👥 Equipe', el => /No-Show por Colaborador|Ranking SDRs|Meta Semanal|Capacidade dos SDRs|Central de Objeções|Mapa de Produtividade/i.test(tit(el))],
+      ['marketing', '📣 Marketing', el => el.id === 'dash-indicacoes' || el.id === 'dash-campanha-email'],
+    ], ordem: [/^dash-hoje$/, /^dash-kpis-macro$/, /Leads em Risco/, /Atividade no Período/, /Forecast de Receita/, /Funil Financeiro/, /Contratos em Carência/, /Dashboard Executivo/, /Plano de matrículas/,
+      /Visão Geral/, /^dash-stats$/, /Conversão por Etapa/, /Velocidade do Funil/, /Conversão por Formulário/, /Ranking SDRs/, /Meta Semanal/, /Mapa de Produtividade/, /Capacidade dos SDRs/, /No-Show por Colaborador/, /Central de Objeções/]},
+    leads: { containers: ['#page-leads'], abas: [
+      ['lista', '📋 Leads', el => el.id === 'leads-list-view' || el.id === 'leads-kanban-view'],
+      ['agenda', '📅 Minha agenda', el => el.id === 'closer-agenda-panel'],
+      ['eventos', '🗓️ Próximos eventos', el => /Próximos Eventos/i.test(tit(el))],
+    ]},
+    treinamento: { containers: ['#page-treinamento'], abas: [
+      ['videos', '🎬 Vídeos de treinamento', el => /Vídeos de Treinamento/i.test(tit(el))],
+      ['guia', '📘 Guia do Colaborador', el => el.id === 'panel-guia-mentor-treinamento'],
+      ['recursos', '⚡ Recursos rápidos', el => /Recursos Rápidos/i.test(tit(el))],
+    ]},
+    playbook: { containers: ['#page-playbook'], abas: [
+      ['metas', '📊 Metas vigentes', el => el.id === 'pb-metas-vigentes'],
+      ['calc', '🧮 Calculadora', el => /Calculadora de Meta/i.test(tit(el))],
+      ['consulta', '📋 Consulta rápida', el => /Consulta Rápida/i.test(tit(el))],
+      ['doc', '📖 Documento completo', el => el.id === 'pb-full-doc'],
     ]},
     admin: { containers: ['#page-admin'], abas: [
       ['funil', '📊 Funil', el => el.id === 'afn-sec'],
@@ -21169,6 +21225,7 @@ function limparErrosLocais() {
         if (/^(SCRIPT|STYLE)$/.test(el.tagName) || el.classList.contains('page-header') || el.classList.contains('aa-abas') || (c.pular || []).includes(el.id)) return;
         const achou = c.abas.find(([, , f]) => { try { return f(el); } catch (e) { return false; } });
         el.dataset.aba = achou ? achou[0] : (el.dataset.aba || anterior);
+        if (c.ordem && box.matches(c.ordenar || '')) { const n = c.ordem.findIndex(re => re.test(el.id) || re.test(tit(el))); el.style.order = n < 0 ? 50 : n; }
         anterior = el.dataset.aba;
       });
     });
@@ -21178,7 +21235,11 @@ function limparErrosLocais() {
     if (!c.abas.some(([k]) => k === aba)) aba = c.abas[0][0];
     classificar(pagina);
     c.containers.forEach(sel => { const box = document.querySelector(sel); if (box) Array.from(box.children).forEach(el => { if (el.dataset.aba) el.classList.toggle('aa-aba-off', el.dataset.aba !== aba); }); });
-    pg.querySelectorAll('.aa-abas button').forEach(b => b.classList.toggle('on', b.dataset.k === aba));
+    pg.querySelectorAll('.aa-abas button').forEach(b => {
+      b.classList.toggle('on', b.dataset.k === aba);
+      const els = c.containers.flatMap(sel => { const box = document.querySelector(sel); return box ? Array.from(box.children).filter(el => el.dataset.aba === b.dataset.k) : []; });
+      b.style.display = els.length && els.some(el => el.style.display !== 'none' && !el.classList.contains('hide')) ? '' : 'none';
+    });
     try { localStorage.setItem('aa_aba_' + pagina, aba); } catch (e) {}
     setTimeout(() => window.dispatchEvent(new Event('resize')), 60);   // gráficos que estavam escondidos se ajustam
   }
@@ -21203,6 +21264,36 @@ function limparErrosLocais() {
 })();
 </script>
 
+<script>
+/* ===== MENU AGRUPADO POR ÁREA + RÓTULO DE SEÇÃO NO TÍTULO DE CADA PÁGINA ===== */
+(function(){
+  const GRUPOS = [
+    ['VENDAS', ['dashboard', 'leads', 'conversas', 'daily']],
+    ['PROSPECÇÃO E MARKETING', ['prospeccao', 'linkedin']],
+    ['TIME E MÉTODO', ['scripts', 'treinamento', 'playbook']],
+    ['GESTÃO', ['financeiro', 'admin']],
+  ];
+  const grupoDe = id => GRUPOS.findIndex(([, ids]) => ids.includes(id));
+  function agrupar(){
+    const nav = document.getElementById('topbar-nav'); if (!nav) return;
+    nav.querySelectorAll('.nav-grupo').forEach(x => x.remove());
+    const btns = Array.from(nav.querySelectorAll(':scope > .nav-btn'));
+    const usados = new Set();
+    btns.forEach((b, i) => { const id = b.id.replace('nav-', ''); const g = grupoDe(id); const pos = g < 0 ? 900 + i : (g + 1) * 100 + GRUPOS[g][1].indexOf(id) + 1; b.style.order = pos; if (g >= 0) usados.add(g); });
+    usados.forEach(g => { const d = document.createElement('div'); d.className = 'nav-grupo'; d.textContent = GRUPOS[g][0]; d.style.order = (g + 1) * 100; nav.appendChild(d); });
+  }
+  function rotulo(p){
+    const pg = document.getElementById('page-' + p); if (!pg) return;
+    const t = pg.querySelector('.page-title') || pg.querySelector('h1'); if (!t) return;
+    if (!t.classList.contains('page-title')) t.classList.add('aa-h1');
+    const g = grupoDe(p); t.setAttribute('data-kicker', 'CRM · ' + (g >= 0 ? GRUPOS[g][0] : 'ACADEMIA ADVISOR'));
+  }
+  const bn0 = window.buildNav;
+  if (typeof bn0 === 'function') { window.buildNav = function(){ const r = bn0.apply(this, arguments); try { agrupar(); } catch (e) {} return r; }; try { buildNav = window.buildNav; } catch (e) {} }
+  const nv0 = window.navigateTo;
+  if (typeof nv0 === 'function') { window.navigateTo = function(p){ const r = nv0.apply(this, arguments); try { rotulo(p); } catch (e) {} setTimeout(() => { try { rotulo(p); } catch (e) {} }, 400); setTimeout(() => { try { rotulo(p); } catch (e) {} }, 1500); return r; }; try { navigateTo = window.navigateTo; } catch (e) {} }
+})();
+</script>
 <style id="aa-tema-claro">
 /* =====================================================================
    TEMA CLARO PROFISSIONAL · v4.73 (17/12/2026)
@@ -21522,7 +21613,241 @@ select option,.field select option{background:#fff!important;color:#0f172a!impor
 .aai-meta .fx{border-radius:999px!important;padding:1px 8px!important;font-weight:800!important}
 .aai-un{background:#16a34a!important;color:#fff!important;box-shadow:0 2px 6px rgba(22,163,74,.35)}
 .aai-saude{background:#fff!important;border:1px solid #e2e8f0!important;border-radius:12px!important;box-shadow:0 1px 2px rgba(16,24,40,.05)}
+
+/* ---------- GRÁFICO DE COLUNAS VERTICAIS ---------- */
+.aa-col-graf{display:flex;align-items:stretch;gap:14px;padding:8px 4px 0;overflow-x:auto}
+.aa-col{flex:1 1 0;min-width:86px;display:flex;flex-direction:column;align-items:center;border-radius:12px;padding:6px 4px 8px;transition:background .15s}
+.aa-col:hover{background:#f1f6ff}
+.aa-col-area{height:var(--alt);width:100%;display:flex;flex-direction:column;justify-content:flex-end;align-items:center;border-bottom:2px solid #e2e8f0;background:repeating-linear-gradient(0deg,transparent 0,transparent 47px,#f1f4f9 47px,#f1f4f9 48px)}
+.aa-col-v{font-size:16px;font-weight:800;margin-bottom:6px;white-space:nowrap;letter-spacing:-.3px}
+.aa-col-barra{width:62%;max-width:64px;min-height:0;border-radius:10px 10px 3px 3px;box-shadow:0 6px 16px rgba(16,24,40,.12);transition:height .4s ease}
+.aa-col-rot{margin-top:10px;font-size:14px;font-weight:700;color:#334155;text-align:center;line-height:1.25}
+
+/* ---------- QUADROS FLUTUANTES (descolados do fundo, com sombra suave) ---------- */
+:root{--aa-sombra-card:0 1px 2px rgba(16,24,40,.06),0 6px 18px rgba(16,24,40,.07),0 18px 40px -18px rgba(16,24,40,.18)}
+.panel,.stat-card,.table-wrap,.kanban-col,.event-col,.card,.aa-rc,.pp-card,.li-card,.aaf-card,.aai .aai-side,.aai .aai-main,#dash-kpis-macro > *{
+  border-color:#e6ebf3!important;box-shadow:var(--aa-sombra-card)!important;border-radius:16px!important}
+.panel{padding:22px 24px!important;margin-bottom:22px!important}
+.panel:hover,.table-wrap:hover{box-shadow:0 2px 4px rgba(16,24,40,.06),0 12px 28px rgba(16,24,40,.10),0 24px 48px -20px rgba(16,24,40,.22)!important}
+.stats-grid{gap:18px!important;margin-bottom:22px!important}
+#dash-geral{display:flex;flex-direction:column}
+#dash-geral > *{flex:0 0 auto}
+.page-header{margin-bottom:18px!important}
+
+/* ---------- CENTRAL DO DIA ---------- */
+#dash-hoje{margin-bottom:22px}
+.cd-cab{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;margin-bottom:14px}
+.cd-tit{font-size:24px;font-weight:800;color:#0b1b36;letter-spacing:-.4px}
+.cd-sub{color:#5b6b82;font-size:14.5px;margin-top:2px}
+.cd-data{font-weight:700;color:#1d4ed8;background:#eaf1ff;border:1px solid #c7d8fb;border-radius:999px;padding:6px 14px;text-transform:capitalize;white-space:nowrap}
+.cd-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(230px,1fr));gap:16px}
+.cd-card{background:#fff;border:1px solid #e6ebf3;border-radius:16px;padding:16px 16px 12px;box-shadow:var(--aa-sombra-card);position:relative;overflow:hidden;transition:transform .18s,box-shadow .18s}
+.cd-card::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:var(--c)}
+.cd-card:hover{transform:translateY(-3px);box-shadow:0 2px 4px rgba(16,24,40,.06),0 14px 32px rgba(16,24,40,.12)}
+.cd-topo{display:flex;justify-content:space-between;align-items:center}
+.cd-ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:20px;background:color-mix(in srgb,var(--c) 12%,#fff)}
+.cd-n{font-size:34px;font-weight:800;color:var(--c);letter-spacing:-1px}
+.cd-t{font-weight:800;color:#0f172a;font-size:16px;margin-top:8px}
+.cd-d{color:#64748b;font-size:13px;margin-bottom:10px}
+.cd-lista{display:flex;flex-direction:column;gap:4px;border-top:1px solid #eef2f7;padding-top:8px}
+.cd-lista button{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;border:0;background:transparent;padding:6px 8px;border-radius:8px;cursor:pointer;font:inherit;font-size:14px;color:#1e293b}
+.cd-lista button:hover{background:#f1f6ff;color:#1d4ed8}
+.cd-lista button span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:700}
+.cd-lista button em{font-style:normal;color:#64748b;font-size:12.5px;white-space:nowrap}
+.cd-vazio{color:#16a34a;font-weight:700;font-size:13.5px;padding:6px 8px}
+.cd-mais{color:#64748b;font-size:12.5px;padding:2px 8px}
+
+/* =====================================================================
+   PADRÃO ROBUSTO v4.76: bordas firmes, sombra de base sob os quadros,
+   bloco escuro no item ativo, rótulos em fonte técnica (como nos prints de referência)
+   ===================================================================== */
+:root{
+  --ink:#0b1b36; --ink2:#13294d; --linha:#d6deea; --linha-forte:#b9c5d6; --base:#dde4ee;
+  --mono:ui-monospace,'JetBrains Mono','SFMono-Regular',Menlo,Consolas,monospace;
+  --aa-sombra-card:0 2px 0 var(--base),0 16px 30px -18px rgba(11,27,54,.30);
+}
+body{background:#eef2f7!important;background-image:none!important}
+/* quadros: borda firme + "base" sólida embaixo + sombra longa e suave */
+.panel,.stat-card,.table-wrap,.kanban-col,.event-col,.card,.aa-rc,.pp-card,.li-card,.aaf-card,.cd-card,.aai .aai-side,.aai .aai-main,#dash-kpis-macro > *,.aa-r15,.aa-abas{
+  border:1.5px solid var(--linha)!important;border-radius:10px!important;box-shadow:var(--aa-sombra-card)!important}
+.panel:hover,.table-wrap:hover,.stat-card:hover,.cd-card:hover{border-color:var(--linha-forte)!important;box-shadow:0 3px 0 #cfd8e5,0 22px 38px -20px rgba(11,27,54,.38)!important;transform:none}
+.stat-card:hover,.cd-card:hover{transform:translateY(-2px)}
+/* títulos */
+.page-title{font-size:32px!important;font-weight:800!important;letter-spacing:-.9px!important;color:var(--ink)!important;line-height:1.1}
+.page-title[data-kicker]::before{content:attr(data-kicker);display:block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:2.2px;color:#2563eb;margin-bottom:6px;text-transform:uppercase}
+.panel-title{font-size:15px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase;color:#1e293b!important;padding-bottom:12px;margin-bottom:16px!important;border-bottom:1.5px solid #e8edf4}
+.stat-label,.cd-d,.aa-r15-k,thead th,.aa-col-rot,.nav-grupo,.topbar-nav::before{font-family:var(--mono)!important}
+.stat-label{font-size:12px!important;letter-spacing:1.4px!important;text-transform:uppercase;color:#5b6b82!important}
+.stat-value{color:var(--ink)!important;font-weight:800!important;letter-spacing:-1px}
+thead th{font-size:12px!important;letter-spacing:1.2px!important;text-transform:uppercase;background:#f4f7fb!important;border-bottom:1.5px solid var(--linha)!important;color:#475569!important}
+.stat-card::after{width:5px!important;background:linear-gradient(180deg,#2563eb,#06b6d4)!important}
+/* botões com base sólida (efeito "tecla") */
+.btn{border-radius:8px!important;font-weight:800!important;transition:transform .08s,box-shadow .08s!important}
+.btn-primary{background:var(--ink)!important;border:1.5px solid var(--ink)!important;color:#fff!important;box-shadow:0 3px 0 #2563eb!important}
+.btn-primary:hover{background:var(--ink2)!important}
+.btn-ghost,.btn:not(.btn-primary):not(.btn-ghost):not(.btn-danger):not(.btn-green):not(.btn-whatsapp):not(.btn-gold),.view-btn:not(.active),.mt-btn,.pp-per button:not(.on),.li-per button:not(.on),.ag-tabs button:not(.on){
+  background:#fff!important;border:1.5px solid var(--linha-forte)!important;color:var(--ink)!important;box-shadow:0 2px 0 var(--linha-forte)!important;border-radius:8px!important}
+.btn-danger{box-shadow:0 3px 0 #991b1b!important}.btn-green,.btn-whatsapp{box-shadow:0 3px 0 #14532d!important}
+.btn:active,.view-btn:active,.aa-abas button:active{transform:translateY(2px);box-shadow:0 1px 0 var(--linha-forte)!important}
+.view-btn.active,.pp-per button.on,.li-per button.on,.ag-tabs button.on,.mt-tabs button.on{background:var(--ink)!important;color:#fff!important;border:1.5px solid var(--ink)!important;box-shadow:0 3px 0 #2563eb!important}
+/* abas: ativa em bloco escuro */
+.aa-abas{padding:8px!important;gap:8px!important;background:#fff!important}
+.aa-abas button{border:1.5px solid transparent!important;border-radius:8px!important;font-weight:800!important}
+.aa-abas button:hover{border-color:var(--linha)!important;background:#f4f7fb!important}
+.aa-abas button.on{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important;box-shadow:0 3px 0 #2563eb!important}
+/* campos */
+.field input,.field select,.field textarea,.search-input,input[type="text"],input[type="email"],input[type="tel"],input[type="number"],input[type="date"],input[type="search"],input:not([type]),select,textarea{
+  border:1.5px solid var(--linha-forte)!important;border-radius:8px!important;box-shadow:inset 0 -2px 0 #e3e9f1!important}
+/* barra do topo e menu lateral */
+.topbar{border-bottom:1.5px solid var(--linha)!important;box-shadow:0 2px 0 #e6ebf2!important}
+.topbar::before{height:3px;background:linear-gradient(90deg,var(--ink),#2563eb 55%,#06b6d4)!important}
+@media (min-width:1100px){
+  .topbar-nav{border-right:1.5px solid var(--linha)!important;box-shadow:none!important;padding-top:10px!important}
+  .topbar-nav::before{display:none!important}
+  .nav-grupo{font-size:11.5px;font-weight:800;letter-spacing:1.8px;color:#2563eb;padding:16px 14px 6px;margin-top:6px;border-top:1.5px solid #e8edf4}
+  .nav-grupo:first-of-type{border-top:0;margin-top:0}
+  .topbar-nav .nav-btn{border-radius:8px!important;font-weight:700!important;color:#1e293b!important}
+  .topbar-nav .nav-btn:hover{background:#f1f5fa!important}
+  .topbar-nav .nav-btn.active{background:var(--ink)!important;color:#fff!important;border-color:var(--ink)!important;box-shadow:0 3px 0 #2563eb!important}
+  .topbar-nav .nav-btn.active::after{left:-1px!important;top:0!important;bottom:0!important;width:4px!important;border-radius:8px 0 0 8px!important;background:#06b6d4!important;box-shadow:none!important}
+  .topbar-nav .nav-btn.active::before{background:#7dd3fc!important}
+}
+@media (max-width:1099px){.nav-grupo{display:none}}
+/* tabela, kanban e etiquetas mais firmes */
+tbody tr{border-top:1px solid #e8edf4!important}
+.kanban-header{border-bottom:1.5px solid var(--linha)!important;font-family:inherit;font-weight:800}
+.kanban-card{border:1.5px solid var(--linha)!important;border-radius:8px!important;box-shadow:0 2px 0 var(--base)!important}
+.badge{border-width:1.5px!important;border-radius:6px!important}
+/* Central do Dia: faixa escura com texto técnico (como "SUA TURMA COMEÇA EM 11/01") */
+.cd-cab{background:var(--ink);border-radius:10px;padding:16px 20px;box-shadow:0 3px 0 #2563eb,0 16px 30px -18px rgba(11,27,54,.45);align-items:center!important}
+.cd-tit{color:#fff!important;font-family:var(--mono);font-size:17px!important;letter-spacing:2.4px!important;text-transform:uppercase}
+.cd-sub{color:#9fb3d1!important}
+.cd-data{background:rgba(255,255,255,.08)!important;border:1.5px solid rgba(255,255,255,.18)!important;color:#e2ecff!important;font-family:var(--mono);letter-spacing:1px}
+.cd-card::before{height:5px!important}
+.cd-n{font-family:var(--mono);letter-spacing:-1.5px!important}
+.cd-ic{border-radius:8px!important;border:1.5px solid color-mix(in srgb,var(--c) 30%,#fff)}
+.aa-r15{border-radius:10px!important}
+.modal{border:1.5px solid var(--linha)!important;border-radius:12px!important}
+
+/* tabela de Leads com o menu lateral: mantém as colunas legíveis (rola na horizontal se a tela for estreita) */
+#leads-table{min-width:1320px}
+#leads-table td{vertical-align:middle}
+#leads-table td .btn,#leads-table td button{font-size:14.5px!important;padding:6px 10px!important;white-space:nowrap}
+#leads-table td:nth-child(2){overflow:hidden}
+#btn-exportar-leads{background:#fff;border:1.5px solid var(--linha-forte);border-radius:8px;box-shadow:0 2px 0 var(--linha-forte);padding:7px 12px;font-weight:800;color:var(--ink);cursor:pointer}
+#leads-list-view > div:first-child h2{font-size:20px!important;letter-spacing:-.3px}
+
+/* títulos das páginas montadas pelo sistema (Prospecção, LinkedIn, Financeiro) no mesmo padrão */
+.aa-h1{font-size:32px!important;font-weight:800!important;letter-spacing:-.9px!important;color:var(--ink)!important;line-height:1.1}
+.aa-h1[data-kicker]::before{content:attr(data-kicker);display:block;font-family:var(--mono);font-size:12px;font-weight:700;letter-spacing:2.2px;color:#2563eb;margin-bottom:6px}
+.pp-wrap h2,.li-wrap h2,#page-financeiro h2,#page-financeiro h3{font-size:15px!important;font-weight:800!important;letter-spacing:1px!important;text-transform:uppercase;color:#1e293b!important;font-family:inherit}
+.pp-box,.li-box{background:#fff!important;border:1.5px solid var(--linha)!important;border-radius:10px!important;box-shadow:var(--aa-sombra-card)!important}
+#page-financeiro table{background:#fff;border:1.5px solid var(--linha);border-radius:10px;box-shadow:var(--aa-sombra-card);overflow:hidden;border-collapse:separate;border-spacing:0}
+.pp-et,.li-etapa{background:#fff!important;border:1.5px solid var(--linha)!important;border-radius:10px!important;box-shadow:0 2px 0 var(--base)!important}
+
+.aa-badge.aa-C{color:#475569!important;background:#eef1f5!important}
+.aai .aai-head em{color:#5b6b82!important}
 </style>
+
+
+<style id="aa-v477-azul-asaas">
+/* =====================================================================
+   v4.77 · azul de destaque (referência Asaas #0038E5), sem elementos colados,
+   Mentoria no menu lateral (vermelho quando há agenda) e pop-ups de urgência
+   ===================================================================== */
+:root{--accent:#0038E5;--aa-blue:#0038E5;--aa-blue-h:#002EC0;--aa-blue-50:#E8EEFF;--aa-blue-200:#B9CBFF;--aa-sky:#72CAFB}
+/* destaque azul no lugar do bloco escuro */
+.btn-primary,.view-btn.active,.pp-per button.on,.li-per button.on,.ag-tabs button.on,.mt-tabs button.on,.aa-abas button.on{background:var(--aa-blue)!important;border-color:var(--aa-blue)!important;color:#fff!important;box-shadow:0 2px 0 var(--aa-blue-h)!important}
+.btn-primary:hover{background:var(--aa-blue-h)!important}
+.topbar::before{background:linear-gradient(90deg,#0038E5,#72CAFB)!important}
+.cd-cab{background:var(--aa-blue)!important;box-shadow:0 3px 0 var(--aa-blue-h),0 16px 30px -18px rgba(0,56,229,.45)!important}
+.cd-sub{color:#dbe6ff!important}
+.page-title[data-kicker]::before,.aa-h1[data-kicker]::before,.nav-grupo{color:var(--aa-blue)!important}
+.stat-card::after{background:linear-gradient(180deg,#0038E5,#72CAFB)!important}
+.field input:focus,.field select:focus,.field textarea:focus,input:focus,select:focus,textarea:focus{border-color:var(--aa-blue)!important;box-shadow:0 0 0 3px rgba(0,56,229,.15)!important}
+:focus-visible{outline-color:var(--aa-blue)!important}
+@media (min-width:1100px){
+  .topbar-nav .nav-btn:not(.active):hover{background:var(--aa-blue-50)!important;color:var(--aa-blue-h)!important}
+  .topbar-nav .nav-btn.active{background:var(--aa-blue)!important;color:#fff!important;border-color:var(--aa-blue)!important;box-shadow:0 2px 0 var(--aa-blue-h)!important}
+  .topbar-nav .nav-btn.active::after{background:var(--aa-sky)!important}
+  .topbar-nav .nav-btn.active::before{background:#fff!important}
+}
+
+/* nada sobreposto nem colado */
+#leads-table{table-layout:fixed!important;min-width:1460px!important}
+#leads-table col:nth-child(1){width:220px!important}#leads-table col:nth-child(2){width:165px!important}
+#leads-table col:nth-child(3){width:150px!important}#leads-table col:nth-child(4){width:120px!important}
+#leads-table col:nth-child(5){width:150px!important}#leads-table col:nth-child(6){width:170px!important}
+#leads-table col:nth-child(7){width:130px!important}#leads-table col:nth-child(8){width:110px!important}
+#leads-table col:nth-child(9){width:245px!important}
+#leads-table th,#leads-table td{padding:12px 14px!important;overflow:hidden;text-overflow:ellipsis;vertical-align:middle}
+#leads-table td:last-child{white-space:normal;overflow:visible}
+#leads-table td:last-child .btn,#leads-table td:last-child button{margin:2px 6px 2px 0}
+.table-wrap{overflow-x:auto}
+.btn,.badge{max-width:100%}.btn svg{flex-shrink:0}
+.page-header,.panel-header,.modal-actions,.mt-acts{flex-wrap:wrap;gap:12px}
+.topbar{gap:16px}.topbar-user{gap:12px}
+td,th{overflow-wrap:break-word}
+
+/* Mentoria no menu lateral */
+#topbar-nav .mt-btn{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M22 10 12 5 2 10l10 5 10-5z'/%3E%3Cpath d='M6 12v5c3 2 9 2 12 0v-5'/%3E%3C/svg%3E")}
+@media (min-width:1100px){
+  #topbar-nav .mt-btn{width:100%;margin:0!important;display:flex!important;align-items:center;gap:12px;justify-content:flex-start;text-align:left;padding:11px 14px!important;font-size:15px!important;flex-shrink:0;box-shadow:none!important;position:relative;background:transparent!important;border:1.5px solid transparent!important;color:#1e293b!important}
+  #topbar-nav .mt-btn:hover{background:var(--aa-blue-50)!important;color:var(--aa-blue-h)!important}
+  #topbar-nav .mt-btn .mt-num{margin-left:auto;min-width:26px;height:26px;font-size:14px;background:var(--aa-blue);color:#fff}
+}
+@keyframes mtRing{0%{box-shadow:0 2px 0 #991b1b,0 0 0 0 rgba(220,38,38,.55)}70%{box-shadow:0 2px 0 #991b1b,0 0 0 10px rgba(220,38,38,0)}100%{box-shadow:0 2px 0 #991b1b,0 0 0 0 rgba(220,38,38,0)}}
+#mt-btn.mt-alerta{background:#dc2626!important;border-color:#b91c1c!important;color:#fff!important;animation:mtRing 1.8s infinite}
+#mt-btn.mt-alerta::before{background:#fff!important}
+#mt-btn.mt-alerta .mt-num{background:#fff!important;color:#dc2626!important}
+
+/* pop-ups de urgência */
+#aa-urg{position:fixed;top:84px;right:20px;z-index:100000;display:flex;flex-direction:column;gap:12px;width:min(430px,calc(100vw - 40px));pointer-events:none}
+.aa-urg-c{pointer-events:auto;background:#fff;color:#0f172a;border:1.5px solid #d6deea;border-left:6px solid var(--c,#0038E5);border-radius:12px;box-shadow:0 18px 50px -12px rgba(11,27,54,.45);padding:16px 18px;animation:aaUrgIn .35s ease}
+.aa-urg-c.critico{--c:#dc2626}.aa-urg-c.atencao{--c:#d97706}.aa-urg-c.info{--c:#0038E5}
+.aa-urg-c.critico{animation:aaUrgIn .35s ease,aaUrgPulse 2s 1s infinite}
+@keyframes aaUrgIn{from{transform:translateX(30px);opacity:0}to{transform:none;opacity:1}}
+@keyframes aaUrgPulse{0%,100%{box-shadow:0 18px 50px -12px rgba(11,27,54,.45)}50%{box-shadow:0 18px 50px -12px rgba(220,38,38,.55)}}
+.aa-urg-h{display:flex;align-items:flex-start;gap:12px}
+.aa-urg-i{font-size:24px;line-height:1}
+.aa-urg-t{font-size:16px;font-weight:800;letter-spacing:-.2px;flex:1}
+.aa-urg-x{background:none;border:0;font-size:22px;line-height:1;color:#64748b;cursor:pointer;padding:0 2px}
+.aa-urg-p{font-size:14.5px;color:#475569;margin:6px 0 0 36px}
+.aa-urg-a{display:flex;gap:10px;flex-wrap:wrap;margin:14px 0 0 36px}
+.aa-urg-a button{border-radius:8px;padding:8px 14px;font-weight:800;font-size:14px;cursor:pointer;border:1.5px solid #b9c5d6;background:#fff;color:#0b1b36}
+.aa-urg-a button.p{background:var(--c);border-color:var(--c);color:#fff}
+</style>
+<script>
+/* Avisos de urgência: window.aaAvisoUrgente({id, nivel:'critico'|'atencao'|'info', icone, titulo, texto, acoes:[{rot, fn, primario}]})
+   Fica na tela até a pessoa fechar. Use para qualquer aviso importante (agenda, tarefa vencida, pagamento, etc.). */
+(function(){
+  const esc = s => String(s ?? '').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+  window.aaAvisoUrgente = function(o){
+    let box = document.getElementById('aa-urg');
+    if (!box) { box = document.createElement('div'); box.id = 'aa-urg'; document.body.appendChild(box); }
+    const id = 'aau-' + String(o.id || Date.now()).replace(/[^\w-]/g, '_');
+    const velho = document.getElementById(id); if (velho) velho.remove();
+    const c = document.createElement('div'); c.id = id; c.className = 'aa-urg-c ' + (o.nivel || 'info'); c.setAttribute('role', 'alert');
+    c.innerHTML = `<div class="aa-urg-h"><span class="aa-urg-i">${esc(o.icone || '⚠️')}</span><div class="aa-urg-t">${esc(o.titulo)}</div><button class="aa-urg-x" aria-label="Fechar">×</button></div>`
+      + (o.texto ? `<div class="aa-urg-p">${esc(o.texto)}</div>` : '') + '<div class="aa-urg-a"></div>';
+    const fechar = () => c.remove();
+    c.querySelector('.aa-urg-x').onclick = fechar;
+    const ac = c.querySelector('.aa-urg-a');
+    (o.acoes || []).forEach(a => { const b = document.createElement('button'); b.textContent = a.rot; if (a.primario) b.className = 'p'; b.onclick = () => { fechar(); try { a.fn && a.fn(); } catch (e) {} }; ac.appendChild(b); });
+    const ok = document.createElement('button'); ok.textContent = 'Entendi'; ok.onclick = fechar; ac.appendChild(ok);
+    box.appendChild(c);
+  };
+  /* Mentoria vai para o menu lateral; botão fica vermelho quando há agendamento */
+  function ajustar(){
+    const b = document.getElementById('mt-btn'), nav = document.getElementById('topbar-nav'); if (!b || !nav) return;
+    if (b.parentNode !== nav) { b.classList.add('nav-btn'); nav.appendChild(b); }
+    b.style.order = 105;
+    const n = document.getElementById('mt-num');
+    b.classList.toggle('mt-alerta', !!(n && n.classList.contains('on') && parseInt(n.textContent, 10) > 0));
+  }
+  setInterval(ajustar, 700);
+})();
+</script>
 
 </body>
 </html>
