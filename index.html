@@ -7649,7 +7649,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.68'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.70'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -20187,6 +20187,438 @@ function limparErrosLocais() {
   }, 3000);
 })();
 </script>
+<!-- PERFORMANCE LINKEDIN ADS (17/12/2026): importação do CSV do Campaign Manager, ligação com os leads (UTM), painel e guia "O que melhorar".
+     Só admin. O CSV é lido no navegador e as linhas vão para o servidor do CRM; as contas do painel são feitas aqui. -->
+<style>
+  .li-wrap { padding: 4px 0 40px; }
+  .li-top { display:flex; gap:10px; align-items:center; flex-wrap:wrap; }
+  .li-top h1 { margin:0; margin-right:auto; }
+  .li-per button { background:var(--surface2); color:#fff; border:1px solid var(--border); border-radius:10px; padding:8px 14px; font-weight:800; cursor:pointer; }
+  .li-per button.on { background:#4f8aff; border-color:#4f8aff; }
+  .li-per input { background:var(--surface2); color:#fff; border:1px solid var(--border); border-radius:10px; padding:7px 10px; }
+  .li-sec { margin-top:22px; }
+  .li-sec h2 { font-size:17px; margin:0 0 10px; color:#fff; }
+  .li-funil { display:flex; gap:6px; align-items:stretch; flex-wrap:wrap; }
+  .li-etapa { flex:1; min-width:110px; background:var(--surface2); border:1px solid var(--border); border-radius:12px; padding:12px; text-align:center; }
+  .li-etapa .n { font-size:24px; font-weight:900; color:#fff; } .li-etapa .t { font-size:12px; color:var(--muted); font-weight:700; text-transform:uppercase; }
+  .li-seta { display:flex; flex-direction:column; justify-content:center; align-items:center; min-width:54px; color:var(--muted); font-size:12px; font-weight:800; }
+  .li-seta b { color:#cfe0ff; font-size:13px; }
+  .li-cards { display:grid; grid-template-columns:repeat(auto-fit,minmax(170px,1fr)); gap:12px; }
+  .li-card { background:var(--surface2); border:1px solid var(--border); border-radius:14px; padding:14px 16px; }
+  .li-card .n { font-size:26px; font-weight:900; color:#fff; } .li-card .t { font-size:13px; color:var(--muted); font-weight:700; }
+  .li-tab { width:100%; border-collapse:collapse; font-size:13.5px; }
+  .li-tab th { text-align:right; color:var(--muted); font-size:11.5px; text-transform:uppercase; padding:8px 6px; border-bottom:1px solid var(--border); white-space:nowrap; }
+  .li-tab th:first-child, .li-tab td:first-child { text-align:left; }
+  .li-tab td { padding:8px 6px; border-bottom:1px solid var(--border); color:#fff; text-align:right; white-space:nowrap; }
+  .li-tab td:first-child { white-space:normal; min-width:220px; }
+  .li-sub { color:var(--muted); font-size:12px; }
+  .li-alerta { display:flex; gap:12px; align-items:flex-start; border-radius:12px; padding:12px 14px; margin-bottom:8px; border:1px solid var(--border); background:var(--surface2); }
+  .li-alerta .bola { width:14px; height:14px; border-radius:50%; margin-top:4px; flex:none; }
+  .li-alerta.vermelho { border-color:rgba(239,68,68,.6); } .li-alerta.vermelho .bola { background:#ef4444; }
+  .li-alerta.amarelo { border-color:rgba(250,204,21,.6); } .li-alerta.amarelo .bola { background:#facc15; }
+  .li-alerta.verde { border-color:rgba(34,197,94,.6); } .li-alerta.verde .bola { background:#22c55e; }
+  .li-alerta.cinza .bola { background:#64748b; }
+  .li-alerta .tit { font-weight:800; color:#fff; } .li-alerta .acao { margin-top:3px; color:#dbe2f0; }
+  .li-modal { position:fixed; inset:0; background:rgba(0,0,0,.6); z-index:100000; display:flex; align-items:center; justify-content:center; }
+  .li-modal > div { background:#151a28; border:1px solid var(--border); border-radius:16px; padding:20px; width:min(640px,94vw); max-height:90vh; overflow:auto; color:#fff; }
+  .li-modal label { display:flex; justify-content:space-between; align-items:center; gap:10px; padding:6px 0; border-bottom:1px solid rgba(255,255,255,.06); font-size:14px; }
+  .li-modal input[type=number] { width:110px; background:var(--surface2); color:#fff; border:1px solid var(--border); border-radius:8px; padding:6px 8px; text-align:right; }
+</style>
+<script>
+(function aaLinkedinAds(){
+  const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const ehAdmin = () => typeof user !== 'undefined' && user && user.papel === 'admin';
+  const hojeSP = () => new Date().toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' });
+  const somaDias = (d, n) => { const x = new Date(d + 'T12:00:00Z'); x.setUTCDate(x.getUTCDate() + n); return x.toISOString().slice(0, 10); };
+  const diaSP = (iso) => iso ? (String(iso).length <= 10 ? String(iso) : new Date(iso).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' })) : null;
+  const br = (d) => d ? d.split('-').reverse().join('/') : '—';
+  const brl = (v) => v == null || !isFinite(v) ? '—' : Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: v >= 1000 ? 0 : 2 });
+  const int = (v) => v == null || !isFinite(v) ? '—' : Math.round(v).toLocaleString('pt-BR');
+  const pct = (a, b) => b > 0 ? a / b * 100 : null;
+  const fpct = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + '%';
+  const div = (a, b) => b > 0 ? a / b : null;
+  const normUtm = (v) => String(v == null ? '' : v).normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  const est = { per: 30, de: null, ate: null, dados: null, grafico: null };
+
+  // ------------------------------------------------------------ LEITURA DO CSV DO CAMPAIGN MANAGER
+  function decodificar(buf) {
+    const b = new Uint8Array(buf);
+    if (b[0] === 0xFF && b[1] === 0xFE) return new TextDecoder('utf-16le').decode(b.subarray(2));
+    if (b[0] === 0xFE && b[1] === 0xFF) return new TextDecoder('utf-16be').decode(b.subarray(2));
+    let zeros = 0; for (let i = 1; i < Math.min(b.length, 400); i += 2) if (b[i] === 0) zeros++;
+    if (zeros > 60) return new TextDecoder('utf-16le').decode(b);
+    return new TextDecoder('utf-8').decode(b).replace(/^\ufeff/, '');
+  }
+  function linhasCSV(txt, sep) {
+    const out = []; let lin = [], cel = '', q = false;
+    for (let i = 0; i < txt.length; i++) {
+      const c = txt[i];
+      if (q) { if (c === '"') { if (txt[i + 1] === '"') { cel += '"'; i++; } else q = false; } else cel += c; continue; }
+      if (c === '"') q = true; else if (c === sep) { lin.push(cel); cel = ''; }
+      else if (c === '\n' || c === '\r') { if (c === '\r' && txt[i + 1] === '\n') i++; lin.push(cel); out.push(lin); lin = []; cel = ''; }
+      else cel += c;
+    }
+    if (cel !== '' || lin.length) { lin.push(cel); out.push(lin); }
+    return out;
+  }
+  const normCab = (h) => String(h || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\(.*?\)/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
+  const SIN = {
+    data: ['start date', 'date', 'day', 'data de inicio', 'data', 'dia', 'inicio'],
+    campanha: ['campaign group name', 'campaign group', 'nome do grupo de campanhas', 'nome do grupo de campanha', 'grupo de campanhas', 'grupo de campanha'],
+    conjunto: ['campaign name', 'campaign', 'nome da campanha', 'campanha'],
+    conjunto_id: ['campaign id', 'id da campanha'],
+    anuncio: ['ad name', 'creative name', 'nome do anuncio', 'anuncio', 'nome do criativo', 'criativo'],
+    anuncio_id: ['creative id', 'ad id', 'id do anuncio', 'id do criativo'],
+    gasto: ['total spent', 'amount spent', 'spend', 'total gasto', 'valor gasto', 'gasto total', 'gasto', 'custo total', 'valor investido', 'investimento'],
+    envios: ['sends', 'envios', 'mensagens enviadas'],
+    aberturas: ['opens', 'aberturas', 'mensagens abertas'],
+    cliques: ['clicks', 'cliques', 'button clicks', 'cliques no botao', 'cliques em botoes'],
+    conversoes: ['conversions', 'conversoes', 'total conversions', 'conversoes totais', 'leads'],
+  };
+  function lerCSV(txt) {
+    const prim = txt.split(/\r?\n/).slice(0, 40);
+    const conta = (s, c) => s.split(c).length - 1;
+    const linhaCab = prim.find((l) => /start date|data de in|campaign|campanha|creative|an[uú]ncio/i.test(l)) || prim[0] || '';
+    const sep = ['\t', ';', ','].sort((a, b) => conta(linhaCab, b) - conta(linhaCab, a))[0];
+    const rows = linhasCSV(txt, sep);
+    let ic = -1, mapa = null;
+    for (let i = 0; i < Math.min(rows.length, 40); i++) {
+      const cab = rows[i].map(normCab), m = {};
+      for (const [k, lista] of Object.entries(SIN)) { for (const s of lista) { const j = cab.indexOf(s); if (j >= 0) { m[k] = j; break; } } }
+      if (m.data != null && (m.anuncio != null || m.anuncio_id != null) && m.gasto != null) { ic = i; mapa = m; break; }
+    }
+    if (ic < 0) {
+      const temData = rows.slice(0, 40).some((r) => r.map(normCab).some((h) => SIN.data.includes(h)));
+      throw new Error(temData ? 'Não achei as colunas de anúncio e de gasto. Exporte o relatório no nível "Anúncio" (Creative).' : 'Não achei a coluna de data. No Campaign Manager, exporte com detalhamento por DIA (Time breakdown: Daily) e no nível de anúncio.');
+    }
+    const ingles = /start date|campaign|creative|total spent|sends/i.test(rows[ic].join(' '));
+    const corpo = rows.slice(ic + 1).filter((r) => r.length > 2 && String(r[mapa.data] || '').trim());
+    // datas: dia/mês ou mês/dia? decide pelo arquivo inteiro
+    let dm = !ingles;
+    for (const r of corpo) { const m = String(r[mapa.data]).trim().match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/); if (m) { if (+m[1] > 12) { dm = true; break; } if (+m[2] > 12) { dm = false; break; } } }
+    const MES = { jan:1, feb:2, fev:2, mar:3, apr:4, abr:4, may:5, mai:5, jun:6, jul:7, aug:8, ago:8, sep:9, set:9, oct:10, out:10, nov:11, dec:12, dez:12 };
+    const data = (v) => {
+      const s = String(v || '').trim(); let m;
+      if ((m = s.match(/^(\d{4})-(\d{2})-(\d{2})/))) return `${m[1]}-${m[2]}-${m[3]}`;
+      if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})/))) { const a = m[3].length === 2 ? '20' + m[3] : m[3]; const d = dm ? m[1] : m[2], mm = dm ? m[2] : m[1]; return `${a}-${String(mm).padStart(2, '0')}-${String(d).padStart(2, '0')}`; }
+      if ((m = s.match(/^([A-Za-z]{3})[a-z]*\.? (\d{1,2}),? (\d{4})/))) { const mm = MES[m[1].toLowerCase()]; if (mm) return `${m[3]}-${String(mm).padStart(2, '0')}-${String(m[2]).padStart(2, '0')}`; }
+      return null;
+    };
+    // números: vírgula decimal ou ponto decimal? decide pela coluna de gasto
+    let virg = 0, pto = 0;
+    for (const r of corpo) { const s = String(r[mapa.gasto] || ''); if (/,\d{1,2}$/.test(s)) virg++; else if (/\.\d{1,2}$/.test(s)) pto++; }
+    const decVirgula = virg > pto || (virg === pto && !ingles);
+    const num = (v) => {
+      let s = String(v == null ? '' : v).replace(/[^0-9,.\-]/g, '');
+      if (!s || s === '-') return 0;
+      s = decVirgula ? s.replace(/\./g, '').replace(',', '.') : s.replace(/,/g, '');
+      const x = parseFloat(s); return isFinite(x) ? x : 0;
+    };
+    const get = (r, k) => mapa[k] == null ? '' : r[mapa[k]];
+    const linhas = []; let semData = 0;
+    for (const r of corpo) {
+      const d = data(get(r, 'data'));
+      if (!d) { semData++; continue; }
+      linhas.push({ data: d, campanha: String(get(r, 'campanha') || '').trim(), conjunto: String(get(r, 'conjunto') || '').trim(), conjunto_id: String(get(r, 'conjunto_id') || '').trim(),
+        anuncio: String(get(r, 'anuncio') || '').trim(), anuncio_id: String(get(r, 'anuncio_id') || '').trim(),
+        gasto: num(get(r, 'gasto')), envios: num(get(r, 'envios')), aberturas: num(get(r, 'aberturas')), cliques: num(get(r, 'cliques')), conversoes: num(get(r, 'conversoes')) });
+    }
+    if (!linhas.length) throw new Error('Nenhuma linha com data válida no arquivo.');
+    const faltando = ['campanha', 'conjunto', 'envios', 'aberturas', 'cliques', 'conversoes'].filter((k) => mapa[k] == null);
+    return { linhas, semData, faltando };
+  }
+  async function importar(arquivo) {
+    if (!arquivo) return;
+    let r;
+    try { r = lerCSV(decodificar(await arquivo.arrayBuffer())); }
+    catch (e) { alert('Não consegui ler o CSV: ' + e.message); return; }
+    const datas = r.linhas.map((x) => x.data).sort();
+    const gasto = r.linhas.reduce((s, x) => s + x.gasto, 0);
+    const nAds = new Set(r.linhas.map((x) => x.anuncio_id || x.anuncio)).size;
+    const NOMES = { campanha: 'grupo de campanhas (campanha)', conjunto: 'campanha (conjunto)', envios: 'envios', aberturas: 'aberturas', cliques: 'cliques', conversoes: 'conversões' };
+    const aviso = r.faltando.length ? '\n\nColunas que não vieram no arquivo (ficam zeradas): ' + r.faltando.map((k) => NOMES[k]).join(', ') + '.' : '';
+    if (!confirm(`Arquivo: ${arquivo.name}\n${r.linhas.length} linhas · ${nAds} anúncio(s)\nPeríodo: ${br(datas[0])} a ${br(datas.at(-1))}\nGasto total: ${brl(gasto)}${r.semData ? `\n(${r.semData} linha(s) de total/sem data foram ignoradas)` : ''}${aviso}\n\nImportar? Se este período já foi importado, os números são substituídos (não duplica).`)) return;
+    const st = document.getElementById('li-status'); let tot = { novas: 0, substituidas: 0 };
+    try {
+      for (let i = 0; i < r.linhas.length; i += 1000) {
+        if (st) st.textContent = `Importando ${Math.min(i + 1000, r.linhas.length)} de ${r.linhas.length}...`;
+        const x = await chamarWa('li_importar', { linhas: r.linhas.slice(i, i + 1000), arquivo: arquivo.name });
+        tot.novas += x.novas || 0; tot.substituidas += x.substituidas || 0;
+      }
+      alert(`Importado: ${tot.novas} linha(s) nova(s) e ${tot.substituidas} atualizada(s), de ${br(datas[0])} a ${br(datas.at(-1))}.`);
+      carregar();
+    } catch (e) { alert('Não consegui importar: ' + e.message); if (st) st.textContent = ''; }
+  }
+
+  // ------------------------------------------------------------ CONTAS
+  function calcular(d) {
+    const ads = d.ads || [], leads = d.leads || [];
+    // anúncios do período (somando os dias)
+    const porAd = new Map();
+    for (const a of ads) {
+      let x = porAd.get(a.chave);
+      if (!x) { x = { chave: a.chave, campanha: a.campanha, conjunto: a.conjunto, anuncio: a.anuncio, anuncio_id: a.anuncio_id, conjunto_id: a.conjunto_id, gasto: 0, envios: 0, aberturas: 0, cliques: 0, conversoes: 0, leads: [] }; porAd.set(a.chave, x); }
+      for (const k of ['gasto', 'envios', 'aberturas', 'cliques', 'conversoes']) x[k] += Number(a[k]) || 0;
+    }
+    const lista = [...porAd.values()];
+    // lead → anúncio: utm_campaign = campanha e utm_term = conjunto; se o conjunto tiver vários anúncios, utm_content = nome/ID do anúncio
+    const extras = new Map();
+    // correspondência de UTMs (códigos dos links → nomes do Campaign Manager), editável em "🔗 Correspondência de UTMs"
+    const mapa = d.mapa || { campanhas: [], conjuntos: [] };
+    const mC = Object.fromEntries((mapa.campanhas || []).map((x) => [normUtm(x.utm), normUtm(x.nome)]));
+    const mT = Object.fromEntries((mapa.conjuntos || []).map((x) => [normUtm(x.utm), normUtm(x.nome)]));
+    const atribuir = (l) => {
+      const c0 = normUtm(l.utm_campaign), t0 = normUtm(l.utm_term);
+      const c = mC[c0] || c0, t = mT[t0] || t0, b = normUtm(l.utm_content);
+      let cand = lista.filter((x) => (t && (normUtm(x.conjunto) === t || normUtm(x.conjunto_id) === t)) && (!c || !normUtm(x.campanha) || normUtm(x.campanha) === c));
+      if (!cand.length && c) cand = lista.filter((x) => normUtm(x.campanha) === c && !t);
+      if (cand.length > 1 && b) { const um = cand.filter((x) => normUtm(x.anuncio) === b || normUtm(x.anuncio_id) === b); if (um.length === 1) cand = um; }
+      if (cand.length === 1) return cand[0];
+      const k = cand.length > 1 ? 'varios:' + t : 'sem';
+      if (!extras.has(k)) extras.set(k, { chave: k, campanha: cand.length > 1 ? cand[0].campanha : '', conjunto: cand.length > 1 ? cand[0].conjunto : '', anuncio: cand.length > 1 ? `(${cand.length} anúncios neste conjunto: use utm_content com o nome ou ID do anúncio)` : 'Sem anúncio identificado (UTM não bate com o CSV)', gasto: 0, envios: 0, aberturas: 0, cliques: 0, conversoes: 0, leads: [], extra: true });
+      return extras.get(k);
+    };
+    for (const l of leads) { const a = atribuir(l); a.leads.push(l); l._ad = a; }
+    const met = (o, ls) => {
+      const lead = ls.length, ag = ls.filter((l) => l.agendado).length, re = ls.filter((l) => l.realizado).length, ma = ls.filter((l) => l.fechado).length, rec = ls.reduce((s, l) => s + (l.receita || 0), 0);
+      const semGasto = !(o.gasto > 0);   // linha sem gasto atribuído (UTM não bate): custos não se aplicam
+      return { ...o, n_leads: lead, agendados: ag, realizados: re, matriculas: ma, receita: rec, cpl: semGasto ? null : div(o.gasto, lead), cpa: semGasto ? null : div(o.gasto, ag), cac: semGasto ? null : div(o.gasto, ma), roas: semGasto ? null : div(rec, o.gasto) };
+    };
+    const tabAds = [...lista, ...extras.values()].map((x) => met(x, x.leads)).filter((x) => x.gasto > 0 || x.n_leads > 0);
+    const ordem = (a, b) => (a.cac == null) - (b.cac == null) || (a.cac ?? 0) - (b.cac ?? 0) || (a.cpa == null) - (b.cpa == null) || (a.cpa ?? 0) - (b.cpa ?? 0) || b.n_leads - a.n_leads;
+    tabAds.sort(ordem);
+    // por utm_content (botão): gasto do anúncio rateado pelos leads de cada botão
+    const porBt = new Map();
+    for (const l of leads) {
+      const k = [l.utm_campaign || '—', l.utm_term || '—', l.utm_content || '(sem utm_content)'].join(' · ');
+      let x = porBt.get(k); if (!x) { x = { chave: k, campanha: l.utm_campaign, conjunto: l.utm_term, botao: l.utm_content, gasto: 0, leads: [] }; porBt.set(k, x); }
+      x.leads.push(l);
+      const a = l._ad; if (a && !a.extra && a.leads.length) x.gasto += a.gasto / a.leads.length;
+    }
+    const tabBt = [...porBt.values()].map((x) => met(x, x.leads)).sort(ordem);
+    const T = { gasto: 0, envios: 0, aberturas: 0, cliques: 0, conversoes: 0 };
+    for (const x of lista) for (const k of Object.keys(T)) T[k] += x[k];
+    const tot = met(T, leads);
+    const tempos = leads.map((l) => l.primeira_resposta_seg).filter((v) => v != null);
+    tot.resp_media_min = tempos.length ? tempos.reduce((s, v) => s + v, 0) / tempos.length / 60 : null;
+    tot.resp_n = tempos.length;
+    // por dia: gasto (CSV) e agendamentos (1º agendamento de cada lead do LinkedIn)
+    const dias = []; for (let d = est.de; d <= est.ate; d = somaDias(d, 1)) dias.push(d);
+    const g = Object.fromEntries(dias.map((d) => [d, 0])), ag = Object.fromEntries(dias.map((d) => [d, 0]));
+    for (const a of ads) if (g[a.data] != null) g[a.data] += Number(a.gasto) || 0;
+    for (const l of leads) { const d = diaSP(l.agendado_em); if (l.agendado && d && ag[d] != null) ag[d]++; }
+    // últimos 14 dias do período (regra de escala)
+    const d14 = somaDias(est.ate, -13);
+    const g14 = ads.filter((a) => a.data >= d14).reduce((s, a) => s + (Number(a.gasto) || 0), 0);
+    const ag14 = leads.filter((l) => l.agendado && diaSP(l.agendado_em) && diaSP(l.agendado_em) >= d14).length;
+    return { tot, tabAds, tabBt, dias, g, ag, cobre14: dias.length >= 14, cpa14: div(g14, ag14), ag14 };
+  }
+
+  // ------------------------------------------------------------ GUIA "O QUE MELHORAR"
+  function regras(c, M) {
+    const t = c.tot, out = [];
+    const r = (nome, atual, metaTxt, cor, acao, faltaTxt) => out.push({ nome, atual, metaTxt, cor, acao, faltaTxt });
+    const minimo = (nome, metaTxt, temos, precisa, unidade, atual) => r(nome, atual, metaTxt, 'cinza', `Dados insuficientes: aguarde mais ${int(precisa - temos)} ${unidade}.`);
+    const piso = (nome, valor, meta, vol, temVol, unidade, acao, fmt) => {
+      const mtxt = 'mín. ' + fmt(meta);
+      if (temVol < vol) return minimo(nome, mtxt, temVol, vol, unidade, fmt(valor));
+      if (valor < meta) r(nome, fmt(valor), mtxt, 'vermelho', acao);
+      else if (valor < meta * 1.1) r(nome, fmt(valor), mtxt, 'amarelo', 'Perto do limite: acompanhe. ' + acao);
+      else r(nome, fmt(valor), mtxt, 'verde', 'Dentro da meta.');
+    };
+    piso('Abertura (aberturas ÷ envios)', pct(t.aberturas, t.envios), M.abertura_min, M.abertura_vol, t.envios, 'envios', 'Troque o assunto da mensagem.', fpct);
+    piso('Clique (cliques ÷ aberturas)', pct(t.cliques, t.aberturas), M.clique_min, M.clique_vol, t.aberturas, 'aberturas', 'Reescreva a primeira frase e o texto dos botões.', fpct);
+    piso('Conversão da página (leads ÷ cliques)', pct(t.n_leads, t.cliques), M.lead_min, M.lead_vol, t.cliques, 'cliques', 'Melhore a página: título, velocidade no celular ou tamanho do formulário.', fpct);
+    piso('Comparecimento (realizados ÷ agendados)', pct(t.realizados, t.agendados), M.comparec_min, M.comparec_vol, t.agendados, 'agendamentos', 'Reforce os lembretes na véspera e 1 hora antes.', fpct);
+    piso('Fechamento (matrículas ÷ realizados)', pct(t.matriculas, t.realizados), M.fechamento_min, M.fechamento_vol, t.realizados, 'diagnósticos realizados', 'Treine os Closers nas objeções desta origem.', fpct);
+    // 1ª resposta da Bia
+    const fm = (v) => v == null ? '—' : v.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min';
+    if (!t.resp_n) r('Primeira resposta da Bia (média)', '—', 'máx. ' + fm(M.resposta_max_min), 'cinza', 'Dados insuficientes: aguarde os primeiros leads com conversa.');
+    else if (t.resp_media_min > M.resposta_max_min) r('Primeira resposta da Bia (média)', fm(t.resp_media_min), 'máx. ' + fm(M.resposta_max_min), 'vermelho', 'Acelere o primeiro contato.');
+    else if (t.resp_media_min > M.resposta_max_min * 0.9) r('Primeira resposta da Bia (média)', fm(t.resp_media_min), 'máx. ' + fm(M.resposta_max_min), 'amarelo', 'Perto do limite: acelere o primeiro contato.');
+    else r('Primeira resposta da Bia (média)', fm(t.resp_media_min), 'máx. ' + fm(M.resposta_max_min), 'verde', 'Dentro da meta.');
+    // custo por agendamento (teto)
+    if (t.agendados < M.cpa_vol) minimo('Custo por agendamento', 'máx. ' + brl(M.cpa_teto), t.agendados, M.cpa_vol, 'agendamentos', brl(t.cpa));
+    else if (t.cpa > M.cpa_teto) r('Custo por agendamento', brl(t.cpa), 'máx. ' + brl(M.cpa_teto), 'vermelho', 'Pause ou troque o anúncio: acima do teto.');
+    else if (t.cpa > M.cpa_teto * 0.9) r('Custo por agendamento', brl(t.cpa), 'máx. ' + brl(M.cpa_teto), 'amarelo', 'Perto do teto: acompanhe.');
+    else r('Custo por agendamento', brl(t.cpa), 'máx. ' + brl(M.cpa_teto), 'verde', 'Dentro da meta.');
+    // escala (últimos 14 dias do período)
+    const nEsc = `Escala (custo por agendamento nos últimos ${M.cpa_escala_dias} dias)`;
+    if (!c.cobre14) r(nEsc, '—', 'abaixo de ' + brl(M.cpa_escala), 'cinza', `Dados insuficientes: escolha um período de pelo menos ${M.cpa_escala_dias} dias.`);
+    else if (c.ag14 < M.cpa_vol) minimo(nEsc, 'abaixo de ' + brl(M.cpa_escala), c.ag14, M.cpa_vol, 'agendamentos nos últimos 14 dias', brl(c.cpa14));
+    else if (c.cpa14 < M.cpa_escala) r(nEsc, brl(c.cpa14), 'abaixo de ' + brl(M.cpa_escala), 'verde', 'Escale: aumente 20% do orçamento.');
+    else r(nEsc, brl(c.cpa14), 'abaixo de ' + brl(M.cpa_escala), 'amarelo', 'Ainda não é hora de escalar.');
+    // CAC
+    if (t.matriculas < M.cac_vol) minimo('CAC (gasto ÷ matrículas)', 'máx. ' + brl(M.cac_teto), t.matriculas, M.cac_vol, 'matrículas', brl(t.cac));
+    else if (t.cac > M.cac_teto) r('CAC (gasto ÷ matrículas)', brl(t.cac), 'máx. ' + brl(M.cac_teto), 'vermelho', 'Pause e revise público e mensagem.');
+    else if (t.cac > M.cac_teto * 0.9) r('CAC (gasto ÷ matrículas)', brl(t.cac), 'máx. ' + brl(M.cac_teto), 'amarelo', 'Perto do teto: acompanhe.');
+    else r('CAC (gasto ÷ matrículas)', brl(t.cac), 'máx. ' + brl(M.cac_teto), 'verde', 'Dentro da meta.');
+    const peso = { vermelho: 0, amarelo: 1, verde: 2, cinza: 3 };
+    return out.sort((a, b) => peso[a.cor] - peso[b.cor]);
+  }
+
+  // ------------------------------------------------------------ TELA
+  function linhaTab(x, rot) {
+    return `<tr><td>${rot}</td><td>${brl(x.gasto)}</td><td>${x.envios != null ? int(x.envios) : '—'}</td><td>${x.aberturas != null ? int(x.aberturas) : '—'}</td><td>${x.cliques != null ? int(x.cliques) : '—'}</td>
+      <td>${int(x.n_leads)}</td><td>${int(x.agendados)}</td><td>${int(x.realizados)}</td><td>${int(x.matriculas)}</td><td>${brl(x.receita)}</td>
+      <td>${brl(x.cpl)}</td><td>${brl(x.cpa)}</td><td><b>${brl(x.cac)}</b></td><td>${x.roas == null ? '—' : x.roas.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + 'x'}</td></tr>`;
+  }
+  const CAB = '<tr><th>%s</th><th>Gasto</th><th>Envios</th><th>Aberturas</th><th>Cliques</th><th>Leads</th><th>Agendados</th><th>Realizados</th><th>Matrículas</th><th>Receita</th><th>Custo/lead</th><th>Custo/agend.</th><th>CAC</th><th>ROAS</th></tr>';
+  function render() {
+    const pg = document.getElementById('page-linkedin'); if (!pg || !est.dados) return;
+    const d = est.dados, c = calcular(d), t = c.tot, M = d.metas;
+    const etapa = (n, tt) => `<div class="li-etapa"><div class="n">${int(n)}</div><div class="t">${tt}</div></div>`;
+    const seta = (a, b) => `<div class="li-seta"><b>${fpct(pct(a, b))}</b>→</div>`;
+    const ult = d.ultima_importacao;
+    pg.querySelector('#li-corpo').innerHTML = `
+      <div class="li-sub" style="margin-top:8px">Período: ${br(est.de)} a ${br(est.ate)} · ${int((d.leads || []).length)} lead(s) do LinkedIn no CRM ·
+        ${ult ? `última importação: ${esc(ult.arquivo || '')} em ${new Date(ult.importado_em).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo' })}${ult.importado_por ? ' por ' + esc(ult.importado_por) : ''} · dados do LinkedIn até ${br(d.ultimo_dia_com_dados)}` : 'nenhum CSV importado ainda'}</div>
+      <div class="li-sec"><h2>Funil</h2><div class="li-funil">
+        ${etapa(t.envios, 'Envios')}${seta(t.aberturas, t.envios)}${etapa(t.aberturas, 'Aberturas')}${seta(t.cliques, t.aberturas)}${etapa(t.cliques, 'Cliques')}${seta(t.n_leads, t.cliques)}
+        ${etapa(t.n_leads, 'Leads')}${seta(t.agendados, t.n_leads)}${etapa(t.agendados, 'Agendados')}${seta(t.realizados, t.agendados)}${etapa(t.realizados, 'Realizados')}${seta(t.matriculas, t.realizados)}${etapa(t.matriculas, 'Matrículas')}</div></div>
+      <div class="li-sec"><div class="li-cards">
+        <div class="li-card"><div class="n">${brl(t.gasto)}</div><div class="t">Gasto</div></div>
+        <div class="li-card"><div class="n">${brl(t.cpl)}</div><div class="t">Custo por lead</div></div>
+        <div class="li-card"><div class="n">${brl(t.cpa)}</div><div class="t">Custo por agendamento</div></div>
+        <div class="li-card"><div class="n">${brl(t.cac)}</div><div class="t">CAC (gasto ÷ matrículas)</div></div>
+        <div class="li-card"><div class="n">${brl(t.receita)}</div><div class="t">Receita</div></div>
+        <div class="li-card"><div class="n">${t.roas == null ? '—' : t.roas.toLocaleString('pt-BR', { maximumFractionDigits: 2 }) + 'x'}</div><div class="t">ROAS (receita ÷ gasto)</div></div>
+        <div class="li-card"><div class="n">${t.resp_media_min == null ? '—' : t.resp_media_min.toLocaleString('pt-BR', { maximumFractionDigits: 1 }) + ' min'}</div><div class="t">1ª resposta da Bia (média de ${int(t.resp_n)})</div></div>
+      </div></div>
+      <div class="li-sec"><h2>O que melhorar</h2>${regras(c, M).map((a) => `<div class="li-alerta ${a.cor}"><div class="bola"></div><div><div class="tit">${esc(a.nome)}: ${esc(a.atual)} <span class="li-sub">(meta: ${esc(a.metaTxt)})</span></div><div class="acao">${esc(a.acao)}</div></div></div>`).join('')}</div>
+      <div class="li-sec"><h2>Gasto e agendamentos por dia</h2><div style="background:var(--surface2);border:1px solid var(--border);border-radius:14px;padding:12px;height:300px"><canvas id="li-graf"></canvas></div></div>
+      <div class="li-sec"><h2>Por anúncio <span class="li-sub">(ordenado pelo menor CAC)</span></h2><div style="overflow:auto"><table class="li-tab">${CAB.replace('%s', 'Anúncio')}
+        ${c.tabAds.map((x) => linhaTab(x, `<b>${esc(x.anuncio || x.anuncio_id || '—')}</b><div class="li-sub">${esc([x.campanha, x.conjunto].filter(Boolean).join(' · '))}</div>`)).join('') || '<tr><td colspan="14" class="li-sub">Sem dados no período.</td></tr>'}</table></div></div>
+      <div class="li-sec"><h2>Por utm_content (botão) <span class="li-sub">(gasto do anúncio rateado pelos leads de cada botão; ordenado pelo menor CAC)</span></h2><div style="overflow:auto"><table class="li-tab">${CAB.replace('%s', 'utm_content')}
+        ${c.tabBt.map((x) => linhaTab({ ...x, envios: null, aberturas: null, cliques: null }, `<b>${esc(x.botao || '(sem utm_content)')}</b><div class="li-sub">${esc([x.campanha, x.conjunto].filter(Boolean).join(' · '))}</div>`)).join('') || '<tr><td colspan="14" class="li-sub">Nenhum lead do LinkedIn no período.</td></tr>'}</table></div></div>`;
+    desenhar(c);
+  }
+  function desenhar(c) {
+    const cv = document.getElementById('li-graf'); if (!cv) return;
+    const vai = () => {
+      if (est.grafico) { try { est.grafico.destroy(); } catch (e) {} }
+      est.grafico = new Chart(cv.getContext('2d'), {
+        type: 'line',
+        data: { labels: c.dias.map((d) => d.slice(8, 10) + '/' + d.slice(5, 7)), datasets: [
+          { label: 'Gasto (R$)', data: c.dias.map((d) => Math.round(c.g[d] * 100) / 100), borderColor: '#4f8aff', backgroundColor: 'rgba(79,138,255,.15)', yAxisID: 'y', tension: .25, pointRadius: 2 },
+          { label: 'Agendamentos', data: c.dias.map((d) => c.ag[d]), borderColor: '#22c55e', backgroundColor: 'rgba(34,197,94,.15)', yAxisID: 'y2', tension: .25, pointRadius: 2 } ] },
+        options: { responsive: true, maintainAspectRatio: false, interaction: { mode: 'index', intersect: false },
+          plugins: { legend: { labels: { color: '#dbe2f0' } } },
+          scales: { x: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,.05)' } },
+            y: { position: 'left', ticks: { color: '#93b4ff' }, grid: { color: 'rgba(255,255,255,.05)' }, title: { display: true, text: 'Gasto (R$)', color: '#93b4ff' } },
+            y2: { position: 'right', beginAtZero: true, ticks: { color: '#86efac', precision: 0 }, grid: { drawOnChartArea: false }, title: { display: true, text: 'Agendamentos', color: '#86efac' } } } },
+      });
+    };
+    if (typeof Chart !== 'undefined') return vai();
+    const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js'; s.onload = vai; document.head.appendChild(s);
+  }
+  function periodo(n) {
+    est.per = n;
+    if (n !== 'p') { est.ate = hojeSP(); est.de = somaDias(est.ate, -(n - 1)); }
+    document.querySelectorAll('#li-per button').forEach((b) => b.classList.toggle('on', String(b.dataset.p) === String(n)));
+    const cx = document.getElementById('li-pers'); if (cx) cx.style.display = n === 'p' ? 'inline-flex' : 'none';
+    if (n === 'p') { const a = document.getElementById('li-de'), b = document.getElementById('li-ate'); if (a && !a.value) a.value = est.de || somaDias(hojeSP(), -29); if (b && !b.value) b.value = est.ate || hojeSP(); est.de = a.value; est.ate = b.value; }
+    carregar();
+  }
+  async function carregar() {
+    const pg = document.getElementById('page-linkedin'); if (!pg) return;
+    if (!est.de || !est.ate || est.de > est.ate) { alert('Período inválido.'); return; }
+    const st = document.getElementById('li-status'); if (st) st.textContent = 'Carregando...';
+    try { est.dados = await chamarWa('li_painel', { de: est.de, ate: est.ate }); if (st) st.textContent = ''; render(); }
+    catch (e) { if (st) st.textContent = ''; pg.querySelector('#li-corpo').innerHTML = `<div style="color:#fca5a5;margin-top:14px">Não consegui carregar: ${esc(e.message)}</div>`; }
+  }
+  async function abrirMetas() {
+    let r; try { r = await chamarWa('li_metas', {}); } catch (e) { alert('Não consegui abrir as metas: ' + e.message); return; }
+    const M = r.metas, P = r.padrao;
+    const C = [
+      ['abertura_min', 'Abertura mínima (%)'], ['abertura_vol', '… avaliar a partir de quantos envios'],
+      ['clique_min', 'Cliques ÷ aberturas mínimo (%)'], ['clique_vol', '… avaliar a partir de quantas aberturas'],
+      ['lead_min', 'Leads ÷ cliques mínimo (%)'], ['lead_vol', '… avaliar a partir de quantos cliques'],
+      ['comparec_min', 'Comparecimento mínimo (%)'], ['comparec_vol', '… avaliar a partir de quantos agendados'],
+      ['fechamento_min', 'Fechamento mínimo (%)'], ['fechamento_vol', '… avaliar a partir de quantos realizados'],
+      ['resposta_max_min', 'Primeira resposta da Bia, máximo (minutos)'],
+      ['cpa_teto', 'Custo por agendamento, teto (R$)'], ['cpa_escala', 'Custo por agendamento para escalar (R$)'], ['cpa_vol', '… avaliar a partir de quantos agendamentos'],
+      ['cac_teto', 'CAC, teto (R$)'], ['cac_vol', '… avaliar a partir de quantas matrículas'],
+    ];
+    const m = document.createElement('div'); m.className = 'li-modal';
+    m.innerHTML = `<div><div style="font-weight:900;font-size:19px;margin-bottom:4px">Metas do LinkedIn Ads</div><div class="li-sub" style="margin-bottom:10px">Ajuste com os dados reais. Entre parênteses, o valor padrão.</div>
+      ${C.map(([k, t]) => `<label>${esc(t)} <span class="li-sub">(${esc(P[k])})</span><input type="number" step="any" min="0" data-k="${k}" value="${esc(M[k])}"></label>`).join('')}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:14px"><button type="button" class="btn btn-sm" data-pad>Restaurar padrão</button><button type="button" class="btn btn-sm" data-x>Cancelar</button><button type="button" class="btn btn-sm btn-primary" data-ok>Salvar</button></div></div>`;
+    document.body.appendChild(m);
+    m.querySelector('[data-x]').onclick = () => m.remove();
+    m.querySelector('[data-pad]').onclick = () => m.querySelectorAll('[data-k]').forEach((i) => { i.value = P[i.dataset.k]; });
+    m.querySelector('[data-ok]').onclick = async () => {
+      const metas = {}; m.querySelectorAll('[data-k]').forEach((i) => { metas[i.dataset.k] = Number(i.value); });
+      try { await chamarWa('li_metas', { metas }); m.remove(); carregar(); } catch (e) { alert('Não consegui salvar: ' + e.message); }
+    };
+  }
+  async function abrirMapa() {
+    let r; try { r = await chamarWa('li_mapa', {}); } catch (e) { alert('Não consegui abrir: ' + e.message); return; }
+    const mapa = r.mapa || { campanhas: [], conjuntos: [] };
+    const m = document.createElement('div'); m.className = 'li-modal';
+    const linha = (x) => `<div class="li-mp" style="display:flex;gap:6px;margin:5px 0"><input type="text" data-u value="${esc(x.utm || '')}" placeholder="código do link (utm)" style="flex:1;background:var(--surface2);color:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 9px">
+      <span style="align-self:center;color:var(--muted)">→</span><input type="text" data-n value="${esc(x.nome || '')}" placeholder="nome no Campaign Manager" style="flex:1.4;background:var(--surface2);color:#fff;border:1px solid var(--border);border-radius:8px;padding:7px 9px">
+      <button type="button" class="btn btn-sm" data-del title="Remover">✖</button></div>`;
+    const bloco = (k, tit, sub) => `<div style="margin-top:14px"><div style="font-weight:800">${tit}</div><div class="li-sub">${sub}</div><div data-lista="${k}">${(mapa[k] || []).map(linha).join('')}</div>
+      <button type="button" class="btn btn-sm" data-add="${k}" style="margin-top:4px">+ Adicionar</button></div>`;
+    m.innerHTML = `<div style="width:min(760px,95vw)"><div style="font-weight:900;font-size:19px">Correspondência de UTMs</div>
+      <div class="li-sub">Os links usam códigos; o CSV do LinkedIn traz os nomes. Aqui você diz qual código corresponde a qual nome (maiúsculas, acentos e espaços não importam).</div>
+      ${bloco('campanhas', 'utm_campaign → Campanha (Grupo de campanhas no Campaign Manager)', 'Ex.: diagnostico_dez26 → Diagnóstico de Entrevista – LinkedIn')}
+      ${bloco('conjuntos', 'utm_term → Conjunto (Campanha no Campaign Manager)', 'Ex.: A_banco_promocao → A – Banco Promoção')}
+      <div style="display:flex;gap:8px;justify-content:flex-end;margin-top:16px"><button type="button" class="btn btn-sm" data-x>Cancelar</button><button type="button" class="btn btn-sm btn-primary" data-ok>Salvar</button></div></div>`;
+    document.body.appendChild(m);
+    const liga = () => m.querySelectorAll('[data-del]').forEach((b) => { b.onclick = () => b.closest('.li-mp').remove(); });
+    liga();
+    m.querySelectorAll('[data-add]').forEach((b) => { b.onclick = () => { m.querySelector(`[data-lista="${b.dataset.add}"]`).insertAdjacentHTML('beforeend', linha({})); liga(); }; });
+    m.querySelector('[data-x]').onclick = () => m.remove();
+    m.querySelector('[data-ok]').onclick = async () => {
+      const ler = (k) => [...m.querySelectorAll(`[data-lista="${k}"] .li-mp`)].map((el) => ({ utm: el.querySelector('[data-u]').value.trim(), nome: el.querySelector('[data-n]').value.trim() })).filter((x) => x.utm && x.nome);
+      try { await chamarWa('li_mapa', { mapa: { campanhas: ler('campanhas'), conjuntos: ler('conjuntos') } }); m.remove(); carregar(); }
+      catch (e) { alert('Não consegui salvar: ' + e.message); }
+    };
+  }
+  function montar() {
+    const pg = document.getElementById('page-linkedin'); if (!pg) return;
+    if (!ehAdmin()) { pg.innerHTML = '<div style="padding:30px;color:var(--muted)">Sem acesso.</div>'; return; }
+    if (pg.dataset.ok === '1') { carregar(); return; }
+    pg.dataset.ok = '1';
+    pg.innerHTML = `<div class="li-wrap"><div class="li-top"><h1>Performance LinkedIn Ads</h1>
+        <div class="li-per" id="li-per" style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <button type="button" data-p="7">7 dias</button><button type="button" data-p="14">14 dias</button><button type="button" data-p="30">30 dias</button><button type="button" data-p="p">Personalizado</button>
+          <span id="li-pers" style="display:none;gap:6px;align-items:center"><input type="date" id="li-de"> a <input type="date" id="li-ate"><button type="button" id="li-ok">Ver</button></span></div>
+        <button type="button" class="btn btn-sm btn-primary" id="li-imp">⬆ Importar CSV do LinkedIn</button><button type="button" class="btn btn-sm" id="li-metas">⚙ Metas</button><button type="button" class="btn btn-sm" id="li-mapa">🔗 Correspondência de UTMs</button>
+        <input type="file" id="li-arq" accept=".csv,text/csv,text/plain" style="display:none"></div>
+      <div id="li-status" class="li-sub" style="margin-top:6px"></div>
+      <div class="li-sub" style="margin-top:4px">CSV: Campaign Manager → Analisar → Exportar, nível <b>Anúncio</b>, detalhamento <b>Diário</b>. Leads ligados pela origem/utm_source "LinkedIn" e por utm_campaign (campanha), utm_term (conjunto) e utm_content (botão), usando a correspondência de UTMs.</div>
+      <div id="li-corpo"></div></div>`;
+    pg.querySelectorAll('#li-per [data-p]').forEach((b) => { b.onclick = () => periodo(b.dataset.p === 'p' ? 'p' : Number(b.dataset.p)); });
+    pg.querySelector('#li-ok').onclick = () => { est.de = pg.querySelector('#li-de').value; est.ate = pg.querySelector('#li-ate').value; carregar(); };
+    pg.querySelector('#li-imp').onclick = () => pg.querySelector('#li-arq').click();
+    pg.querySelector('#li-arq').onchange = (e) => { const f = e.target.files && e.target.files[0]; e.target.value = ''; importar(f); };
+    pg.querySelector('#li-metas').onclick = abrirMetas;
+    pg.querySelector('#li-mapa').onclick = abrirMapa;
+    periodo(30);
+  }
+  function criarPagina() {
+    if (document.getElementById('page-linkedin')) return;
+    const ref = document.getElementById('page-dashboard'); if (!ref) return;
+    const pg = document.createElement('div'); pg.className = 'page'; pg.id = 'page-linkedin'; ref.parentNode.appendChild(pg);
+  }
+  function botaoMenu() {
+    if (!ehAdmin()) return;
+    const nav = document.getElementById('topbar-nav'); if (!nav || document.getElementById('nav-linkedin')) return;
+    const b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-linkedin'; b.setAttribute('onclick', "navigateTo('linkedin')"); b.textContent = 'LinkedIn Ads';
+    const ref = document.getElementById('nav-admin'); if (ref) nav.insertBefore(b, ref); else nav.appendChild(b);
+  }
+  window.aaLinkedin = { lerCSV, calcular, regras, est };   // usado nos testes
+  const _bn = window.buildNav;
+  if (typeof _bn === 'function') { window.buildNav = function(){ const r = _bn.apply(this, arguments); try { criarPagina(); botaoMenu(); } catch (e) { console.error(e); } return r; }; try { buildNav = window.buildNav; } catch (e) {} }
+  const _nt = window.navigateTo;
+  if (typeof _nt === 'function') { window.navigateTo = function(p){ if (p === 'linkedin') criarPagina(); const r = _nt.apply(this, arguments); if (p === 'linkedin') { try { montar(); } catch (e) { console.error(e); } } return r; }; try { navigateTo = window.navigateTo; } catch (e) {} }
+  try { if (typeof user !== 'undefined' && user) { criarPagina(); botaoMenu(); } } catch (e) {}
+})();
+</script>
+
 <!-- FINANCEIRO (11/12/2026, v2): bloco na ficha + aba Financeiro, pela especificação completa do site (inclui a consulta).
      O navegador só fala com o servidor do CRM; quem assina e chama o site é a Edge Function. Nenhum segredo aqui. -->
 <style>
