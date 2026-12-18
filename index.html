@@ -794,7 +794,7 @@ async function enviarPedidoEsqueciSenha() {
       </div>
       <div id="dash-filtros" style="display:flex;gap:8px;align-items:center;flex-wrap:wrap">
         <select id="dash-f-origem" onchange="renderDashboard()" title="Filtrar por origem" style="color-scheme:dark;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700"><option value="">Todas as origens</option></select>
-        <select id="dash-f-utm" onchange="renderDashboard()" title="Filtrar por utm_source" style="color-scheme:dark;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700"><option value="">Todos os utm_source</option></select>
+        <select id="dash-f-utm" onchange="renderDashboard()" title="Filtrar pelo canal de campanha (de onde o lead veio: Instagram, LinkedIn, e-mail frio...)" style="color-scheme:dark;background:var(--surface2);color:var(--text);border:1px solid var(--border);border-radius:10px;padding:8px 10px;font-weight:700"><option value="">Todos os canais de campanha</option></select>
       </div>
       <div class="view-toggle" id="dash-view-toggle" style="display:none">
         <button class="view-btn active" id="dvt-geral" onclick="setDashView('geral')">Visão Geral</button>
@@ -7657,7 +7657,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.88'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.91'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9659,9 +9659,10 @@ window.indicacaoPaga = async (id) => {
 };
 function preencherFiltrosDash() {
   const fo = document.getElementById('dash-f-origem'), fu = document.getElementById('dash-f-utm'); if (!fo || !fu) return;
-  const opts = (sel, vals, rot) => { const atual = sel.value; const lst = [...new Set(vals.filter(Boolean))].sort(); sel.innerHTML = `<option value="">${rot}</option>` + lst.map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${String(v).replace(/</g, '&lt;')}</option>`).join(''); if (lst.includes(atual)) sel.value = atual; };
+  const opts = (sel, vals, rot) => { const atual = sel.value; const lst = [...new Set(vals.filter(Boolean))].sort(); sel.innerHTML = `<option value="">${rot}</option>` + lst.map(v => `<option value="${String(v).replace(/"/g, '&quot;')}">${String((window.aaUtmNome || {})[String(v).toLowerCase()] || v).replace(/</g, '&lt;')}</option>`).join(''); if (lst.includes(atual)) sel.value = atual; };
   opts(fo, ['diagnostico-alta-renda', ...leads.map(l => l.origem)], 'Todas as origens');
-  opts(fu, ['mailerfind', 'email', ...leads.map(l => l.utm_source)], 'Todos os utm_source');
+  window.aaUtmNome = { ig: 'Instagram', instagram: 'Instagram', email: 'E-mail frio', mailerfind: 'E-mail frio (Mailerfind)', linkedin: 'LinkedIn', fb: 'Facebook', facebook: 'Facebook', google: 'Google', youtube: 'YouTube', whatsapp: 'WhatsApp', wa: 'WhatsApp' };
+  opts(fu, ['mailerfind', 'email', ...leads.map(l => l.utm_source)], 'Todos os canais de campanha');
 }
 // CENTRAL DO DIA (aba "Hoje" do Dashboard): o que precisa de ação agora para virar venda. Usa os leads já carregados (sem consulta extra).
 function renderCentralDoDia() {
@@ -19505,6 +19506,7 @@ function limparErrosLocais() {
           ${link ? `<a href="${esc(link)}" target="_blank" rel="noopener" onclick="agEntrou('${lid}', ${it.tipo === 'call' ? 'true' : 'false'})" class="btn btn-sm ag-entrar ${min <= 10 && min > -45 && !it.realizado ? 'pulsa' : ''}">▶ Entrar na reunião</a>`
                  : `<button class="btn btn-ghost btn-sm ag-sem-link" onclick="agSemLink()">▶ Entrar na reunião</button>`}
           <button class="btn btn-ghost btn-sm" onclick="agBrief('${esc(chave)}')">📋 Briefing</button>
+          <button class="btn btn-ghost btn-sm" onclick="aaScript('${/mba/i.test((l.programa || l.produto_sugerido || '') + '') ? 'mba' : 'fba'}')">📜 Script</button>
           <button class="btn btn-ghost btn-sm" onclick="agWhats('${lid}')">💬 WhatsApp</button>
           ${it.realizado ? '' : `<button class="btn btn-primary btn-sm" onclick="agResultado('${lid}', ${tid})">✓ Registrar resultado</button>`}
           <button class="btn btn-ghost btn-sm" onclick="editLead('${lid}')">Cadastro</button>
@@ -21236,10 +21238,10 @@ function limparErrosLocais() {
       ['marketing', '📣 Marketing', el => el.id === 'dash-indicacoes' || el.id === 'dash-campanha-email'],
     ], ordem: [/^dash-hoje$/, /^dash-kpis-macro$/, /Leads em Risco/, /Atividade no Período/, /Forecast de Receita/, /Funil Financeiro/, /Contratos em Carência/, /Dashboard Executivo/, /Plano de matrículas/,
       /Visão Geral/, /^dash-stats$/, /Conversão por Etapa/, /Velocidade do Funil/, /Conversão por Formulário/, /Ranking SDRs/, /Meta Semanal/, /Mapa de Produtividade/, /Capacidade dos SDRs/, /No-Show por Colaborador/, /Central de Objeções/]},
-    leads: { containers: ['#page-leads'], abas: [
-      ['lista', '📋 Leads', el => el.id === 'leads-list-view' || el.id === 'leads-kanban-view'],
-      ['fila', '📞 Fila de ligação', el => el.id === 'aa-fila-box'],
+    leads: { padrao: 'lista', containers: ['#page-leads'], abas: [
       ['agenda', '📅 Minha agenda', el => el.id === 'closer-agenda-panel'],
+      ['fila', '📞 Fila de ligação', el => el.id === 'aa-fila-box'],
+      ['lista', '📋 Leads', el => el.id === 'leads-list-view' || el.id === 'leads-kanban-view'],
       ['eventos', '🗓️ Próximos eventos', el => /Próximos Eventos/i.test(tit(el))],
     ]},
     treinamento: { containers: ['#page-treinamento'], abas: [
@@ -21267,7 +21269,7 @@ function limparErrosLocais() {
   const salvo = k => { try { return localStorage.getItem('aa_aba_' + k) || ''; } catch (e) { return ''; } };
   function classificar(pagina){
     const c = CONF[pagina]; if (!c) return;
-    let anterior = c.abas[0][0];
+    let anterior = (c.padrao || c.abas[0][0]);
     c.containers.forEach(sel => {
       const box = document.querySelector(sel); if (!box) return;
       Array.from(box.children).forEach(el => {
@@ -21281,7 +21283,7 @@ function limparErrosLocais() {
   }
   function aplicar(pagina, aba){
     const c = CONF[pagina]; const pg = document.getElementById('page-' + pagina); if (!c || !pg) return;
-    if (!c.abas.some(([k]) => k === aba)) aba = c.abas[0][0];
+    if (!c.abas.some(([k]) => k === aba)) aba = (c.padrao || c.abas[0][0]);
     classificar(pagina);
     c.containers.forEach(sel => { const box = document.querySelector(sel); if (box) Array.from(box.children).forEach(el => { if (el.dataset.aba) el.classList.toggle('aa-aba-off', el.dataset.aba !== aba); }); });
     pg.querySelectorAll('.aa-abas button').forEach(b => {
@@ -21301,9 +21303,9 @@ function limparErrosLocais() {
       barra.addEventListener('click', e => { const b = e.target.closest('button[data-k]'); if (b) aplicar(pagina, b.dataset.k); });
       const cab = pg.querySelector(':scope > .page-header');
       if (cab) cab.insertAdjacentElement('afterend', barra); else pg.prepend(barra);
-      c.containers.forEach(sel => { const box = document.querySelector(sel); if (box) new MutationObserver(() => aplicar(pagina, salvo(pagina) || c.abas[0][0])).observe(box, { childList: true }); });
+      c.containers.forEach(sel => { const box = document.querySelector(sel); if (box) new MutationObserver(() => aplicar(pagina, salvo(pagina) || (c.padrao || c.abas[0][0]))).observe(box, { childList: true }); });
     }
-    aplicar(pagina, salvo(pagina) || c.abas[0][0]);
+    aplicar(pagina, salvo(pagina) || (c.padrao || c.abas[0][0]));
   }
   const nav0 = window.navigateTo;
   if (typeof nav0 === 'function') {
@@ -21956,7 +21958,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
   let ab=false; const rot=b.textContent.replace(/[▾▴]/g,'').trim(); b.onclick=()=>{ab=!ab; window[m[1]](ab); b.textContent=(ab?'▴ ':'▾ ')+(ab?'Recolher tudo':'Expandir tudo')}; }); }
  // conversa: remove Cobrar e põe Pausar logo depois de Ligar
  function conversa(){ $$('.aai-bt[onclick*="aaiCobrar"]').forEach(b=>b.remove());
-  const pa=$$('.aai button,.aai-acts button').find(b=>/Pausar/.test(b.textContent)&&!b.dataset.mv); const li=$$('.aai button').find(b=>/^\s*(📞\s*)?Ligar\s*$/.test(b.textContent)||b.id==='aai-ligar'||/Ligar/.test(b.title||'')&&b.textContent.trim()==='Ligar');
+  const pa=$$('.aai button,.aai-acts button').find(b=>(/Pausar|Liberar/.test(b.textContent)||b.classList.contains('aai-liberar'))&&!b.dataset.mv&&!b.closest('.aai-comp')); const li=$$('.aai button').find(b=>/^\s*(📞\s*)?Ligar\s*$/.test(b.textContent)||b.id==='aai-ligar'||/Ligar/.test(b.title||'')&&b.textContent.trim()==='Ligar');
   if(pa&&li){pa.dataset.mv=1;li.insertAdjacentElement('afterend',pa)} }
  window.aaContagem=()=>{};
  // Ctrl+K: busca rápida de lead
@@ -21969,7 +21971,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v488">
+<style id="aa-v491">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22044,6 +22046,67 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
 .cd-body .cd-lista{border-top:0!important;padding-top:0}
 .aag-ok2{color:#0a7d3c;font-weight:700}.aag-off2{color:#6b7280;font-weight:600}
 .aag-ig{display:flex;flex-direction:column;gap:6px}.aag-ig p{flex:1}.aag-ig code{font-size:11px;word-break:break-all}
+
+.aag-tag{display:inline-block;padding:3px 9px;border-radius:999px;font-size:11px;font-weight:800;letter-spacing:.3px}.aag-tag-g{background:#e8fbef;color:#047857}.aag-tag-r{background:#fee2e2;color:#b91c1c}
+.aag-ck{background:#fff;border:1.5px solid rgba(15,23,42,.08);border-radius:16px;padding:18px 20px;margin:10px 0 14px;box-shadow:0 1px 2px rgba(15,23,42,.04),0 8px 24px rgba(15,23,42,.05)}
+.aag-ck-h{display:flex;justify-content:space-between;align-items:center;font-size:15px;color:#0b1b36}.aag-ck-h span{font-size:12.5px;font-weight:700;color:#0038E5}
+.aag-ck-bar{height:6px;background:#e6ecfb;border-radius:99px;margin:10px 0 12px;overflow:hidden}.aag-ck-bar i{display:block;height:100%;background:#0038E5;border-radius:99px;transition:width .4s}
+.aag-ck-i{display:grid;grid-template-columns:22px 1fr auto;gap:8px;align-items:center;padding:8px 0;border-top:1px solid rgba(15,23,42,.06);font-size:13.5px;color:#64748b}
+.aag-ck-i span{font-weight:900}.aag-ck-i.ok span{color:#059669}.aag-ck-i b{color:#0b1b36;font-weight:700}.aag-ck-i small{font-size:12px}
+.aag-ic{background:#fff;box-shadow:0 1px 2px rgba(15,23,42,.04),0 6px 18px rgba(15,23,42,.05);transition:box-shadow .2s,transform .2s}.aag-ic:hover{box-shadow:0 2px 4px rgba(15,23,42,.06),0 12px 28px rgba(0,56,229,.10);transform:translateY(-1px)}
+.aag-b{transition:background .15s,box-shadow .15s}.aag-t tbody tr:hover{background:#f5f8ff}
+
+/* ===== v4.90 ===== */
+/* abas do topo maiores */
+.aa-abas button{font-size:18px!important;font-weight:800!important;padding:13px 22px!important;border-radius:12px!important}
+.aa-abas button .aa-i{width:1.4em;height:1.4em}
+.aag-tabs button{font-size:16px!important;padding:11px 18px!important}
+.aax .aag-tabs button .aa-i{width:1.4em;height:1.4em}
+/* checklist: quadrados grandes */
+.aag-ck-i{grid-template-columns:34px 1fr auto!important;padding:11px 0!important;font-size:15.5px!important;gap:12px!important}
+.aag-ck-i span{display:flex!important;align-items:center;justify-content:center;width:28px;height:28px;border:2.5px solid #9fb1cc;border-radius:8px;background:#fff;color:#fff;font-size:0}
+.aag-ck-i.ok span{background:#059669;border-color:#059669}.aag-ck-i.ok span .aa-i{width:20px;height:20px;margin:0}
+.aag-ck-i b{font-size:16px!important}.aag-ck-i small{font-size:13px!important}
+/* botões do lead na lista: X sempre ao lado de + Tarefa */
+td > div[style*="flex-wrap:wrap"]:has(> .btn-danger){flex-wrap:nowrap!important;align-items:center}
+td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
+/* filtro de conversas: sempre 1 linha */
+.aai-f{flex-wrap:nowrap!important;overflow:hidden}.aai-f button{padding:7px 4px!important;font-size:12px!important;min-width:0;flex:1 1 0!important}.aai-f button .n{padding:0 4px!important;font-size:10.5px!important}
+/* Editar Lead: seções e campos mais claros */
+#modal-lead .modal-title{font-size:22px!important;padding-bottom:14px;border-bottom:2px solid #0038E5;margin-bottom:6px!important;color:#0b1b36}
+#modal-lead .modal-section{background:#eef3ff!important;color:#0038E5!important;border:0!important;border-left:5px solid #0038E5!important;border-radius:8px;padding:10px 14px!important;margin:26px 0 14px!important;font-size:15px!important;font-weight:900!important;letter-spacing:.8px}
+#modal-lead .modal-lead-col>.modal-section:first-child{margin-top:12px!important;padding-top:10px!important}
+#modal-lead .field label{font-size:12.5px!important;font-weight:800!important;color:#1e3a8a!important;letter-spacing:.7px;margin-bottom:6px}
+#modal-lead .field input,#modal-lead .field select,#modal-lead .field textarea{background:#fff!important;border:1.5px solid #b6c4dc!important;border-radius:9px;box-shadow:inset 0 1px 2px rgba(15,23,42,.06);font-size:16px!important;color:#0b1b36!important}
+#modal-lead .field input::placeholder,#modal-lead .field textarea::placeholder{color:#9aa8bf}
+#modal-lead .field input:focus,#modal-lead .field select:focus,#modal-lead .field textarea:focus{border-color:#0038E5!important;box-shadow:0 0 0 3px rgba(0,56,229,.16)!important}
+#modal-lead .modal-lead-col{background:#fafbfe;border:1px solid #e1e8f5;border-radius:14px;padding:6px 20px 20px}
+#modal-lead .modal-lead-cols{column-gap:24px!important}
+#modal-lead .form-row,#modal-lead .form-row-3{margin-bottom:12px}
+/* Script MBA: todos os itens com o mesmo padrão do item 1 */
+.aax details ul{list-style:none!important;margin:8px 0!important;padding:0!important}
+.aax details li{margin:8px 0!important;padding:11px 16px!important;background:#f4f7fd;border:1px solid #dbe5f6;border-left:5px solid #0038E5;border-radius:9px}
+.aax details q.sq{display:block;margin:10px 0;padding:12px 16px;background:#eaf1ff;border-left:5px solid #0038E5;border-radius:8px;font-style:normal;color:#0b2a6b}
+.aax details q.sq::before,.aax details q.sq::after,.aax details q::before,.aax details q::after{content:none!important}
+.aax details q{display:block;margin:10px 0;padding:12px 16px;background:#eaf1ff;border-left:5px solid #0038E5;border-radius:8px;font-style:normal;color:#0b2a6b}
+.aax details summary{padding:4px 0}
+/* contagem FECHAR VENDA */
+#aa-cont{z-index:50}
+/* botão Script na agenda e popup */
+.aa-sp{position:fixed;inset:0;background:rgba(7,15,40,.55);z-index:9999;display:none;align-items:center;justify-content:center;padding:20px}
+.aa-sp.on{display:flex}
+.aa-sp>div{background:#fff;border-radius:18px;width:min(980px,100%);max-height:90vh;display:flex;flex-direction:column;box-shadow:0 30px 80px rgba(0,0,0,.35);overflow:hidden}
+.aa-sp header{display:flex;align-items:center;gap:10px;padding:14px 18px;border-bottom:1px solid #e1e8f5;background:#f8fafd}
+.aa-sp header b{font-size:18px;color:#0b1b36;margin-right:auto}
+.aa-sp header button{font:inherit;font-weight:800;font-size:14.5px;padding:9px 16px;border-radius:10px;border:1.5px solid #cfd8e6;background:#fff;color:#1e293b;cursor:pointer}
+.aa-sp header button.on{background:#0038E5;border-color:#0038E5;color:#fff}
+.aa-sp .corpo{overflow:auto;padding:6px 20px 20px}
+.aa-sp .corpo.aax{background:#fff}
+.aa-sp .corpo .script-card{border:1px solid #dbe5f6;border-radius:12px;padding:12px 14px;margin:10px 0;background:#fff;color:#0b1b36;position:relative}
+.aa-sp .corpo .script-title{font-weight:800;color:#0038E5;margin-bottom:4px}
+.aa-sp .corpo .section-title{font-weight:900;font-size:17px;margin:18px 0 6px;color:#0b1b36}
+.aa-sp .corpo .copy-btn{float:right}
+.aa-sp .corpo .script-text{color:#1e293b;line-height:1.55}
 </style>
 <script>
 /* ===== GESTÃO: Contabilidade e Professores (dados, arquivos, ZIP, parsers) ===== */
@@ -22258,7 +22321,7 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
   +'<div class="aag-tools"><button type="button" class="aag-b aag-pri" data-act="nf-avulsa">🧾 Emitir nota avulsa ou de teste</button><a class="aag-b" href="https://www.nfse.gov.br/EmissorNacional" target="_blank" rel="noopener">Abrir Portal Nacional da NFS-e</a><label class="aag-b" style="cursor:pointer">⬆ Importar XMLs emitidos (vários)<input type="file" id="aag-xmls" accept=".xml" multiple hidden></label></div>'
   +'<h3>Fila de emissão: matrículas do mês sem nota ('+fila.length+')</h3><table class="aag-t"><tbody>'+(fila.map(x=>'<tr><td><b>'+E(x.contraparte||x.descricao)+'</b><div class="aag-sm">'+fmtD(x.competencia)+' · '+E(x.categoria||'')+'</div></td><td><b>'+BRL(x.valor)+'</b></td><td class="aag-nw"><button type="button" class="aag-b aag-pri" data-act="nf-emitir" data-id="'+x.id+'">Emitir NFS-e</button> <button type="button" class="aag-b" data-act="copiar" data-id="'+x.id+'">Copiar dados</button> <label class="aag-b" style="cursor:pointer">Anexar nota<input type="file" data-vinc="'+x.id+'" accept=".xml,.pdf" multiple hidden></label></td></tr>').join('')||'<tr><td class="aag-sm">Nenhuma pendência de emissão.</td></tr>')+'</tbody></table>'
   +'<h2>Faturas e notas recebidas dos fornecedores</h2><div class="aag-tools"><button type="button" class="aag-b aag-pri" data-act="novo-doc">+ Anexar documento</button></div><table class="aag-t"><thead><tr><th>Fornecedor esperado no mês</th><th>Situação</th><th></th></tr></thead><tbody>'+forn.map(f=>{const n=S.docs.filter(d=>d.fornecedor===f).length;return '<tr><td><b>'+E(f)+'</b></td><td>'+(n?'✅ '+n+' documento(s)':'⚠️ faltando')+'</td><td><button type="button" class="aag-b" data-act="novo-doc" data-f="'+E(f)+'">Anexar</button></td></tr>'}).join('')+'</tbody></table>'
-  +'<h2>Todos os documentos de '+nomeMes(S.mes)+'</h2><table class="aag-t"><thead><tr><th>Tipo</th><th>Fornecedor ou tomador</th><th>Nº</th><th>Emissão</th><th>Valor</th><th>Arquivos</th><th></th></tr></thead><tbody>'+(S.docs.map(d=>'<tr><td>'+E(TIPOS[d.tipo]||d.tipo)+'</td><td><b>'+E(d.fornecedor||'')+'</b></td><td>'+E(d.numero||'')+'</td><td>'+fmtD(d.emissao)+'</td><td>'+(d.valor?BRL(d.valor):'—')+'</td><td class="aag-nw">'+(d.arquivo_path?'<button type="button" class="aag-b" data-act="abrir" data-p="'+E(d.arquivo_path)+'">'+(/\.xml$/i.test(d.arquivo_nome||'')?'XML':'PDF/arquivo')+'</button> ':'')+(d.xml_path?'<button type="button" class="aag-b" data-act="abrir" data-p="'+E(d.xml_path)+'">XML</button>':'')+'</td><td><button type="button" class="aag-b" data-act="del-doc" data-id="'+d.id+'">×</button></td></tr>').join('')||'<tr><td colspan="7" class="aag-sm">Nenhum documento neste mês.</td></tr>')+'</tbody></table>' }
+  +'<h2>Todos os documentos de '+nomeMes(S.mes)+'</h2><table class="aag-t"><thead><tr><th>Tipo</th><th>Fornecedor ou tomador</th><th>Nº</th><th>Emissão</th><th>Valor</th><th>Arquivos</th><th></th></tr></thead><tbody>'+(S.docs.map(d=>'<tr><td>'+E(TIPOS[d.tipo]||d.tipo)+'</td><td><b>'+E(d.fornecedor||'')+'</b></td><td>'+E(d.numero||'')+'</td><td>'+fmtD(d.emissao)+'</td><td>'+(d.valor?BRL(d.valor):'—')+'</td><td class="aag-nw">'+(d.arquivo_path?'<button type="button" class="aag-b" data-act="abrir" data-p="'+E(d.arquivo_path)+'">'+(/\.xml$/i.test(d.arquivo_nome||'')?'XML':'PDF/arquivo')+'</button> ':'')+(d.xml_path?'<button type="button" class="aag-b" data-act="abrir" data-p="'+E(d.xml_path)+'">XML</button>':'')+'</td><td class="aag-nw">'+(d.tipo==='nfse_emitida'?(/CANCELADA/i.test(d.obs||'')?'<span class="aag-tag aag-tag-r">cancelada</span>':'<span class="aag-tag aag-tag-g">emitida</span> <button type="button" class="aag-b" data-act="nf-cancel" data-id="'+d.id+'">Cancelar NFS-e</button>'):'<button type="button" class="aag-b" data-act="del-doc" data-id="'+d.id+'" title="Excluir documento">×</button>')+'</td></tr>').join('')||'<tr><td colspan="7" class="aag-sm">Nenhum documento neste mês.</td></tr>')+'</tbody></table>' }
  function formDoc(forn,tp){ janela('Anexar documento','<div class="aag-2">'+selecao('Tipo','tipo',Object.entries(TIPOS).filter(([k])=>k!=='nfse_emitida'),tp||'fatura')+campo('Fornecedor','fornecedor',forn||'','text','required list="aag-fl"')+'</div><datalist id="aag-fl">'+(S.cfg.fornecedores||FORN).map(f=>'<option value="'+E(f)+'">').join('')+'</datalist><div class="aag-2">'+campo('Número ou chave','numero')+campo('Valor (R$)','valor','','text','inputmode="decimal"')+'</div>'+campo('Data de emissão','emissao',hojeISO(),'date')+'<label class="aag-f"><span>Arquivo (PDF, imagem ou XML)</span><input type="file" name="arq" accept=".pdf,.xml,.png,.jpg,.jpeg" multiple required></label>',
   async d=>{ const fs=(d.arq||[]).filter(f=>f.size); if(!fs.length)throw new Error('Escolha o arquivo.'); const comp=(d.emissao||hojeISO()).slice(0,7); for(const f of fs){ const p=await F.enviar(f,'documentos/'+comp); await D.save('aa_ctb_docs',{tipo:d.tipo,fornecedor:d.fornecedor.trim(),numero:d.numero||null,emissao:d.emissao||null,competencia:S.mes,valor:Math.abs(num(d.valor))||null,arquivo_path:p,arquivo_nome:f.name}) } await recarregar() },'Enviar') }
  async function anexarXMLs(files,lancId){ let ok=0,vinc=0; const pend=entr().filter(x=>x.origem==='crm'&&!x.doc_id);
@@ -22379,14 +22442,16 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
   const card=(ic,t,ok,corpo,bt)=>'<div class="aag-ic aag-ig"><small>'+ic+' '+pk(ok)+'</small><b>'+t+'</b><p>'+corpo+'</p><div class="aag-tools">'+(bt||'')+'</div></div>';
   const bt=(a,t,extra)=>'<button type="button" class="aag-b" data-act="'+a+'"'+(extra||'')+'>'+t+'</button>';
   const copia=(u)=>'<div class="aag-sm"><code>'+E(u)+'</code> <button type="button" class="aag-b" data-act="ig-copiar" data-u="'+E(u)+'">Copiar</button></div>';
-  return '<h2>Integrações automáticas</h2><div class="aag-info">Tudo aqui roda no servidor (função aa-contab). Nenhuma senha, certificado ou chave fica no CRM.</div><div class="aag-info-g">'
+  const ck=[['Notas fiscais (NFS-e) · homologação',n.certificado_enviado&&n.senha_configurada&&n.ponte_configurada,'Certificado, senha e ponte prontos'],['NFS-e em produção',n.ambiente===1,'Depois que o contador confirmar os códigos fiscais'],['E-mail do pacote do contador',(I.email||{}).configurado,'Resend configurado'],['Asaas (vendas)',(I.asaas||{}).configurado,'Chave de API do Asaas'],['Hotmart (curso)',(I.hotmart||{}).configurado,'Segredo HOTMART_HOTTOK'],['Extrato bancário automático (opcional)',b.configurado,'Pluggy'],['Faturas pelo e-mail (opcional)',f.configurado,'Gmail']];
+  const feitos=ck.filter(x=>x[1]).length;
+  return '<h2>Integrações automáticas</h2><div class="aag-ck"><div class="aag-ck-h"><b>Checklist de ativação</b><span>'+feitos+' de '+ck.length+' ligados</span></div><div class="aag-ck-bar"><i style="width:'+Math.round(feitos/ck.length*100)+'%"></i></div>'+ck.map(x=>'<div class="aag-ck-i '+(x[1]?'ok':'')+'"><span>'+(x[1]?'✔':'○')+'</span><b>'+x[0]+'</b><small>'+x[2]+'</small></div>').join('')+'</div><div class="aag-info">Tudo aqui roda no servidor (função aa-contab). Nenhuma senha, certificado ou chave fica no CRM.</div><div class="aag-info-g">'
   +card('🧾','NFS-e pelo Portal Nacional',n.certificado_enviado&&n.senha_configurada,'Certificado '+(n.certificado_enviado?'enviado':'<b>não enviado</b>')+' · senha '+(n.senha_configurada?'cadastrada':'<b>não cadastrada</b>')+(ci&&ci.valido_ate?'<br>Validade: <b>'+fmtD(ci.valido_ate)+'</b> ('+ci.dias_restantes+' dias)':'')+'<br>Ponte de conexão (Cloud Run): '+(n.ponte_configurada?'configurada':'<b>não configurada</b>')+'<br>Ambiente atual: <b>'+(n.ambiente===1?'PRODUÇÃO (nota real)':'HOMOLOGAÇÃO (teste)')+'</b> · série '+E(n.serie||'')+'<br><span class="aag-sm">Para trocar o ambiente, vá em Configurações › NFS-e.</span>',bt('ig-cert','Ver certificado')+bt('ig-teste','Testar conexão')+bt('ig-renovar','Renovar certificado')+bt('ig-diag','Diagnóstico de rede')+bt('ig-nfimp','Importar notas do Portal'))
   +card('🏦','Extrato automático (Open Finance)',b.configurado,'Bancos conectados: <b>'+((b.itens||[]).length)+'</b>'+((b.itens||[]).map(i=>'<div class="aag-sm">• '+E(i.nome)+' <button type="button" class="aag-b" data-act="ig-banco-rem" data-i="'+E(i.id)+'">remover</button></div>').join(''))+(b.ultima_sync?'<div class="aag-sm">Última leitura: '+E(String(b.ultima_sync).replace('T',' ').slice(0,16))+'</div>':'')+(!b.configurado?'<div class="aag-sm">Cadastre PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET nos segredos.</div>':''),b.configurado?bt('ig-banco','+ Conectar banco')+bt('ig-banco-sync','Ler agora'):'')
   +card('📧','Faturas pelo e-mail financeiro',f.configurado,'Lê o Gmail e anexa PDFs de Meta, Google, LinkedIn, AWS etc. Quem manda só link entra na lista abaixo.'+(f.ultima?'<div class="aag-sm">Última leitura: '+E(String(f.ultima).replace('T',' ').slice(0,16))+'</div>':''),f.configurado?bt('ig-faturas','Ler e-mails agora'):'')
   +card('✉️','Envio de e-mail (pacote e lembretes)',(I.email||{}).configurado,'Usa o Resend já configurado. O pacote vai da aba "Pacote do contador".','')
   +card('💳','Asaas',(I.asaas||{}).configurado,'Baixa automática dos recebimentos (a cada hora) e por webhook.'+copia(W.asaas||''),bt('ig-asaas','Sincronizar agora'))
   +card('🔥','Hotmart',(I.hotmart||{}).configurado,'Cole esta URL no webhook da Hotmart e cadastre o hottok em HOTMART_HOTTOK.'+copia(W.hotmart||''),'')
-  +card('💠','Stripe',(I.stripe||{}).configurado,'Cole no endpoint de webhook do Stripe (eventos de pagamento e reembolso) e cadastre STRIPE_WEBHOOK_SECRET.'+copia(W.stripe||''),'')
+  +((I.stripe||{}).configurado?card('💠','Stripe',true,'Cole no endpoint de webhook do Stripe (eventos de pagamento e reembolso) e cadastre STRIPE_WEBHOOK_SECRET.'+copia(W.stripe||''),''):'')
   +'</div>'
   +((f.links||[]).length?'<h2>Faturas que chegaram só com link (baixe manualmente)</h2><table class="aag-t">'+f.links.slice(0,20).map(l=>'<tr><td>'+E(l.fornecedor||'')+'</td><td>'+E(l.assunto||'')+'</td><td class="aag-sm">'+E(String(l.data||'').slice(0,10))+'</td></tr>').join('')+'</table>':'')
   +'<h2>Acessos</h2><div class="aag-sm">Contas de login sem colaborador no CRM (ex.: pessoas já excluídas) continuam entrando. Limpe aqui.</div><div class="aag-tools">'+bt('ig-orfas','Procurar contas sem colaborador')+'</div><div id="aag-orfas"></div>'
@@ -22462,6 +22527,7 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
   else if(act==='criar-l'){ const e=S.ext.find(z=>z.id===id),cat=sugCat(e.descricao||''); janela('Criar lançamento a partir do extrato','<div class="aag-info">'+fmtD(e.data)+' · '+E(e.descricao)+' · <b>'+BRL(e.valor)+'</b></div>'+campo('Descrição','descricao',e.descricao,'text','required')+campo('Cliente ou fornecedor','contraparte','')+'<div class="aag-2">'+selecao('Categoria','categoria',[['','— escolher —'],...catList(e.valor<0?'saida':'entrada')],cat)+selecao('Centro de custo','centro',[['','— escolher —'],...CENTROS],'')+'</div>',async d=>{ const l=await D.save('aa_ctb_lanc',{tipo:e.valor<0?'saida':'entrada',descricao:d.descricao,contraparte:d.contraparte,valor:Math.abs(e.valor),taxa:0,competencia:e.data,vencimento:e.data,categoria:d.categoria||null,centro:d.centro||null,status:'conciliado',pago_em:e.data,origem:'extrato'}); await D.save('aa_ctb_extrato',{id:e.id,_existe:true,lanc_id:l.id}); await recarregar() },'Criar') }
   else if(act==='vinc'){ const e=S.ext.find(z=>z.id===id); const c=S.lanc.filter(l=>l.status!=='cancelado'&&l.tipo===(e.valor<0?'saida':'entrada')&&!S.ext.some(z=>z.lanc_id===l.id)); janela('Vincular a um lançamento','<div class="aag-info">'+fmtD(e.data)+' · '+E(e.descricao)+' · <b>'+BRL(e.valor)+'</b></div>'+selecao('Lançamento','lid',c.length?c.map(l=>[l.id,fmtD(l.competencia)+' · '+(l.descricao||'')+' · '+BRL(l.valor)]):[['','Nenhum lançamento livre']],'')+'',async d=>{ if(!d.lid)throw new Error('Escolha um lançamento.'); await D.save('aa_ctb_extrato',{id:e.id,_existe:true,lanc_id:d.lid}); await D.save('aa_ctb_lanc',{id:d.lid,_existe:true,status:'conciliado',pago_em:e.data}); await recarregar() },'Vincular') }
   else if(act==='novo-doc')formDoc(a.dataset.f,a.dataset.tp); else if(/^(fx-|dl-ctrl|dl-dup|novo-contrato)/.test(act))await acaoFech(act,a); else if(act==='abrir')F.abrir(a.dataset.p);
+  else if(act==='nf-cancel'){ const d=S.docs.find(z=>z.id===id); if(!d||!d.chave){ alert('Esta nota não tem chave de acesso registrada.'); return } const j=prompt('Cancelar a NFS-e nº '+(d.numero||'')+' no Portal Nacional.\nInforme o motivo (mínimo 15 caracteres):'); if(j===null)return; if(j.trim().length<15){ alert('O motivo precisa ter pelo menos 15 caracteres.'); return } const v=await srvStatus(); const prod=!!(v&&v.integracoes&&v.integracoes.nfse&&v.integracoes.nfse.ambiente===1); if(prod&&!confirm('ATENÇÃO: esta é uma nota REAL. O cancelamento é registrado na Prefeitura e na Receita. Confirmar?'))return; try{ a.disabled=true; await G.chamarContab('nfse_cancelar',{chave:d.chave,justificativa:j.trim(),confirmar_producao:prod}); alert('NFS-e cancelada no Portal Nacional.') }catch(e){ alert('Não foi possível cancelar: '+e.message); a.disabled=false; return } await recarregar() }
   else if(act==='del-doc'){ const d=S.docs.concat(S.contratos).find(z=>z.id===id); if(confirm('Excluir este documento e o arquivo?')){ if(d&&d.arquivo_path)await F.remover(d.arquivo_path); if(d&&d.xml_path)await F.remover(d.xml_path); await D.del('aa_ctb_docs',id); await recarregar() } }
   else if(act==='copiar'){ const l=x; const lead=(typeof leads!=='undefined'?leads:[]).find(z=>String(z.id)===String(l.ref_id))||{}; const tx='Tomador: '+(lead.nome||l.contraparte)+'\nCPF/CNPJ: '+(lead.cpf||lead.documento||'(preencher)')+'\nE-mail: '+(lead.email||'')+'\nValor do serviço: '+BRL(l.valor)+'\nData de competência: '+fmtD(l.competencia)+'\nDescrição: Curso de treinamento em desenvolvimento profissional e gerencial ('+(l.categoria||'').replace('Receita – ','')+')\nCNAE: 8599-6/04'; try{ await navigator.clipboard.writeText(tx); alert('Dados copiados. Cole no Portal Nacional e depois anexe o XML/PDF aqui.') }catch(e){ prompt('Copie os dados:',tx) } }
   else if(act==='gerar-zip'){ a.disabled=true; try{ await gerarZip() }finally{ a.disabled=false } }
@@ -22554,9 +22620,11 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
  function protocolo(){ $$('p').filter(p=>/Protocolo Sem Agenda/.test(p.textContent)&&!p.dataset.p).forEach(p=>{p.dataset.p=1;const c=p.parentElement;c.style.background='#f0fdf4';c.style.color='#0f172a';c.style.borderColor='#86efac'}); }
  // contagem de 30 min a partir do clique em entrar na reunião
  let fim=0; window.aaIniciarReuniao=()=>{fim=Date.now()+30*60e3;SV('aa_fim',fim)}; fim=LS('aa_fim',0);
- setInterval(()=>{ let c=$('#aa-cont'); if(!fim){if(c)c.style.display='none';return} if(!c){c=document.createElement('div');c.id='aa-cont';c.title='Clique para fechar este aviso';c.onclick=()=>{fim=0;SV('aa_fim',0)};document.body.appendChild(c)}
+ const naAgenda=()=>{ const p=$('#closer-agenda-panel'); return !!(p&&p.offsetParent) };
+ setInterval(()=>{ let c=$('#aa-cont'); if(fim&&Date.now()-fim>90*60e3){fim=0;SV('aa_fim',0)} if(!fim||!naAgenda()){if(c)c.style.display='none';return} if(!c){c=document.createElement('div');c.id='aa-cont';c.title='Clique para fechar este aviso';c.onclick=()=>{fim=0;SV('aa_fim',0)};document.body.appendChild(c)}
   const s=Math.round((fim-Date.now())/1000); c.style.display='block'; if(s>0)c.textContent='⏱ Reunião: '+String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0'); else c.textContent='💰 FECHAR VENDA'; },1000);
- function wrapEntrou(){ if(window.agEntrou&&!window.agEntrou._w){const o=window.agEntrou;window.agEntrou=function(){try{window.aaIniciarReuniao()}catch(e){}return o.apply(this,arguments)};window.agEntrou._w=1} }
+ function wrapFim(){ ['agResultado','agNoShow'].forEach(k=>{ if(window[k]&&!window[k]._w){ const o=window[k]; window[k]=function(){ try{fim=0;SV('aa_fim',0);const c=$('#aa-cont');if(c)c.style.display='none'}catch(e){} return o.apply(this,arguments) }; window[k]._w=1 } }) }
+ function wrapEntrou(){ wrapFim(); if(window.agEntrou&&!window.agEntrou._w){const o=window.agEntrou;window.agEntrou=function(){try{window.aaIniciarReuniao()}catch(e){}return o.apply(this,arguments)};window.agEntrou._w=1} }
  function resetar(){ $$('input[type=search],input[placeholder*="Buscar"],input[placeholder*="buscar"]').forEach(i=>{if(i.value&&!i.closest('.aax')){i.value='';i.dispatchEvent(new Event('input',{bubbles:true}))}}); $$('.aa-abas').forEach(c=>{const b=c.querySelector('button');if(b&&!b.classList.contains('on'))b.click()}); }
 
  // ---------- menu: sub-itens que só aparecem ao clicar em Scripts ou Financeiro ----------
@@ -22592,13 +22660,134 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
 
  // ---------- Script MBA ----------
  const SM={"intro": "roteiro para a consultoria de quem avalia o <b>MBA Advisory, Wealth &amp; Private Banking</b> (turma 11/01/2027). Siga a ordem: quem decide por emoção e justifica por lógica precisa primeiro <b>sentir o custo de ficar onde está</b>, depois <b>ver o destino</b>, e só então conhecer o programa e o preço. As falas em azul são sugestões: adapte ao tom da pessoa e use sempre as palavras que ela mesma disse. Dados marcados com ⚠ vêm do site ou da direção: confirme antes de citar como fato.", "blocos": [["0. Antes da chamada (3 minutos que decidem a venda)", "<p>Abra a ficha e a conversa da Bia. Anote <b>com as palavras da pessoa</b>: banco e cargo, tempo no cargo, o que já tentou (promoção negada, entrevistas, certificações), a dor confessada e o resultado que ela quer. Quanto mais exata a anotação, mais a fala parecerá feita só para ela.</p><ul><li><b>Perfil A, quer promoção:</b> gerente de relacionamento, especialista ou assessor que está parado. O MBA vende <b>autoridade e teto de carreira</b>.</li><li><b>Perfil B, quer Alta Renda ou Private:</b> atende varejo ou Alta Renda e quer entrar em carteira de patrimônio maior. Vende <b>acesso a clientes e a mesas melhores</b>.</li><li><b>Perfil C, quer migrar ou voltar ao mercado:</b> foi dispensado ou quer trocar de banco ou assessoria. Vende <b>reposicionamento, banca e rede de vagas</b>.</li><li>Se a decisão é compartilhada (esposa, sócio), convide a pessoa para a chamada <b>agora</b>, antes de falar de preço.</li></ul>"], ["1. Abertura e enquadramento (2 min)", "<p>Objetivo: ganhar o direito de perguntar e deixar claro que <b>esta conversa é um diagnóstico</b>, não uma apresentação de curso.</p><q>“Oi, [nome]! Antes de falar de qualquer programa, quero entender onde você está e onde quer chegar. No fim, eu te digo com franqueza se o MBA faz sentido para você ou não. Se não fizer, eu falo. Combinado?”</q><q>“Pelo que você contou à nossa equipe, o ponto é [dor confessada]. Posso começar por aí?”</q>"], ["2. Situação e problema (perguntas de diagnóstico)", "<p>Escute mais do que fale. Anote os números: cada resposta vira munição para as etapas 4 e 8.</p><ul><li>“Onde você está hoje (banco, cargo, carteira, salário fixo e variável) e há quanto tempo?”</li><li>“O que seu gestor diz que falta para você subir? Isso já foi dito mais de uma vez?”</li><li>“Quantas vezes você viu alguém menos preparado passar na sua frente? O que essa pessoa tinha que você não tem no papel?”</li><li>“Você já tentou algum curso, certificação ou pós? O que mudou no seu cargo ou na sua carteira depois?”</li><li>“Se um cliente com R$ 5 milhões sentasse na sua frente hoje, você se sentiria no controle da conversa sobre holding, sucessão, offshore e crédito estruturado?”</li></ul>"], ["3. Desejo e visão de futuro", "<p>Faça a pessoa descrever o destino <b>em detalhes e em voz alta</b>. É ela quem vai vender o MBA para ela mesma.</p><ul><li>“Daqui a 2 anos, qual cargo, em qual banco ou assessoria, com que tipo de cliente?”</li><li>“Quanto você quer ganhar por mês? O que isso muda na sua vida e na da sua família?”</li><li>“Como você quer ser visto dentro do banco: o gerente que cumpre meta ou o especialista que o gestor aciona quando o cliente é grande?”</li></ul><q>“Se eu pudesse te colocar nessa posição em 18 meses, o que você faria diferente já a partir de segunda-feira?”</q>"], ["4. O custo de ficar parado (implicação)", "<p>Transforme a dor em número, usando a diferença que <b>ela mesma</b> informou.</p><ul><li><b>Conta do degrau:</b> (salário do cargo-alvo − salário atual) × 12 + diferença de variável. Exemplo: R$ 5.000 a mais por mês são R$ 60.000 por ano, e o investimento à vista de R$ 11.997 equivale a cerca de <b>2,4 meses</b> dessa diferença.</li><li><b>Conta do tempo:</b> cada semestre de espera é um ciclo de promoção que passa. Pergunte: “Quando é o próximo ciclo de promoção no seu banco? Você chega nele diferente de hoje?”</li><li><b>Conta do mercado:</b> certificações viraram requisito de entrada (CPA, C-PRO R, C-PRO I). O que separa o profissional é <b>o que ele prova na prática</b>, e é aí que o MBA trabalha.</li></ul><q>“Se nada mudar nos próximos 18 meses, onde você estará e quanto terá deixado de ganhar até lá?”</q><p>Silêncio. Deixe a pessoa responder: quem responde sozinho vende a si mesmo.</p>"], ["5. A ponte: por que o MBA e por que as 3 especializações juntas", "<p>Apresente o MBA como <b>a resposta ao que ela acabou de dizer</b>, não como produto. Mostre só o que resolve o caso dela.</p><q>“Pelo que você me contou, você precisa de três coisas: <b>falar a língua de quem decide</b> (Advisory), <b>dominar patrimônio de verdade</b> (Wealth) e <b>ser reconhecido no atendimento de alta renda</b> (Private Banking). Nosso MBA entrega as três numa só jornada de 18 meses.”</q><div class=\"msc\"><div class=\"c\"><b>Advisory</b><br>Macro, renda fixa, renda variável, fundos, montagem e <b>defesa de carteira de R$ 5 milhões</b>, atendimento consultivo. Resolve: “não sei sustentar minha recomendação diante do cliente e do gestor”.</div><div class=\"c\"><b>Wealth</b><br>Planejamento patrimonial, holdings, sucessão e governança familiar, direito de família aplicado, tributação, seguros, aposentadoria, investimentos no exterior, crédito estruturado. Resolve: “o cliente grande pergunta o que eu não sei”.</div><div class=\"c\"><b>Private Banking</b><br>Atendimento a ultra alta renda, comitês ao vivo, defesa de teses, <b>cinco simulações gravadas com cliente-ator</b>, fit cultural com os grandes private banks. Resolve: “não me chamam para a mesa de quem decide”.</div></div><div class='w'><b>Âncora de valor (informada pela direção ⚠):</b> fazer essas três especializações separadas, em outras escolas, custaria algo próximo de <b>R$ 200 mil</b>. Use como ordem de grandeza e só cite se puder sustentar com exemplos. Nunca invente o nome de uma escola ou um preço.</div><q>“Separadas, cada uma é uma pós, uma certificação, uma rede diferente. Somadas custariam algo próximo de R$ 200 mil e anos de estudo. Aqui são 18 meses, uma turma de até 50 pessoas e uma banca no final.”</q>"], ["6. Como o programa funciona (prova e entregas)", "<p>Mostre a <b>jornada em 3 fases</b> e o que a pessoa terá <b>na mão</b> em cada uma. Quem enxerga entregas compra com mais segurança.</p><ul><li><b>Fase 1, Trilha Base (meses 1 e 2):</b> macroeconomia, renda fixa, variável, fundos, carteiras e atendimento consultivo. Entrega: <b>carteira de R$ 5 milhões defendida</b>.</li><li><b>Fase 2, Trilha Pro (meses 3 e 4):</b> comitês ao vivo, defesa de teses, simulações com clientes, metodologia NEXUS. Entrega: <b>5 simulações gravadas com devolutiva</b>.</li><li><b>Fase 3, Wealth &amp; Private (meses 5 e 6):</b> holdings, offshore, sucessão, crédito estruturado, ultra HNW, IA aplicada ao advisor. Entrega: <b>plano patrimonial (Capstone)</b> defendido diante de bancas de mercado.</li><li><b>Comitê Advisor aos sábados, do mês 1 ao 18</b>, com casos reais. Aulas às segundas, terças e quintas, 20h às 22h, ao vivo e gravadas.</li><li><b>Certificação PWA (Private Wealth Advisor)</b> com emissão digital verificável, reconhecimento do MEC e Dossiê do Advisor com as entregas avaliadas.</li><li><b>Carreira:</b> 3 mentorias individuais, revisão de currículo e LinkedIn, entrevista simulada gravada, simulador de entrevista com IA, banco de vagas e indicação a recrutadores parceiros.</li><li><b>Preparatório para CPA, C-PRO R, C-PRO I e CFP</b>, inclusive para quem já foi reprovado.</li></ul><div class='w'>⚠ Números divulgados no site (94% de empregabilidade em até 90 dias, crescimento salarial de 180%, mais de 300 alunos na comunidade, mais de 1.000 horas de carga horária): confirme a base de cada um antes de citar. <b>Nunca prometa vaga, promoção ou salário.</b> Fale em “preparo, prova e acesso”.</div>"], ["7. Comparativo honesto: nós, concorrentes e fazer separado", "<p>Use quando a pessoa disser que está vendo outras opções. Não fale mal de ninguém: <b>mostre o foco de cada um</b> e deixe a pessoa escolher pelo objetivo dela.</p><table><tr><th>Critério</th><th>MBA Advisor</th><th>Programa internacional (ex.: B7 International Advisor Program)</th><th>Fazer separado em outras escolas</th></tr><tr><td>Foco</td><td>Carreira de advisor, wealth e private no Brasil, com prática</td><td>Investimentos internacionais, offshore, produtos globais, conexões</td><td>Cada escola cobre um pedaço</td></tr><tr><td>Duração</td><td>18 meses, 3 fases</td><td>12 meses de formação e 18 de jornada total</td><td>Soma de turmas e calendários diferentes</td></tr><tr><td>Prova prática</td><td>Carteira de R$ 5 mi defendida, 5 simulações com cliente-ator, Capstone em banca</td><td>Comitês ao vivo, casos e análise de produtos</td><td>Em geral provas teóricas e trabalho final</td></tr><tr><td>Carreira</td><td>3 mentorias 1:1, currículo e LinkedIn, banco de vagas, recrutadores</td><td>Comunidade e experiências de mercado</td><td>Normalmente fora do escopo</td></tr><tr><td>Certificação</td><td>PWA própria, MEC, preparatório CPA/C-PRO/CFP</td><td>Certificado do programa</td><td>Certificados separados</td></tr><tr><td>Investimento</td><td>R$ 11.997 à vista ou 24x de R$ 624,88</td><td>Peça à pessoa o valor que ela recebeu</td><td>⚠ Algo próximo de R$ 200 mil somando as três áreas (âncora interna)</td></tr></table><p class='aag-sm'>A coluna do programa internacional foi montada a partir da ementa divulgada por ele (mercados internacionais, bonds, fundos, REITs, Private Equity, finanças corporativas, offshore, comitês de segunda a quarta, 20h às 22h). O que não aparece ali, como banca de carteira, simulação com cliente-ator e banco de vagas, é diferença <b>apenas em relação ao material que analisamos</b>: pergunte ao lead o que ele viu antes de afirmar.</p><q>“Esse programa é muito bom para quem quer atuar com produto e mercado internacional. O nosso é para quem quer <b>ser promovido, atender patrimônio no Brasil e provar isso numa banca</b>. Qual desses dois é o seu objetivo?”</q>"], ["8. Investimento: ancoragem e fechamento", "<p>Só fale de preço depois que a pessoa disser <b>“faz sentido”</b>. Ordem: valor percebido, preço futuro, condições.</p><ul><li><b>Âncora:</b> “Separadas, as três especializações passam de R$ 200 mil ⚠. O preço previsto do MBA depois do lançamento é <b>R$ 19.997</b> ⚠.”</li><li><b>Condição de fundador (turma 11/01/2027):</b> <b>R$ 11.997 à vista</b> (Pix ou boleto) ou <b>24x de R$ 624,88 sem juros</b> (total de R$ 14.997). A economia à vista é de R$ 3.000.</li><li><b>Traduza em rotina:</b> R$ 624,88 por mês são cerca de <b>R$ 20,83 por dia</b>, e o valor à vista equivale a <b>R$ 666 por mês</b> ao longo dos 18 meses. Compare com a diferença de salário que ela calculou na etapa 4.</li><li><b>Conduza com escolha, não com pergunta aberta:</b> “Prefere à vista, com os R$ 3.000 de economia, ou parcelado em 24 vezes?”</li></ul><q>“Se esse investimento se pagar em [2 a 3] meses da diferença que você mesmo calculou, o que ainda te impede de garantir sua vaga na turma de 11 de janeiro?”</q><p>Vagas limitadas a 50 por turma: diga isso como fato, uma única vez, sem pressão falsa. A decisão é dela.</p>"], ["9. Objeções (reconheça, pergunte, responda, confirme)", "<table><tr><th>Objeção</th><th>Como conduzir</th></tr><tr><td>“Está caro.”</td><td>“Caro comparado a quê? Hoje, quanto custa para você <b>não</b> estar no próximo degrau? Você me disse [diferença] por mês.” Mostre a conta do tempo, a âncora de R$ 200 mil ⚠ e o parcelamento de R$ 20,83 por dia.</td></tr><tr><td>“Já tenho certificações.”</td><td>“Ótimo, elas abriram a porta. Quem te entrevista pergunta o que você <b>sabe</b> ou o que você <b>prova</b>? Aqui você sai com carteira defendida, simulações gravadas e um plano patrimonial avaliado por banca.”</td></tr><tr><td>“Não tenho tempo.”</td><td>“São 3 noites por semana, 20h às 22h, e tudo fica gravado. Quanto tempo você gasta hoje com o que não te leva ao próximo degrau?” Mostre as 3 fases e o ritmo.</td></tr><tr><td>“Preciso falar com minha esposa ou sócio.”</td><td>“Claro. Ela já participou da conversa sobre o seu objetivo? Podemos marcar 15 minutos juntos amanhã para tirar as dúvidas dela.” Agende na hora.</td></tr><tr><td>“Vou pensar.”</td><td>“Perfeito. O que exatamente você precisa pensar: o valor, o tempo ou se funciona para você?” Resolva o ponto real e combine dia e hora do retorno.</td></tr><tr><td>“Prefiro a Formação Banker &amp; Advisor.”</td><td>“A Formação é excelente para entrada e transição (R$ 2.997 à vista ou 16x de R$ 197,92). O MBA é para quem quer <b>diploma, Private e Wealth</b>. Qual é o seu objetivo para os próximos 18 meses?” Respeite a escolha: se a pessoa não está pronta para o MBA, a Formação pode ser a porta.</td></tr><tr><td>“Vi outro curso mais barato ou internacional.”</td><td>Use o comparativo da etapa 7. Pergunte: “O que você precisa que esse curso te entregue em 18 meses?” e compare entregas, não preço.</td></tr><tr><td>“Será que funciona para mim?”</td><td>Volte às dores e às entregas: “Qual das três provas, carteira, simulação ou banca, você mais precisa fazer hoje?” Cite casos da comunidade somente se tiver autorização.</td></tr><tr><td>“E se eu não conseguir acompanhar?”</td><td>Mostre as gravações, o Comitê semanal, as mentorias 1:1 e o apoio da equipe. Confirme as regras de garantia e cancelamento no contrato antes de citar.</td></tr></table>"], ["10. Fechamento e pós-venda imediato", "<p>Feche de forma simples: um próximo passo claro, agora, com a pessoa ainda na chamada.</p><ul><li>Resuma em 3 frases: <b>a dor dela, o destino que ela descreveu e a entrega que resolve</b>.</li><li>Envie o link de matrícula e fique com ela enquanto preenche. Confirme forma de pagamento e data de início (11/01/2027).</li><li>Se não fechar agora: <b>combine dia e hora em que ela chama</b> (a Bia lembra às 13h do dia combinado, se ela não chamar) e registre a objeção real no CRM.</li><li>Depois da compra: parabenize, apresente o próximo passo (boas-vindas, plataforma, primeira mentoria) e só peça indicação depois da primeira semana.</li></ul><q>“[nome], você me disse que quer [destino] e que hoje o que te trava é [dor]. O MBA foi desenhado para isso. A turma começa em 11 de janeiro. Vamos garantir a sua vaga agora, à vista ou parcelado?”</q>"]], "rodape": "<b>Regras de ouro:</b> uma pergunta por vez; use as palavras da pessoa; não prometa emprego, promoção ou salário; não critique concorrente; confirme garantia e contrato antes de citar; registre a objeção real no CRM. Página oficial: academiaadvisor.com.br/mba."};
- function scriptMba(c){ if(c.dataset.ok)return; c.dataset.ok=1; c.innerHTML='<div class="w"><b>Como usar:</b> '+SM.intro+'</div>'+SM.blocos.map(([t,x],i)=>'<details'+(i===0?' open':'')+'><summary>'+t+'</summary>'+x+'</details>').join('')+'<div class="w">'+SM.rodape+'</div>'; }
+ function fmtSm(x){ x=x.replace(/<q>\s*[“"]?([\s\S]*?)[”"]?\s*<\/q>/g,'<q class="sq">$1</q>'); x=x.replace(/<li>\s*[“"]([\s\S]*?)[”"]\s*<\/li>/g,'</ul><q class="sq">$1</q><ul>'); return x.replace(/<ul>\s*<\/ul>/g,'') }
+ function scriptMbaHtml(){ return '<div class="w"><b>Como usar:</b> '+SM.intro+'</div>'+SM.blocos.map(([t,x],i)=>'<details'+(i===0?' open':'')+'><summary>'+t+'</summary>'+fmtSm(x)+'</details>').join('')+'<div class="w">'+SM.rodape+'</div>' }
+ window.AAScriptMba=()=>scriptMbaHtml();
+ function scriptMba(c){ if(c.dataset.ok)return; c.dataset.ok=1; c.innerHTML=scriptMbaHtml(); }
  function render(id){ criarPaginas(); const c=$('#page-'+id+' .aax'); if(!c)return; if(id==='script-mba')scriptMba(c); else if(id==='contab'&&window.AAC)window.AAC.abrir(); else if(id==='professores'&&window.AAP)window.AAP.abrir(); }
  function tick(){ if(document.hidden)return; arrow();avatar();dinheiro();protocolo();wrapEntrou();wrapNav();menu(); }
  // seta acompanha o menu na hora: observa a largura do menu e a classe do body (sem esperar o ciclo de 1,5 s)
  (function(){ let ro,nav0; const liga=()=>{ const n=$('#topbar-nav'); if(n&&n!==nav0&&window.ResizeObserver){ nav0=n; if(ro)ro.disconnect(); ro=new ResizeObserver(()=>arrow()); ro.observe(n) } };
   new MutationObserver(()=>{arrow();liga()}).observe(document.body,{attributes:true,attributeFilter:['class']}); setTimeout(liga,300); setInterval(liga,3000); })();
  setInterval(tick,1500); document.addEventListener('visibilitychange',()=>{if(!document.hidden)tick()}); window.addEventListener('resize',()=>{arrow()}); tick();
+})();
+
+(function(){
+ const $=(s,r=document)=>r.querySelector(s);
+ window.aaScript=function(prog){ let sp=$('#aa-sp'); if(!sp){ sp=document.createElement('div'); sp.id='aa-sp'; sp.className='aa-sp'; sp.innerHTML='<div><header><b>Script da consultoria</b><button type="button" data-t="mba">Script MBA</button><button type="button" data-t="fba">Script Formação</button><button type="button" data-x="1">Fechar ✕</button></header><div class="corpo aax" id="aa-sp-c"></div></div>'; document.body.appendChild(sp); sp.addEventListener('click',e=>{ if(e.target===sp||e.target.dataset.x)sp.classList.remove('on'); else if(e.target.dataset.t)aaScript(e.target.dataset.t) }); document.addEventListener('keydown',e=>{ if(e.key==='Escape')sp.classList.remove('on') }) }
+  const t=/mba/i.test(prog||'')?'mba':(prog==='fba'?'fba':'mba'); sp.querySelectorAll('header button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); const c=$('#aa-sp-c');
+  if(t==='mba'){ c.innerHTML=window.AAScriptMba?window.AAScriptMba():'' } else { const pg=$('#page-scripts'); c.innerHTML=''; if(pg){ Array.from(pg.children).forEach(k=>{ if(k.classList.contains('page-header')||k.querySelector('#ai-situacao'))return; c.appendChild(k.cloneNode(true)) }); c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id')) } if(!c.children.length)c.innerHTML='<p>Abra o menu Scripts › Script Formação.</p>' }
+  sp.classList.add('on'); sp.querySelector('.corpo').scrollTop=0; if(window.aaIcones)window.aaIcones() };
+})();
+
+</script>
+<script>
+(function(){
+ // Troca emojis por ícones de traço (estilo único, na cor do texto). O caractere original continua no DOM (oculto), então buscas e leitores de tela seguem funcionando.
+ const P={
+ phone:'<path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.79 19.79 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6 19.79 19.79 0 0 1-3.07-8.67A2 2 0 0 1 4.11 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.91.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/>',
+ clip:'<rect x="8" y="2" width="8" height="4" rx="1"/><path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2M9 12h6M9 16h6"/>',
+ money:'<circle cx="12" cy="12" r="10"/><path d="M16 8h-6a2 2 0 1 0 0 4h4a2 2 0 1 1 0 4H8M12 18V6"/>',
+ check:'<path d="M20 6 9 17l-5-5"/>',
+ hour:'<path d="M5 22h14M5 2h14M17 22v-4.17a2 2 0 0 0-.59-1.42L12 12l-4.41 4.41A2 2 0 0 0 7 17.83V22M7 2v4.17a2 2 0 0 0 .59 1.42L12 12l4.41-4.41A2 2 0 0 0 17 6.17V2"/>',
+ cal:'<rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/>',
+ clock:'<circle cx="12" cy="12" r="10"/><path d="M12 6v6l4 2"/>',
+ hand:'<path d="m11 17 2 2a1 1 0 1 0 3-3"/><path d="m14 14 2.5 2.5a1 1 0 1 0 3-3l-3.88-3.88a3 3 0 0 0-4.24 0l-.88.88a1 1 0 1 1-3-3l2.81-2.81a5.79 5.79 0 0 1 7.06-.87l.47.28a2 2 0 0 0 1.42.25L21 4"/><path d="m21 3 1 11h-2M3 3 2 14l6.5 6.5a1 1 0 1 0 3-3M3 4h8"/>',
+ spark:'<path d="m12 3-1.9 5.8a2 2 0 0 1-1.3 1.3L3 12l5.8 1.9a2 2 0 0 1 1.3 1.3L12 21l1.9-5.8a2 2 0 0 1 1.3-1.3L21 12l-5.8-1.9a2 2 0 0 1-1.3-1.3z"/>',
+ target:'<circle cx="12" cy="12" r="10"/><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/>',
+ pen:'<path d="M17 3a2.85 2.83 0 1 1 4 4L7.5 20.5 2 22l1.5-5.5z"/>',
+ x:'<path d="M18 6 6 18M6 6l12 12"/>',
+ chart:'<path d="M3 3v18h18M18 17V9M13 17V5M8 17v-3"/>',
+ zap:'<path d="M13 2 3 14h9l-1 8 10-12h-9z"/>',
+ trash:'<path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2M10 11v6M14 11v6"/>',
+ flame:'<path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.07-2.14-.22-4.05 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.15.43-2.29 1-3a2.5 2.5 0 0 0 2.5 2.5z"/>',
+ msg:'<path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/>',
+ mail:'<rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-10 6L2 7"/>',
+ cap:'<path d="M22 10 12 5 2 10l10 5z"/><path d="M6 12v5c3 3 9 3 12 0v-5"/>',
+ box:'<rect x="4" y="4" width="16" height="16" rx="3"/>',
+ up:'<path d="m5 12 7-7 7 7M12 19V5"/>',
+ down:'<path d="M12 5v14m7-7-7 7-7-7"/>',
+ book:'<path d="M2 4h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2zM22 4h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>',
+ mega:'<path d="m3 11 18-5v12L3 14z"/><path d="M11.6 16.8a3 3 0 1 1-5.8-1.6"/>',
+ bulb:'<path d="M15 14c.2-1 .7-1.7 1.5-2.5 1-.9 1.5-2.2 1.5-3.5A6 6 0 0 0 6 8c0 1 .2 2.2 1.5 3.5.7.7 1.3 1.5 1.5 2.5M9 18h6M10 22h4"/>',
+ link:'<path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71"/>',
+ card:'<rect x="2" y="5" width="20" height="14" rx="2"/><path d="M2 10h20"/>',
+ trophy:'<path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6M18 9h1.5a2.5 2.5 0 0 0 0-5H18M4 22h16M10 14.66V17c0 .55-.47.98-1.04 1.21C7.85 18.75 7 20.24 7 22M14 14.66V17c0 .55.47.98 1.04 1.21C16.15 18.75 17 20.24 17 22M18 2H6v7a6 6 0 0 0 12 0z"/>',
+ sync:'<path d="M3 12a9 9 0 0 1 9-9 9.75 9.75 0 0 1 6.74 2.74L21 8M21 3v5h-5M21 12a9 9 0 0 1-9 9 9.75 9.75 0 0 1-6.74-2.74L3 16M8 16H3v5"/>',
+ ban:'<circle cx="12" cy="12" r="10"/><path d="m4.9 4.9 14.2 14.2"/>',
+ gear:'<circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/>',
+ bell:'<path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9M13.73 21a2 2 0 0 1-3.46 0"/>',
+ bank:'<path d="M3 22h18M6 18v-7M10 18v-7M14 18v-7M18 18v-7M12 2 3 7h18z"/>',
+ trend:'<path d="m22 7-8.5 8.5-5-5L2 17"/><path d="M16 7h6v6"/>',
+ search:'<circle cx="11" cy="11" r="8"/><path d="m21 21-4.3-4.3"/>',
+ key:'<circle cx="7.5" cy="15.5" r="5.5"/><path d="m21 2-9.6 9.6M15.5 7.5l3 3L22 7l-3-3"/>',
+ medal:'<circle cx="12" cy="8" r="6"/><path d="M15.48 12.89 17 22l-5-3-5 3 1.52-9.11"/>',
+ wave:'<path d="M18 11V6a2 2 0 0 0-4 0M14 10V4a2 2 0 0 0-4 0v2M10 10.5V6a2 2 0 0 0-4 0v8"/><path d="M18 8a2 2 0 1 1 4 0v6a8 8 0 0 1-8 8h-2c-2.8 0-4.5-.86-5.99-2.34l-3.6-3.6a2 2 0 0 1 2.83-2.82L7 15"/>',
+ bot:'<rect x="3" y="11" width="18" height="10" rx="2"/><circle cx="12" cy="5" r="2"/><path d="M12 7v4M8 16h.01M16 16h.01"/>',
+ alert:'<circle cx="12" cy="12" r="10"/><path d="M12 8v4M12 16h.01"/>',
+ help:'<circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3M12 17h.01"/>',
+ lock:'<rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/>',
+ video:'<path d="m22 8-6 4 6 4z"/><rect x="2" y="6" width="14" height="12" rx="2"/>',
+ mic:'<rect x="9" y="2" width="6" height="12" rx="3"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3"/>',
+ receipt:'<path d="M4 2v20l2-1 2 1 2-1 2 1 2-1 2 1 2-1 2 1V2l-2 1-2-1-2 1-2-1-2 1-2-1-2 1z"/><path d="M16 8H8M16 12H8M13 16H8"/>',
+ pack:'<path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16z"/><path d="M3.3 7 12 12l8.7-5M12 22V12"/>',
+ rocket:'<path d="M4.5 16.5c-1.5 1.26-2 5-2 5s3.74-.5 5-2c.71-.84.7-2.13-.09-2.91a2.18 2.18 0 0 0-2.91-.09zM12 15l-3-3a22 22 0 0 1 2-3.95A12.88 12.88 0 0 1 22 2c0 2.72-.78 7.5-6 11a22.35 22.35 0 0 1-4 2zM9 12H4s.55-3.03 2-4c1.62-1.08 5 0 5 0M12 15v5s3.03-.55 4-2c1.08-1.62 0-5 0-5"/>',
+ brief:'<rect x="2" y="7" width="20" height="14" rx="2"/><path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16"/>',
+ calc:'<rect x="4" y="2" width="16" height="20" rx="2"/><path d="M8 6h8M8 10h.01M12 10h.01M16 10h.01M8 14h.01M12 14h.01M16 14h.01M8 18h.01M12 18h.01M16 18h.01"/>',
+ user:'<circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/>',
+ users:'<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-5-6.7"/>',
+ snow:'<path d="M2 12h20M12 2v20M4 6l16 12M4 18 20 6"/>',
+ steth:'<path d="M4.8 2.3A.3.3 0 1 0 5 2H4a2 2 0 0 0-2 2v5a6 6 0 0 0 6 6 6 6 0 0 0 6-6V4a2 2 0 0 0-2-2h-1a.2.2 0 1 0 .3.3"/><path d="M8 15v1a6 6 0 0 0 6 6 6 6 0 0 0 6-6v-4"/><circle cx="20" cy="10" r="2"/>',
+ cam:'<path d="M14.5 4h-5L7 7H4a2 2 0 0 0-2 2v9a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V9a2 2 0 0 0-2-2h-3z"/><circle cx="12" cy="13" r="3"/>',
+ vol:'<path d="M11 5 6 9H2v6h4l5 4zM15.5 8.5a5 5 0 0 1 0 7M19 5a10 10 0 0 1 0 14"/>',
+ mute:'<path d="M11 5 6 9H2v6h4l5 4zM22 9l-6 6M16 9l6 6"/>',
+ file:'<path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/><path d="M14 2v6h6M8 13h8M8 17h8"/>',
+ laptop:'<rect x="3" y="4" width="18" height="12" rx="2"/><path d="M2 20h20"/>',
+ smile:'<circle cx="12" cy="12" r="10"/><path d="M8 14s1.5 2 4 2 4-2 4-2M9 9h.01M15 9h.01"/>',
+ frown:'<circle cx="12" cy="12" r="10"/><path d="M16 16s-1.5-2-4-2-4 2-4 2M9 9h.01M15 9h.01"/>',
+ thumb:'<path d="M7 10v12M15 5.88 14 10h5.83a2 2 0 0 1 1.92 2.56l-2.33 8A2 2 0 0 1 17.5 22H4a2 2 0 0 1-2-2v-8a2 2 0 0 1 2-2h2.76a2 2 0 0 0 1.79-1.11L12 2a3.13 3.13 0 0 1 3 3.88z"/>',
+ out:'<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9"/>',
+ shield:'<path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/>',
+ pin:'<path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z"/><circle cx="12" cy="10" r="3"/>',
+ therm:'<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0z"/>',
+ scale:'<path d="M12 3v18M5 21h14M3 7h18M6 7l-3 8a4 4 0 0 0 6 0zM18 7l-3 8a4 4 0 0 0 6 0z"/>',
+ compass:'<circle cx="12" cy="12" r="10"/><path d="m16.24 7.76-2.12 6.36-6.36 2.12 2.12-6.36z"/>',
+ star:'<path d="m12 2 3.09 6.26L22 9.27l-5 4.87 1.18 6.88L12 17.77l-6.18 3.25L7 14.14 2 9.27l6.91-1.01z"/>',
+ img:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="9" cy="9" r="2"/><path d="m21 15-3.1-3.1a2 2 0 0 0-2.8 0L6 21"/>',
+ gift:'<rect x="3" y="8" width="18" height="4" rx="1"/><path d="M12 8v13M19 12v7a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2v-7M7.5 8a2.5 2.5 0 0 1 0-5C11 3 12 8 12 8s1-5 4.5-5a2.5 2.5 0 0 1 0 5"/>',
+ chev:'<path d="m6 9 6 6 6-6"/>',
+ arrow:'<path d="M5 12h14m-7-7 7 7-7 7"/>',
+ layers:'<path d="m12 2 10 5-10 5L2 7zM2 17l10 5 10-5M2 12l10 5 10-5"/>',
+ menu:'<path d="M4 6h16M4 12h16M4 18h16"/>',
+ folder:'<path d="M20 20a2 2 0 0 0 2-2V8a2 2 0 0 0-2-2h-7.9a2 2 0 0 1-1.69-.9L9.6 3.9A2 2 0 0 0 7.93 3H4a2 2 0 0 0-2 2v13a2 2 0 0 0 2 2z"/>',
+ plug:'<path d="M12 22v-5M9 8V2M15 8V2M18 8v5a6 6 0 0 1-12 0V8z"/>',
+ clipx:'<path d="m21.44 11.05-9.19 9.19a6 6 0 0 1-8.49-8.49l8.57-8.57A4 4 0 1 1 18 8.84l-8.59 8.57a2 2 0 0 1-2.83-2.83l8.49-8.48"/>',
+ gem:'<path d="M2.7 10.3a2.41 2.41 0 0 0 0 3.41l7.59 7.59a2.41 2.41 0 0 0 3.41 0l7.59-7.59a2.41 2.41 0 0 0 0-3.41L13.7 2.71a2.41 2.41 0 0 0-3.41 0z"/>',
+ upl:'<path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M17 8l-5-5-5 5M12 3v12"/>',
+ heart:'<path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7z"/>',
+ warn:'<path d="m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3z"/><path d="M12 9v4M12 17h.01"/>',
+ okc:'<circle cx="12" cy="12" r="10"/><path d="m9 12 2 2 4-4"/>',
+ xc:'<circle cx="12" cy="12" r="10"/><path d="m15 9-6 6M9 9l6 6"/>',
+ dot:'<circle cx="12" cy="12" r="7" fill="black" stroke="none"/>'};
+ // emoji -> [ícone, cor opcional]
+ const M={'📞':['phone'],'📱':['phone'],'☎':['phone'],'📋':['clip'],'📝':['clip'],'💰':['money'],'💸':['money'],'✓':['check'],'✔':['check'],'⏳':['hour'],'⌛':['hour'],'📅':['cal'],'🗓':['cal'],'📆':['cal'],'⏰':['clock'],'⏱':['clock'],'🕒':['clock'],'🕐':['clock'],'🕓':['clock'],'🕑':['clock'],'🕘':['clock'],'🤝':['hand'],'🎉':['spark'],'✨':['spark'],'✦':['spark'],'🎯':['target'],'✎':['pen'],'✏':['pen'],'✕':['x'],'✖':['x'],'📊':['chart'],'⚡':['zap'],'🗑':['trash'],'🔥':['flame','#ea580c'],'💬':['msg'],'🗨':['msg'],'✉':['mail'],'📧':['mail'],'📩':['mail'],'🎓':['cap'],'🏫':['cap'],'☐':['box'],'⬆':['up'],'👇':['down'],'📘':['book'],'📖':['book'],'📚':['book'],'📜':['file'],'📣':['mega'],'💡':['bulb'],'🔗':['link'],'💳':['card'],'🏆':['trophy','#d97706'],'🔄':['sync'],'🔁':['sync'],'♻':['sync'],'🚫':['ban','#dc2626'],'⛔':['ban','#dc2626'],'⚙':['gear'],'🔔':['bell'],'🏦':['bank'],'🏢':['bank'],'📈':['trend'],'🔎':['search'],'🔑':['key'],'🥇':['medal','#d4a017'],'🥈':['medal','#94a3b8'],'🥉':['medal','#b45309'],'👋':['wave'],'🤖':['bot'],'🚨':['alert','#dc2626'],'❗':['alert','#dc2626'],'❓':['help'],'🤔':['help'],'🔒':['lock'],'🔐':['lock'],'🎬':['video'],'🎤':['mic'],'🎙':['mic'],'🧾':['receipt'],'📦':['pack'],'🚀':['rocket'],'💼':['brief'],'🧮':['calc'],'👤':['user'],'👨':['user'],'👥':['users'],'❄':['snow'],'🩺':['steth'],'📷':['cam'],'🔊':['vol'],'🔇':['mute'],'📄':['file'],'💻':['laptop'],'😊':['smile'],'😰':['frown'],'👍':['thumb'],'🙏':['heart'],'🚪':['out'],'⚔':['shield'],'📌':['pin'],'📍':['pin'],'🌡':['therm'],'⚖':['scale'],'🧠':['bulb'],'🧭':['compass'],'⭐':['star','#d4a017'],'🖼':['img'],'🎁':['gift'],'🔻':['chev'],'➤':['arrow'],'🧩':['layers'],'☰':['menu'],'🗂':['folder'],'🔌':['plug'],'📎':['clipx'],'💠':['gem'],'📤':['upl'],'⚠':['warn','#d97706'],'✅':['okc','#16a34a'],'❌':['xc','#dc2626'],'🟢':['dot','#22c55e'],'🔴':['dot','#ef4444'],'🟡':['dot','#eab308'],'🟠':['dot','#f97316'],'⚪':['dot','#cbd5e1']};
+ const keys=Object.keys(M).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
+ const RE=new RegExp('('+keys.join('|')+')\\uFE0F?','g');
+ const css=['.aa-i{display:inline-block;position:relative;width:1.3em;height:1.3em;vertical-align:-.28em;overflow:hidden;text-indent:-9999px;white-space:nowrap;line-height:1;margin:0 .12em;flex:none}',
+  '.aa-i::before{content:"";position:absolute;inset:0;background:var(--c,currentColor);-webkit-mask:var(--m) center/88% no-repeat;mask:var(--m) center/88% no-repeat;text-indent:0}',
+  '.aa-i[data-i=dot]{width:.8em;height:.8em;vertical-align:-.05em}.aa-i[data-i=dot]::before{-webkit-mask-size:contain;mask-size:contain}',
+  '.btn .aa-i,button .aa-i{width:1.35em;height:1.35em}'];
+ Object.entries(P).forEach(([n,d])=>{ const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='"+(n==='dot'?0:2)+"' stroke-linecap='round' stroke-linejoin='round'>"+d+"</svg>"; css.push('.aa-i[data-i="'+n+'"]{--m:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}'); });
+ const st=document.createElement('style'); st.id='aa-icons'; st.textContent=css.join('\n'); document.head.appendChild(st);
+ const SKIP='textarea,input,option,script,style,title,select,[contenteditable],.aai-m,.aai-c,.aa-i,.aa-noic,code,pre';
+ function troca(tn){ const p=tn.parentElement; if(!p||p.closest(SKIP))return; const t=tn.nodeValue; RE.lastIndex=0; if(!RE.test(t))return; RE.lastIndex=0;
+  const fr=document.createDocumentFragment(); let i=0,m; while((m=RE.exec(t))){ if(m.index>i)fr.appendChild(document.createTextNode(t.slice(i,m.index))); const e=m[1],[n,c]=M[e]; const s=document.createElement('span'); s.className='aa-i'; s.dataset.i=n; if(c)s.style.setProperty('--c',c); s.textContent=e; fr.appendChild(s); i=m.index+m[0].length }
+  if(i<t.length)fr.appendChild(document.createTextNode(t.slice(i))); tn.replaceWith(fr) }
+ function varre(n){ if(n.nodeType===3){ troca(n); return } if(n.nodeType!==1||n.closest&&n.closest(SKIP))return; const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,{acceptNode:x=>{RE.lastIndex=0;return RE.test(x.nodeValue)?1:3}}); const L=[]; while(w.nextNode())L.push(w.currentNode); L.forEach(troca) }
+ let fila=new Set(),agenda=0; function roda(){ agenda=0; const L=Array.from(fila); fila.clear(); L.forEach(n=>{ if(n.isConnected)varre(n) }) }
+ new MutationObserver(ms=>{ ms.forEach(m=>{ if(m.type==='characterData')fila.add(m.target); else m.addedNodes.forEach(n=>fila.add(n)) }); if(!agenda)agenda=requestAnimationFrame(roda) }).observe(document.body,{childList:true,subtree:true,characterData:true});
+ varre(document.body);
+ window.aaIcones=()=>varre(document.body);
 })();
 
 </script>
