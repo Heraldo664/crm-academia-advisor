@@ -7657,7 +7657,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.87'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.88'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -21969,7 +21969,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v487">
+<style id="aa-v488">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22134,7 +22134,7 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
  const campo=(rot,nome,val,tipo,extra)=>'<label class="aag-f"><span>'+E(rot)+'</span><input name="'+nome+'" type="'+(tipo||'text')+'" value="'+E(val==null?'':val)+'" '+(extra||'')+'></label>';
  const selecao=(rot,nome,ops,val,extra)=>'<label class="aag-f"><span>'+E(rot)+'</span><select name="'+nome+'" '+(extra||'')+'>'+ops.map(o=>{const[v,t]=Array.isArray(o)?o:[o,o];return '<option value="'+E(v)+'"'+(String(v)===String(val)?' selected':'')+'>'+E(t)+'</option>'}).join('')+'</select></label>';
 
- async function chamarContab(acao,extra){ const u=(typeof user!=='undefined'&&user)||{}; const r=await fetch(SUPA_URL+'/functions/v1/aa-contab',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},body:JSON.stringify(Object.assign({acao,colaborador_id:u.id,session_token:u.session_token},extra||{}))}); const j=await r.json().catch(()=>({})); if(!r.ok||j.erro)throw new Error(j.erro||('Servidor respondeu '+r.status+(r.status===404?' (função aa-contab não publicada)':''))); return j }
+ async function chamarContab(acao,extra){ const u=(typeof user!=='undefined'&&user)||{}; const r=await fetch(SUPA_URL+'/functions/v1/aa-contab',{method:'POST',headers:{'Content-Type':'application/json',apikey:SUPA_KEY,Authorization:'Bearer '+SUPA_KEY},body:JSON.stringify(Object.assign({acao,colaborador_id:u.id,session_token:u.session_token},extra||{}))}); const j=await r.json().catch(()=>({})); if(j.ok===false&&Array.isArray(j.erros)&&j.erros.length){ throw new Error('O Portal recusou: '+j.erros.map(x=>(x.codigo?x.codigo+': ':'')+x.descricao).join(' | ')+(j.dica?'\n\n'+j.dica:'')) } if(!r.ok||j.erro)throw new Error(j.erro||('Servidor respondeu '+r.status+(r.status===404?' (função aa-contab não publicada)':''))); return j }
  window.AAG={chamarContab,$,$$,E,BRL,LS,SV,pad,hojeISO,ymAtual,fmtD,ultimoDia,somaMes,nomeMes,num,uid,safe,D,F,zip,baixarBlob,csv,lerOFX,lerCSV,lerXML,lerTexto,janela,campo,selecao,eMissing};
 })();
 
