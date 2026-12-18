@@ -7658,7 +7658,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.94'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.96'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -21057,7 +21057,7 @@ function limparErrosLocais() {
         <div style="font-weight:800">${teste ? '<span class="aaf-selo aaf-teste">TESTE · prévia do site</span> ' : ''}${f && f.consultado_em ? 'Consultado no site em ' + dth(f.consultado_em) : 'Ainda não consultado no site'}</div>
         ${r.pode_consultar ? '<button type="button" class="btn btn-sm" data-aaf="atualizar">↻ Atualizar do site</button>' : ''}</div>
       ${r.configurado === false ? '<div style="color:#b91c1c;margin-bottom:8px">A integração ainda não foi configurada no servidor (Secrets do Supabase).</div>' : ''}
-      ${r.aviso ? `<div style="color:#b91c1c;margin-bottom:8px">${esc(r.aviso)}</div>` : (f && f.consulta_erro ? `<div style="color:#b91c1c;margin-bottom:8px">Última consulta: ${esc(f.consulta_erro)}</div>` : '')}`;
+      ${r.aviso ? `<div style="color:#b91c1c;margin-bottom:8px">${esc(r.aviso)}</div>` : (f && f.consulta_erro ? `<div style="color:#b91c1c;margin-bottom:8px">Última consulta: ${esc(({ assinatura_invalida: 'o site recusou a assinatura (segredo diferente entre CRM e site)', aluno_nao_localizado: 'o site não encontrou um aluno com este e-mail', operacao_nao_permitida: 'o site não permitiu a operação (aluno sem matrícula, termo, Entrada ou prazo no site para esta consulta). Confira no site', falha_interna: 'falha temporária no site; tente de novo', sem_resposta: 'o site não respondeu; tente de novo' })[f.consulta_erro] || f.consulta_erro)}</div>` : '')}`;
     const mat = m ? `<div class="aaf-grid">
         ${item('Entrada confirmada', dt(m.data_entrada))}
         ${item('Prazo da conquista', dt(m.prazo_conquista))}
@@ -21978,7 +21978,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v494">
+<style id="aa-v496">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22167,6 +22167,34 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 .aa-sp .aa-em-popup{display:block!important;padding:0!important;margin:0!important}
 .aa-sp .aa-em-popup .page-header{display:none!important}
 .aa-sp .aa-em-popup .aa-abas{position:static!important;top:auto!important;margin:12px 0!important}
+
+/* ===== v4.95 ===== */
+/* caixas de análise: conteúdo afastado das bordas */
+.afn-box{padding:0 20px 16px!important;overflow-x:auto!important}
+.afn-box h3{margin:0 -20px 14px!important;padding:14px 20px!important}
+.afn-box table{margin:0 -20px 4px!important;width:calc(100% + 40px)!important}
+.afn-box th:first-child,.afn-box td:first-child{padding-left:20px!important}
+.afn-box th:last-child,.afn-box td:last-child{padding-right:20px!important}
+.afn-box>div,.afn-box>p,.afn-box>small,.afn-box>span{padding-left:2px;padding-right:2px}
+.afn-box>div:last-child,.afn-box>small:last-child,.afn-box>p:last-child{margin-top:10px}
+.afn-box .dica,.afn-box small{line-height:1.5}
+/* qualquer tabela dentro de cartão: primeira e última coluna não encostam na borda */
+.table-wrap table th:first-child,.table-wrap table td:first-child,.aag-t th:first-child,.aag-t td:first-child,.aaf-tab th:first-child,.aaf-tab td:first-child,.aax table th:first-child,.aax table td:first-child{padding-left:20px!important}
+.table-wrap table th:last-child,.table-wrap table td:last-child,.aag-t th:last-child,.aag-t td:last-child,.aaf-tab th:last-child,.aaf-tab td:last-child,.aax table th:last-child,.aax table td:last-child{padding-right:20px!important}
+.panel>p:last-child,.panel>div:last-child:not(.panel-title){margin-bottom:2px}
+/* painéis do CRM: título em faixa azul (padrão da tabela de closers) */
+.panel>.panel-title:first-child{margin:-22px -24px 20px!important;padding:15px 24px!important;background:linear-gradient(135deg,#0b1b36,#0038E5)!important;color:#fff!important;border-bottom:0!important;border-radius:15px 15px 0 0;font-size:14.5px!important;letter-spacing:.9px!important}
+.panel>.panel-title:first-child svg{color:#fff!important}
+.panel>.panel-title:first-child .btn-ghost{color:#0b1b36}
+.panel>.panel-title:first-child small,.panel>.panel-title:first-child span:not(.aa-i){color:inherit}
+.panel-title+*{margin-top:2px}
+
+.aa-band{background:linear-gradient(135deg,#0b1b36,#0038E5)!important;border-radius:13px 13px 0 0;color:#fff!important}
+.aa-band *{color:#fff!important}
+.aa-band span[style*="font-weight"]{letter-spacing:.8px;text-transform:uppercase;font-size:14.5px!important}
+.aa-bandcard{background:#fff!important;border:1px solid #d9e0ec!important;border-radius:14px!important;box-shadow:var(--aa-sombra-card)}
+.aa-tabs button.on{background:#0038E5!important;color:#fff!important}
+.aa-tabs button{font-weight:800}
 </style>
 <script>
 /* ===== GESTÃO: Contabilidade e Professores (dados, arquivos, ZIP, parsers) ===== */
@@ -22739,6 +22767,14 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   const t=/mba/i.test(prog||'')?'mba':(prog==='fba'?'fba':'mba'); sp.querySelectorAll('header button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); const c=$('#aa-sp-c');
   devolve(); if(t==='mba'){ c.innerHTML=window.AAScriptMba?window.AAScriptMba():'' } else { const pg=$('#page-scripts'); c.innerHTML=''; if(pg){ marca=document.createComment('aa-scripts'); pg.parentNode.insertBefore(marca,pg); c.appendChild(pg); pg.classList.add('active'); pg.classList.add('aa-em-popup'); const ia=pg.querySelector('#ai-situacao'); if(ia){ const pn=ia.closest('.panel'); if(pn){pn.dataset.aaHid=pn.style.display; pn.style.display='none'} } } else c.innerHTML='<p>Abra o menu Scripts › Script Formação.</p>' }
   sp.classList.add('on'); sp.querySelector('.corpo').scrollTop=0; if(window.aaIcones)window.aaIcones() };
+})();
+
+(function(){
+ const $$=(s,r=document)=>Array.from(r.querySelectorAll(s));
+ // cabeçalhos de cartões do Admin (blocos com estilo próprio) ganham a mesma faixa azul dos painéis
+ function bandas(){ $$('#page-admin div[onclick^="toggleAdminSection"]:not(.panel-title), div[onclick*="aa-adm-corpo"]').forEach(h=>{ if(h.dataset.bd)return; const p=h.parentElement; if(!p)return; const cs=getComputedStyle(p); h.dataset.bd=1; h.classList.add('aa-band'); p.classList.add('aa-bandcard');
+   h.style.margin='-'+cs.paddingTop+' -'+cs.paddingRight+' 16px -'+cs.paddingLeft; h.style.padding='15px '+cs.paddingLeft; }) }
+ setInterval(bandas,1500); setTimeout(bandas,400);
 })();
 
 </script>
