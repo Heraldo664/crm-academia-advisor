@@ -7657,7 +7657,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.91'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.92'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -10091,7 +10091,7 @@ function renderCrescimento() {
   ];
   const blocoOp = o => {
     const top = o.lista.slice().sort(porValor).slice(0, 6);
-    return `<div style="background:var(--surface2);border:1px solid var(--border);border-radius:10px;padding:12px 14px">
+    return `<div class="aa-op" style="--oc:${o.cor || '#0038E5'}">
       <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px"><b style="font-size:16px">${o.ico} ${o.tit}</b><span style="font-size:22px;font-weight:800;color:${o.lista.length ? 'var(--accent)' : 'var(--muted)'}">${o.lista.length}</span></div>
       <div style="font-size:13px;color:var(--muted);margin:2px 0 8px">${o.dica}</div>
       ${top.length ? top.map(l => `<div onclick="cAbrirLead('${_cEsc(l.id)}')" style="cursor:pointer;display:flex;justify-content:space-between;gap:8px;padding:4px 0;border-top:1px solid var(--border);font-size:14px" title="Abrir ficha"><span>${_cEsc(l.nome || 'Sem nome')}</span><span style="color:var(--muted);white-space:nowrap">${l.valor_oportunidade ? formatBRL(l.valor_oportunidade) + ' · ' : ''}${diasSemInteracao(l)}d</span></div>`).join('') : '<div style="font-size:13px;color:var(--muted)">Nada pendente.</div>'}
@@ -10117,7 +10117,7 @@ function renderCrescimento() {
     <h4 style="margin:4px 0 8px">Trilhas · últimos 90 dias</h4>
     <div class="table-wrap" style="margin-bottom:16px"><table><thead><tr><th>Trilha</th><th>Leads</th><th>Agendaram</th><th>Matricularam</th></tr></thead><tbody>${linhasTrilha}</tbody></table></div>
     <h4 style="margin:4px 0 8px">Oportunidades de receita · clique no nome para abrir a ficha</h4>
-    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${ops.map(blocoOp).join('')}</div>`;
+    <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:12px">${ops.map((o, i) => blocoOp(Object.assign({}, o, { cor: ['#0038E5', '#16a34a', '#f97316', '#7c3aed', '#dc2626'][i % 5] }))).join('')}</div>`;
 }
 
 // Painéis "Atividade no Período" e "Mês Atual" da visão geral do Admin.
@@ -21170,7 +21170,7 @@ function limparErrosLocais() {
         <div style="margin-bottom:12px"><select id="aaf-f" style="padding:8px 10px;border-radius:10px;background:var(--surface2);color:#fff;border:1px solid var(--border)">
           <option value="">Todos</option><option value="pendente">Com conquista aguardando aprovação</option><option value="aprovada">Conquista aprovada</option><option value="recusada">Conquista recusada</option>
           <option value="saldo_aberto">Saldo em aberto</option><option value="saldo_pago">Saldo pago</option><option value="sem_conquista">Guia liberado sem conquista</option><option value="erro_consulta">Erro na consulta</option></select></div>
-        <div style="overflow:auto"><table class="aaf-tab"><thead><tr><th>Aluno</th><th>Conquista</th><th>Tipo, cargo e instituição</th><th>Saldo</th><th>Vencimento</th><th>Valor</th><th>Guia</th><th>Consultado</th></tr></thead><tbody id="aaf-tb"><tr><td colspan="8" style="color:var(--muted)">Carregando...</td></tr></tbody></table></div>`;
+        <div class="aaf-scroll"><table class="aaf-tab"><thead><tr><th>Aluno</th><th>Conquista</th><th>Tipo, cargo e instituição</th><th>Saldo</th><th>Vencimento</th><th>Valor</th><th>Guia</th><th>Consultado</th></tr></thead><tbody id="aaf-tb"><tr><td colspan="8" style="color:var(--muted)">Carregando...</td></tr></tbody></table></div>`;
       pg.querySelector('#aaf-rec').onclick = () => renderAba();
       pg.querySelector('#aaf-f').onchange = (e) => { filtro.filtro = e.target.value; renderAba(); };
     }
@@ -21190,7 +21190,7 @@ function limparErrosLocais() {
       const tb = pg.querySelector('#aaf-tb');
       tb.innerHTML = (r.lista || []).length ? r.lista.map((x) => { const d = x.dados || {}, c = (d.conquistas || []).find((z) => z.conquista_id === x.conquista_id) || (d.conquistas || [])[0] || {};
         return `<tr data-lead="${esc(x.lead_id)}" style="cursor:pointer">
-          <td><b>${esc((x.lead && x.lead.nome) || x.email || 'Aluno')}</b>${x.ambiente !== 'producao' ? ' <span class="aaf-selo aaf-teste">TESTE</span>' : ''}<div style="color:var(--muted);font-size:12px">${esc(x.email || '')}</div>${x.consulta_erro_txt ? `<div style="color:#b91c1c;font-size:12px">${esc(x.consulta_erro_txt)}</div>` : ''}</td>
+          <td><b>${esc((x.lead && x.lead.nome) || x.email || 'Aluno')}</b>${x.ambiente !== 'producao' ? ' <span class="aaf-selo aaf-teste">TESTE</span>' : ''}<div style="color:var(--muted);font-size:12px">${esc(x.email || '')}</div>${x.consulta_erro_txt ? `<div class="aaf-err" title="${esc(x.consulta_erro_txt)}">${/assinatura/i.test(x.consulta_erro_txt) ? 'Chave do site diferente' : /não encontrou/i.test(x.consulta_erro_txt) ? 'E-mail não achado no site' : /não permitiu/i.test(x.consulta_erro_txt) ? 'Site não permitiu a operação' : 'Erro na consulta'} · passe o mouse</div>` : ''}</td>
           <td>${selo(x.conquista_status)}${x.conquistas_pendentes > 1 ? `<div style="color:var(--muted);font-size:12px">${x.conquistas_pendentes} pendentes</div>` : ''}</td>
           <td>${esc(TIPOS[c.tipo] || c.tipo || '')}<div style="color:var(--muted);font-size:12px">${esc([c.cargo, c.instituicao].filter(Boolean).join(' · '))}</div></td>
           <td>${x.saldo_id ? (x.saldo_pago ? 'Pago' : esc(String(x.saldo_status || 'em aberto').replace(/_/g, ' '))) : '—'}</td><td>${dt(x.saldo_data_cobranca)}</td><td>${x.saldo_valor != null ? brlA(x.saldo_valor) : '—'}</td>
@@ -21258,7 +21258,7 @@ function limparErrosLocais() {
     admin: { containers: ['#page-admin'], abas: [
       ['funil', '📊 Funil', el => el.id === 'afn-sec'],
       ['automacao', '🤖 Automação', el => el.id === 'aa-admin'],
-      ['metas', '🎯 Metas e performance', el => /Metas Comerciais|Gestão de Performance/i.test(tit(el))],
+      ['metas', '🎯 Metas', el => /Metas Comerciais|Gestão de Performance/i.test(tit(el))],
       ['equipe', '👥 Equipe e avisos', el => /Distribuição Automática|Gestão de Conversas WhatsApp|Avisos|Respostas dos Colaboradores/i.test(tit(el))],
       ['programas', '🧩 Programas e integrações', el => /Programas e Preços|Integrações|Controle de Vers/i.test(tit(el))],
       ['bi', '📈 BI e relatórios', el => /BI —|Relatórios/i.test(tit(el))],
@@ -21971,7 +21971,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v491">
+<style id="aa-v492">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22107,6 +22107,59 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 .aa-sp .corpo .section-title{font-weight:900;font-size:17px;margin:18px 0 6px;color:#0b1b36}
 .aa-sp .corpo .copy-btn{float:right}
 .aa-sp .corpo .script-text{color:#1e293b;line-height:1.55}
+
+/* ===== v4.92 ===== */
+:root{--aa-sombra-card:0 2px 4px rgba(0,0,0,.10),0 10px 24px rgba(0,0,0,.14),0 22px 44px rgba(15,23,42,.10)}
+/* ícones laranja no CRM; brancos sobre fundos coloridos */
+.btn-primary .aa-i,.aag-pri .aa-i,.aag-tabs button.on .aa-i,.aa-abas button.on .aa-i,.nav-btn.active .aa-i,.aai-liberar .aa-i,.cd-ic .aa-i,.aag-ck-i.ok span .aa-i,.btn-danger .aa-i,.btn-gold .aa-i,.aa-sp header button.on .aa-i,.nav-btn.on .aa-i{--aic:#fff!important}
+.cd-ic .aa-i{width:26px;height:26px}
+.aa-abas button.on,.aag-tabs button.on{color:#fff!important}
+/* abas: tamanho que cabe (Admin mostrava só parte) */
+.aa-abas{flex-wrap:wrap!important;overflow:visible!important}
+.aa-abas button{font-size:16px!important;padding:11px 16px!important}
+/* Minha agenda: blocos alternados cinza e creme */
+#closer-agenda-list>.ag-item:nth-child(odd),.ag-item:nth-of-type(odd){background:#eef1f6!important}
+#closer-agenda-list>.ag-item:nth-child(even),.ag-item:nth-of-type(even){background:#fbf3df!important}
+.ag-item{border:1px solid #d9dfea!important;border-left:5px solid #0038E5!important;border-radius:14px!important;padding:14px 16px!important;margin:12px 0!important;box-shadow:0 2px 4px rgba(0,0,0,.08),0 8px 18px rgba(15,23,42,.10)}
+.ag-item:nth-of-type(even){border-left-color:#f59e0b!important}
+/* Painéis e cartões em relevo (sombra escura ao fundo) */
+.panel,.cd-card,.aag-ic,.aag-ck,.aaf-card,.afn-box,.stat-card,.aa-op,.table-wrap{box-shadow:var(--aa-sombra-card)!important}
+.panel,.afn-box,.table-wrap{border:1px solid #d9e0ec!important;border-radius:16px!important}
+.stat-card,.aaf-card{border-radius:14px!important;border:1px solid #d9e0ec!important;background:linear-gradient(180deg,#fff,#f3f6fc)!important}
+.stat-card:hover,.aaf-card:hover,.aag-ic:hover,.panel:hover{box-shadow:0 4px 8px rgba(0,0,0,.12),0 18px 38px rgba(0,0,0,.18)!important}
+/* Oportunidades de receita */
+.aa-op{background:#fff;border:1px solid #d9e0ec;border-top:6px solid var(--oc,#0038E5);border-radius:16px;padding:14px 16px;transition:transform .18s,box-shadow .18s}
+.aa-op:hover{transform:translateY(-3px);box-shadow:0 4px 8px rgba(0,0,0,.12),0 20px 40px rgba(0,0,0,.18)!important}
+.aa-op>div:first-child b{font-size:16.5px!important;color:#0b1b36}
+.aa-op>div:first-child>span{background:var(--oc,#0038E5);color:#fff!important;border-radius:12px;padding:2px 12px;font-size:20px!important;min-width:44px;text-align:center}
+.aa-op>div:nth-child(2){color:#5b6b82!important}
+.aa-op>div[onclick]{padding:7px 8px!important;border-radius:8px;margin:2px 0;font-weight:600;color:#0b1b36}
+.aa-op>div[onclick]:nth-of-type(odd){background:#f3f6fc}.aa-op>div[onclick]:hover{background:#e2ebff}
+.aa-op>div[onclick]>span:last-child{color:var(--oc,#0038E5)!important;font-weight:800}
+/* Tabelas de análise (origem, closer, faixa, semana) */
+.afn-box{background:#fff;padding:0!important;overflow:hidden;margin-bottom:18px}
+.afn-box h3{margin:0!important;padding:14px 20px!important;background:linear-gradient(135deg,#0b1b36,#0038E5);color:#fff!important;font-size:16px!important;letter-spacing:.2px}
+.afn-box table{width:100%;border-collapse:collapse}
+.afn-box th{background:#e7eefc!important;color:#0b2a6b!important;font-size:11.5px!important;font-weight:900!important;text-transform:uppercase;letter-spacing:.6px;padding:11px 12px!important;border-bottom:2px solid #0038E5!important}
+.afn-box td{padding:10px 12px!important;border-bottom:1px solid #e6ebf3!important;font-size:14px}
+.afn-box tr:nth-child(even) td{background:#f6f8fd}.afn-box tr:hover td{background:#e8f0ff!important}
+.afn-box td:first-child{font-weight:700;color:#0b1b36}
+.afn-box td.n b{color:#0038E5;font-size:15px}
+.afn-box td.bom{color:#047857!important;font-weight:900;background:#dcfce7!important}
+.afn-box td.mal{color:#b91c1c!important;font-weight:900;background:#fee2e2!important}
+/* tabelas de integração / log */
+.aag-t{border-radius:14px;overflow:hidden;box-shadow:var(--aa-sombra-card);border:1px solid #d9e0ec}
+.aag-t thead th{background:linear-gradient(135deg,#0b1b36,#0038E5);color:#fff}
+.aag-t tbody tr:nth-child(even){background:#f4f7fd}.aag-t tbody tr:hover{background:#e6eeff}
+.aag-t td:first-child{font-weight:700}
+/* alunos (conquistas/saldos): 10 linhas visíveis, o resto em rolagem */
+.aaf-scroll{max-height:640px;overflow:auto;border:1px solid #d9e0ec;border-radius:14px;box-shadow:var(--aa-sombra-card)}
+.aaf-scroll thead th{position:sticky;top:0;z-index:2}
+.aaf-err{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#fff1e6;color:#b45309;border:1px solid #fdba74;cursor:help}
+/* Script (Formação) dentro do popup */
+.aa-sp .aa-em-popup{display:block!important;padding:0!important;margin:0!important}
+.aa-sp .aa-em-popup .page-header{display:none!important}
+.aa-sp .aa-em-popup .aa-abas{position:static!important;top:auto!important;margin:12px 0!important}
 </style>
 <script>
 /* ===== GESTÃO: Contabilidade e Professores (dados, arquivos, ZIP, parsers) ===== */
@@ -22674,9 +22727,10 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 
 (function(){
  const $=(s,r=document)=>r.querySelector(s);
- window.aaScript=function(prog){ let sp=$('#aa-sp'); if(!sp){ sp=document.createElement('div'); sp.id='aa-sp'; sp.className='aa-sp'; sp.innerHTML='<div><header><b>Script da consultoria</b><button type="button" data-t="mba">Script MBA</button><button type="button" data-t="fba">Script Formação</button><button type="button" data-x="1">Fechar ✕</button></header><div class="corpo aax" id="aa-sp-c"></div></div>'; document.body.appendChild(sp); sp.addEventListener('click',e=>{ if(e.target===sp||e.target.dataset.x)sp.classList.remove('on'); else if(e.target.dataset.t)aaScript(e.target.dataset.t) }); document.addEventListener('keydown',e=>{ if(e.key==='Escape')sp.classList.remove('on') }) }
+ let marca=null; function devolve(){ const pg=$('#page-scripts'); if(pg&&marca&&marca.parentNode){ pg.classList.remove('aa-em-popup'); pg.classList.remove('active'); marca.parentNode.insertBefore(pg,marca); marca.remove(); const pn=pg.querySelector('[data-aa-hid]'); if(pn){pn.style.display=pn.dataset.aaHid;delete pn.dataset.aaHid} } marca=null }
+ window.aaScript=async function(prog){ const pg0=$('#page-scripts'); if(pg0&&prog!=='mba'&&!/mba/i.test(prog||'')&&!pg0.querySelector('.aa-abas')&&typeof navigateTo==='function'){ const ant=document.querySelector('.page.active'),idA=ant?ant.id.replace('page-',''):''; try{ navigateTo('scripts'); await new Promise(r=>setTimeout(r,600)); if(idA&&idA!=='scripts')navigateTo(idA) }catch(e){} } let sp=$('#aa-sp'); if(!sp){ sp=document.createElement('div'); sp.id='aa-sp'; sp.className='aa-sp'; sp.innerHTML='<div><header><b>Script da consultoria</b><button type="button" data-t="mba">Script MBA</button><button type="button" data-t="fba">Script Formação</button><button type="button" data-x="1">Fechar ✕</button></header><div class="corpo aax" id="aa-sp-c"></div></div>'; document.body.appendChild(sp); sp.addEventListener('click',e=>{ if(e.target===sp||e.target.dataset.x){sp.classList.remove('on');devolve()} else if(e.target.dataset.t)aaScript(e.target.dataset.t) }); document.addEventListener('keydown',e=>{ if(e.key==='Escape'){sp.classList.remove('on');devolve()} }) }
   const t=/mba/i.test(prog||'')?'mba':(prog==='fba'?'fba':'mba'); sp.querySelectorAll('header button[data-t]').forEach(b=>b.classList.toggle('on',b.dataset.t===t)); const c=$('#aa-sp-c');
-  if(t==='mba'){ c.innerHTML=window.AAScriptMba?window.AAScriptMba():'' } else { const pg=$('#page-scripts'); c.innerHTML=''; if(pg){ Array.from(pg.children).forEach(k=>{ if(k.classList.contains('page-header')||k.querySelector('#ai-situacao'))return; c.appendChild(k.cloneNode(true)) }); c.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id')) } if(!c.children.length)c.innerHTML='<p>Abra o menu Scripts › Script Formação.</p>' }
+  devolve(); if(t==='mba'){ c.innerHTML=window.AAScriptMba?window.AAScriptMba():'' } else { const pg=$('#page-scripts'); c.innerHTML=''; if(pg){ marca=document.createComment('aa-scripts'); pg.parentNode.insertBefore(marca,pg); c.appendChild(pg); pg.classList.add('active'); pg.classList.add('aa-em-popup'); const ia=pg.querySelector('#ai-situacao'); if(ia){ const pn=ia.closest('.panel'); if(pn){pn.dataset.aaHid=pn.style.display; pn.style.display='none'} } } else c.innerHTML='<p>Abra o menu Scripts › Script Formação.</p>' }
   sp.classList.add('on'); sp.querySelector('.corpo').scrollTop=0; if(window.aaIcones)window.aaIcones() };
 })();
 
@@ -22774,14 +22828,14 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  const keys=Object.keys(M).sort((a,b)=>b.length-a.length).map(k=>k.replace(/[.*+?^${}()|[\]\\]/g,'\\$&'));
  const RE=new RegExp('('+keys.join('|')+')\\uFE0F?','g');
  const css=['.aa-i{display:inline-block;position:relative;width:1.3em;height:1.3em;vertical-align:-.28em;overflow:hidden;text-indent:-9999px;white-space:nowrap;line-height:1;margin:0 .12em;flex:none}',
-  '.aa-i::before{content:"";position:absolute;inset:0;background:var(--c,currentColor);-webkit-mask:var(--m) center/88% no-repeat;mask:var(--m) center/88% no-repeat;text-indent:0}',
+  '.aa-i::before{content:"";position:absolute;inset:0;background:var(--aic,#f97316);-webkit-mask:var(--m) center/88% no-repeat;mask:var(--m) center/88% no-repeat;text-indent:0}',
   '.aa-i[data-i=dot]{width:.8em;height:.8em;vertical-align:-.05em}.aa-i[data-i=dot]::before{-webkit-mask-size:contain;mask-size:contain}',
   '.btn .aa-i,button .aa-i{width:1.35em;height:1.35em}'];
  Object.entries(P).forEach(([n,d])=>{ const svg="<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='"+(n==='dot'?0:2)+"' stroke-linecap='round' stroke-linejoin='round'>"+d+"</svg>"; css.push('.aa-i[data-i="'+n+'"]{--m:url("data:image/svg+xml,'+encodeURIComponent(svg)+'")}'); });
  const st=document.createElement('style'); st.id='aa-icons'; st.textContent=css.join('\n'); document.head.appendChild(st);
  const SKIP='textarea,input,option,script,style,title,select,[contenteditable],.aai-m,.aai-c,.aa-i,.aa-noic,code,pre';
  function troca(tn){ const p=tn.parentElement; if(!p||p.closest(SKIP))return; const t=tn.nodeValue; RE.lastIndex=0; if(!RE.test(t))return; RE.lastIndex=0;
-  const fr=document.createDocumentFragment(); let i=0,m; while((m=RE.exec(t))){ if(m.index>i)fr.appendChild(document.createTextNode(t.slice(i,m.index))); const e=m[1],[n,c]=M[e]; const s=document.createElement('span'); s.className='aa-i'; s.dataset.i=n; if(c)s.style.setProperty('--c',c); s.textContent=e; fr.appendChild(s); i=m.index+m[0].length }
+  const fr=document.createDocumentFragment(); let i=0,m; while((m=RE.exec(t))){ if(m.index>i)fr.appendChild(document.createTextNode(t.slice(i,m.index))); const e=m[1],[n,c]=M[e]; const s=document.createElement('span'); s.className='aa-i'; s.dataset.i=n; if(c)s.style.setProperty('--aic',c); s.textContent=e; fr.appendChild(s); i=m.index+m[0].length }
   if(i<t.length)fr.appendChild(document.createTextNode(t.slice(i))); tn.replaceWith(fr) }
  function varre(n){ if(n.nodeType===3){ troca(n); return } if(n.nodeType!==1||n.closest&&n.closest(SKIP))return; const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,{acceptNode:x=>{RE.lastIndex=0;return RE.test(x.nodeValue)?1:3}}); const L=[]; while(w.nextNode())L.push(w.currentNode); L.forEach(troca) }
  let fila=new Set(),agenda=0; function roda(){ agenda=0; const L=Array.from(fila); fila.clear(); L.forEach(n=>{ if(n.isConnected)varre(n) }) }
