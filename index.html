@@ -7658,7 +7658,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.96'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.98'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -21057,7 +21057,7 @@ function limparErrosLocais() {
         <div style="font-weight:800">${teste ? '<span class="aaf-selo aaf-teste">TESTE · prévia do site</span> ' : ''}${f && f.consultado_em ? 'Consultado no site em ' + dth(f.consultado_em) : 'Ainda não consultado no site'}</div>
         ${r.pode_consultar ? '<button type="button" class="btn btn-sm" data-aaf="atualizar">↻ Atualizar do site</button>' : ''}</div>
       ${r.configurado === false ? '<div style="color:#b91c1c;margin-bottom:8px">A integração ainda não foi configurada no servidor (Secrets do Supabase).</div>' : ''}
-      ${r.aviso ? `<div style="color:#b91c1c;margin-bottom:8px">${esc(r.aviso)}</div>` : (f && f.consulta_erro ? `<div style="color:#b91c1c;margin-bottom:8px">Última consulta: ${esc(({ assinatura_invalida: 'o site recusou a assinatura (segredo diferente entre CRM e site)', aluno_nao_localizado: 'o site não encontrou um aluno com este e-mail', operacao_nao_permitida: 'o site não permitiu a operação (aluno sem matrícula, termo, Entrada ou prazo no site para esta consulta). Confira no site', falha_interna: 'falha temporária no site; tente de novo', sem_resposta: 'o site não respondeu; tente de novo' })[f.consulta_erro] || f.consulta_erro)}</div>` : '')}`;
+      ${r.aviso ? (/não permitiu a operação/i.test(r.aviso) ? '<div class="aaf-leg-box"><b>Aluno anterior ao novo fluxo.</b> Ainda não tem Entrada e termo registrados no site, por isso a consulta não é permitida. Não é um erro do CRM. Regularize no site só se ainda houver saldo, conquista ou guia a acompanhar.</div>' : `<div style="color:#b91c1c;margin-bottom:8px">${esc(r.aviso)}</div>`) : (f && f.consulta_erro ? `<div style="color:#b91c1c;margin-bottom:8px">Última consulta: ${esc(({ assinatura_invalida: 'o site recusou a assinatura (segredo diferente entre CRM e site)', aluno_nao_localizado: 'o site não encontrou um aluno com este e-mail', operacao_nao_permitida: 'o site não permitiu a operação (aluno sem matrícula, termo, Entrada ou prazo no site para esta consulta). Confira no site', falha_interna: 'falha temporária no site; tente de novo', sem_resposta: 'o site não respondeu; tente de novo' })[f.consulta_erro] || f.consulta_erro)}</div>` : '')}`;
     const mat = m ? `<div class="aaf-grid">
         ${item('Entrada confirmada', dt(m.data_entrada))}
         ${item('Prazo da conquista', dt(m.prazo_conquista))}
@@ -21176,7 +21176,7 @@ function limparErrosLocais() {
         <div class="aaf-cards" id="aaf-cards"></div>
         <div style="margin-bottom:12px"><select id="aaf-f" style="padding:8px 10px;border-radius:10px;background:var(--surface2);color:#fff;border:1px solid var(--border)">
           <option value="">Todos</option><option value="pendente">Com conquista aguardando aprovação</option><option value="aprovada">Conquista aprovada</option><option value="recusada">Conquista recusada</option>
-          <option value="saldo_aberto">Saldo em aberto</option><option value="saldo_pago">Saldo pago</option><option value="sem_conquista">Guia liberado sem conquista</option><option value="erro_consulta">Erro na consulta</option></select></div>
+          <option value="saldo_aberto">Saldo em aberto</option><option value="saldo_pago">Saldo pago</option><option value="sem_conquista">Guia liberado sem conquista</option><option value="erro_consulta">Erro na consulta</option><option value="legado">Alunos antigos (sem registro no novo fluxo)</option></select></div>
         <div class="aaf-scroll"><table class="aaf-tab"><thead><tr><th>Aluno</th><th>Conquista</th><th>Tipo, cargo e instituição</th><th>Saldo</th><th>Vencimento</th><th>Valor</th><th>Guia</th><th>Consultado</th></tr></thead><tbody id="aaf-tb"><tr><td colspan="8" style="color:var(--muted)">Carregando...</td></tr></tbody></table></div>`;
       pg.querySelector('#aaf-rec').onclick = () => renderAba();
       pg.querySelector('#aaf-f').onchange = (e) => { filtro.filtro = e.target.value; renderAba(); };
@@ -21191,13 +21191,13 @@ function limparErrosLocais() {
       const card = (n, t, f) => `<div class="aaf-card" data-f="${esc(f)}"><div class="n">${n || 0}</div><div class="t">${esc(t)}</div></div>`;
       const cards = pg.querySelector('#aaf-cards');
       cards.innerHTML = card(s.pendentes, 'Conquistas aguardando aprovação', 'pendente') + card(s.aprovadas, 'Conquistas aprovadas', 'aprovada') + card(s.saldos_abertos, 'Saldos em aberto', 'saldo_aberto')
-        + card(s.vencem_mes, 'Saldos que vencem neste mês', 'saldo_aberto') + card(s.saldos_pagos, 'Saldos pagos', 'saldo_pago') + card(s.guias_sem_conquista, 'Guias sem conquista', 'sem_conquista') + card(s.erros_consulta, 'Erros na consulta', 'erro_consulta');
+        + card(s.vencem_mes, 'Saldos que vencem neste mês', 'saldo_aberto') + card(s.saldos_pagos, 'Saldos pagos', 'saldo_pago') + card(s.guias_sem_conquista, 'Guias sem conquista', 'sem_conquista') + card(s.erros_consulta, 'Erros na consulta', 'erro_consulta') + card(s.legados, 'Alunos antigos (sem registro no novo fluxo)', 'legado');
       cards.querySelectorAll('.aaf-card').forEach((c) => c.onclick = () => { filtro.filtro = c.getAttribute('data-f') || ''; renderAba(); });
       pg.querySelector('#aaf-f').value = filtro.filtro;
       const tb = pg.querySelector('#aaf-tb');
       tb.innerHTML = (r.lista || []).length ? r.lista.map((x) => { const d = x.dados || {}, c = (d.conquistas || []).find((z) => z.conquista_id === x.conquista_id) || (d.conquistas || [])[0] || {};
         return `<tr data-lead="${esc(x.lead_id)}" style="cursor:pointer">
-          <td><b>${esc((x.lead && x.lead.nome) || x.email || 'Aluno')}</b>${x.ambiente !== 'producao' ? ' <span class="aaf-selo aaf-teste">TESTE</span>' : ''}<div style="color:var(--muted);font-size:12px">${esc(x.email || '')}</div>${x.consulta_erro_txt ? `<div class="aaf-err" title="${esc(x.consulta_erro_txt)}">${/assinatura/i.test(x.consulta_erro_txt) ? 'Chave do site diferente' : /não encontrou/i.test(x.consulta_erro_txt) ? 'E-mail não achado no site' : /não permitiu/i.test(x.consulta_erro_txt) ? 'Site não permitiu a operação' : 'Erro na consulta'} · passe o mouse</div>` : ''}</td>
+          <td><b>${esc((x.lead && x.lead.nome) || x.email || 'Aluno')}</b>${x.ambiente !== 'producao' ? ' <span class="aaf-selo aaf-teste">TESTE</span>' : ''}<div style="color:var(--muted);font-size:12px">${esc(x.email || '')}</div>${x.consulta_erro_txt ? `<div class="${x.legado ? 'aaf-leg' : 'aaf-err'}" title="${esc(x.consulta_erro_txt)}">${x.legado ? 'Aluno antigo · sem registro no novo fluxo' : /assinatura/i.test(x.consulta_erro_txt) ? 'Chave do site diferente' : /não encontrou/i.test(x.consulta_erro_txt) ? 'E-mail não achado no site' : /não permitiu/i.test(x.consulta_erro_txt) ? 'Site não permitiu a operação' : 'Erro na consulta'} · passe o mouse</div>` : ''}</td>
           <td>${selo(x.conquista_status)}${x.conquistas_pendentes > 1 ? `<div style="color:var(--muted);font-size:12px">${x.conquistas_pendentes} pendentes</div>` : ''}</td>
           <td>${esc(TIPOS[c.tipo] || c.tipo || '')}<div style="color:var(--muted);font-size:12px">${esc([c.cargo, c.instituicao].filter(Boolean).join(' · '))}</div></td>
           <td>${x.saldo_id ? (x.saldo_pago ? 'Pago' : esc(String(x.saldo_status || 'em aberto').replace(/_/g, ' '))) : '—'}</td><td>${dt(x.saldo_data_cobranca)}</td><td>${x.saldo_valor != null ? brlA(x.saldo_valor) : '—'}</td>
@@ -21978,7 +21978,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v496">
+<style id="aa-v498">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22195,6 +22195,10 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 .aa-bandcard{background:#fff!important;border:1px solid #d9e0ec!important;border-radius:14px!important;box-shadow:var(--aa-sombra-card)}
 .aa-tabs button.on{background:#0038E5!important;color:#fff!important}
 .aa-tabs button{font-weight:800}
+
+/* alunos antigos: etiqueta neutra, não é erro */
+.aaf-leg{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#eef1f6;color:#475569;border:1px solid #cbd5e1;cursor:help}
+.aaf-leg-box{margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:#f1f4f9;border:1px solid #cbd5e1;border-left:5px solid #64748b;color:#334155;font-size:14px;line-height:1.5}
 </style>
 <script>
 /* ===== GESTÃO: Contabilidade e Professores (dados, arquivos, ZIP, parsers) ===== */
@@ -22537,7 +22541,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   +card('🏦','Extrato automático (Open Finance)',b.configurado,'Bancos conectados: <b>'+((b.itens||[]).length)+'</b>'+((b.itens||[]).map(i=>'<div class="aag-sm">• '+E(i.nome)+' <button type="button" class="aag-b" data-act="ig-banco-rem" data-i="'+E(i.id)+'">remover</button></div>').join(''))+(b.ultima_sync?'<div class="aag-sm">Última leitura: '+E(String(b.ultima_sync).replace('T',' ').slice(0,16))+'</div>':'')+(!b.configurado?'<div class="aag-sm">Cadastre PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET nos segredos.</div>':''),b.configurado?bt('ig-banco','+ Conectar banco')+bt('ig-banco-sync','Ler agora'):'')
   +card('📧','Faturas pelo e-mail financeiro',f.configurado,'Lê o Gmail e anexa PDFs de Meta, Google, LinkedIn, AWS etc. Quem manda só link entra na lista abaixo.'+(f.ultima?'<div class="aag-sm">Última leitura: '+E(String(f.ultima).replace('T',' ').slice(0,16))+'</div>':''),f.configurado?bt('ig-faturas','Ler e-mails agora'):'')
   +card('✉️','Envio de e-mail (pacote e lembretes)',(I.email||{}).configurado,'Usa o Resend já configurado. O pacote vai da aba "Pacote do contador".','')
-  +card('💳','Asaas',(I.asaas||{}).configurado,'Baixa automática dos recebimentos (a cada hora) e por webhook.'+copia(W.asaas||''),bt('ig-asaas','Sincronizar agora'))
+  +card('💳','Asaas',(I.asaas||{}).configurado,'Baixa automática dos recebimentos (a cada hora) e por webhook.'+copia(W.asaas||''),bt('ig-asaas','Sincronizar agora')+bt('ig-asaas-hist','Importar histórico do Asaas'))
   +card('🔥','Hotmart',(I.hotmart||{}).configurado,'Cole esta URL no webhook da Hotmart e cadastre o hottok em HOTMART_HOTTOK.'+copia(W.hotmart||''),'')
   +((I.stripe||{}).configurado?card('💠','Stripe',true,'Cole no endpoint de webhook do Stripe (eventos de pagamento e reembolso) e cadastre STRIPE_WEBHOOK_SECRET.'+copia(W.stripe||''),''):'')
   +'</div>'
@@ -22557,6 +22561,11 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   if(act==='ig-banco-rem'){ if(!confirm('Desconectar este banco?'))return; await c('banco_remover',{item_id:a.dataset.i}); S.srv=null; await desenhar(); return }
   if(act==='ig-banco'){ const t=await carregaLogo(a,'Abrindo...',()=>c('banco_token')); await new Promise((ok,er)=>{ const go=()=>{ try{ new window.PluggyConnect({connectToken:t.connect_token||t.token,includeSandbox:false,onSuccess:async d=>{ try{ const it=d.item||d; await c('banco_salvar_item',{item_id:it.id,nome:(it.connector&&it.connector.name)||'Banco'}); await c('banco_sync'); S.srv=null; await recarregar(); ok() }catch(e){ er(e) } },onError:e=>er(new Error((e&&e.message)||'Conexão cancelada')),onClose:()=>ok()}).init() }catch(e){ er(e) } }; if(window.PluggyConnect)return go(); const s=document.createElement('script'); s.src='https://cdn.pluggy.ai/pluggy-connect/latest/pluggy-connect.js'; s.onload=go; s.onerror=()=>er(new Error('Não consegui carregar o widget da Pluggy.')); document.head.appendChild(s) }); return }
   if(act==='ig-faturas'){ const r=await carregaLogo(a,'Lendo e-mails...',()=>c('faturas_ler')); alert('Faturas anexadas: '+(r.guardados||0)+(r.sem_anexo?' · só com link: '+r.sem_anexo:'')); S.srv=null; await recarregar(); return }
+  if(act==='ig-asaas-hist'){ const ini=prompt('Importar recebimentos do Asaas a partir de qual mês? (AAAA-MM)\n\nO que já foi lançado não é duplicado.','2026-05'); if(!ini)return; if(!/^\d{4}-\d{2}$/.test(ini.trim())){ alert('Use o formato AAAA-MM, por exemplo 2026-05.'); return }
+   let [y,m]=ini.trim().split('-').map(Number); const hj=new Date(),fy=hj.getFullYear(),fm=hj.getMonth()+1,linhas=[]; let tn=0,tb=0,tj=0; const o=a.textContent; a.disabled=true;
+   try{ while(y<fy||(y===fy&&m<=fm)){ const mm=String(m).padStart(2,'0'),ult=new Date(y,m,0).getDate(); a.textContent='Importando '+mm+'/'+y+'...'; try{ const r=await c('gateway_historico',{desde:y+'-'+mm+'-01',ate:y+'-'+mm+'-'+String(ult).padStart(2,'0')}); tn+=r.novos||0; tb+=r.baixas||0; tj+=r.ja_registrados||0; linhas.push(mm+'/'+y+': '+(r.novos||0)+' novos, '+(r.baixas||0)+' baixas, '+(r.ja_registrados||0)+' já registrados') }catch(e){ linhas.push(mm+'/'+y+': ERRO '+e.message); } m++; if(m>12){m=1;y++} } }
+   finally{ a.disabled=false; a.textContent=o }
+   alert('Histórico do Asaas importado.\n\n'+linhas.join('\n')+'\n\nTotal: '+tn+' novos lançamentos, '+tb+' baixas em matrículas, '+tj+' já estavam registrados.\n\nConfira em Entradas e saídas e gere o pacote de cada mês em Pacote do contador.'); await recarregar(); return }
   if(act==='ig-asaas'){ const r=await carregaLogo(a,'Sincronizando...',()=>c('gateway_sync')); alert('Recebimentos novos: '+((r.novos||0)+(r.baixas||0))); await recarregar(); return }
   if(act==='ig-orfas'){ const r=await carregaLogo(a,'Procurando...',()=>c('contas_orfas')),L=r.contas||[],box=$('#aag-orfas'); box.innerHTML=L.length?'<table class="aag-t">'+L.map(x=>'<tr><td><input type="checkbox" class="aag-orf" value="'+E(x.id)+'" checked></td><td>'+E(x.email||x.id)+'</td><td class="aag-sm">'+E(String(x.ultimo_acesso||x.criada_em||'').slice(0,10))+'</td></tr>').join('')+'</table><div class="aag-tools"><button type="button" class="aag-b aag-pri" data-act="ig-orf-del">Apagar as marcadas</button></div>':'<div class="aag-ok">Nenhuma conta sobrando.</div>'; return }
   if(act==='ig-orf-del'){ const ids=$$('.aag-orf').filter(i=>i.checked).map(i=>i.value); if(!ids.length)return; if(prompt('Isso apaga o login dessas contas para sempre. Digite APAGAR para confirmar:')!=='APAGAR')return; const r=await c('contas_apagar',{ids,confirmar:'APAGAR'}); alert('Contas apagadas: '+((r.apagadas||[]).length)+((r.recusadas||[]).length?' (recusadas: '+r.recusadas.length+')':'')); await acaoInteg('ig-orfas',$('[data-act=ig-orfas]')); return } }
