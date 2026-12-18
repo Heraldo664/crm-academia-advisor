@@ -7657,7 +7657,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.84'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.85'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -21969,7 +21969,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v484">
+<style id="aa-v485">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22380,7 +22380,7 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
   const bt=(a,t,extra)=>'<button type="button" class="aag-b" data-act="'+a+'"'+(extra||'')+'>'+t+'</button>';
   const copia=(u)=>'<div class="aag-sm"><code>'+E(u)+'</code> <button type="button" class="aag-b" data-act="ig-copiar" data-u="'+E(u)+'">Copiar</button></div>';
   return '<h2>Integrações automáticas</h2><div class="aag-info">Tudo aqui roda no servidor (função aa-contab). Nenhuma senha, certificado ou chave fica no CRM.</div><div class="aag-info-g">'
-  +card('🧾','NFS-e pelo Portal Nacional',n.certificado_enviado&&n.senha_configurada,'Certificado '+(n.certificado_enviado?'enviado':'<b>não enviado</b>')+' · senha '+(n.senha_configurada?'cadastrada':'<b>não cadastrada</b>')+(ci&&ci.valido_ate?'<br>Validade: <b>'+fmtD(ci.valido_ate)+'</b> ('+ci.dias_restantes+' dias)':'')+'<br>Ambiente atual: <b>'+(n.ambiente===1?'PRODUÇÃO (nota real)':'HOMOLOGAÇÃO (teste)')+'</b> · série '+E(n.serie||'')+'<br><span class="aag-sm">Para trocar o ambiente, vá em Configurações › NFS-e.</span>',bt('ig-cert','Ver certificado')+bt('ig-teste','Testar conexão')+bt('ig-renovar','Renovar certificado')+bt('ig-nfimp','Importar notas do Portal'))
+  +card('🧾','NFS-e pelo Portal Nacional',n.certificado_enviado&&n.senha_configurada,'Certificado '+(n.certificado_enviado?'enviado':'<b>não enviado</b>')+' · senha '+(n.senha_configurada?'cadastrada':'<b>não cadastrada</b>')+(ci&&ci.valido_ate?'<br>Validade: <b>'+fmtD(ci.valido_ate)+'</b> ('+ci.dias_restantes+' dias)':'')+'<br>Ambiente atual: <b>'+(n.ambiente===1?'PRODUÇÃO (nota real)':'HOMOLOGAÇÃO (teste)')+'</b> · série '+E(n.serie||'')+'<br><span class="aag-sm">Para trocar o ambiente, vá em Configurações › NFS-e.</span>',bt('ig-cert','Ver certificado')+bt('ig-teste','Testar conexão')+bt('ig-renovar','Renovar certificado')+bt('ig-diag','Diagnóstico de rede')+bt('ig-nfimp','Importar notas do Portal'))
   +card('🏦','Extrato automático (Open Finance)',b.configurado,'Bancos conectados: <b>'+((b.itens||[]).length)+'</b>'+((b.itens||[]).map(i=>'<div class="aag-sm">• '+E(i.nome)+' <button type="button" class="aag-b" data-act="ig-banco-rem" data-i="'+E(i.id)+'">remover</button></div>').join(''))+(b.ultima_sync?'<div class="aag-sm">Última leitura: '+E(String(b.ultima_sync).replace('T',' ').slice(0,16))+'</div>':'')+(!b.configurado?'<div class="aag-sm">Cadastre PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET nos segredos.</div>':''),b.configurado?bt('ig-banco','+ Conectar banco')+bt('ig-banco-sync','Ler agora'):'')
   +card('📧','Faturas pelo e-mail financeiro',f.configurado,'Lê o Gmail e anexa PDFs de Meta, Google, LinkedIn, AWS etc. Quem manda só link entra na lista abaixo.'+(f.ultima?'<div class="aag-sm">Última leitura: '+E(String(f.ultima).replace('T',' ').slice(0,16))+'</div>':''),f.configurado?bt('ig-faturas','Ler e-mails agora'):'')
   +card('✉️','Envio de e-mail (pacote e lembretes)',(I.email||{}).configurado,'Usa o Resend já configurado. O pacote vai da aba "Pacote do contador".','')
@@ -22394,6 +22394,7 @@ body.nav-min .topbar-nav .nav-btn.nav-sub::after{display:none!important}
  async function carregaLogo(btn,txt,fn){ const o=btn.textContent; btn.disabled=true; btn.textContent=txt; try{ return await fn() } finally{ btn.disabled=false; btn.textContent=o } }
  async function acaoInteg(act,a){ const c=G.chamarContab;
   if(act==='ig-renovar'){ guiaRenovar(); return }
+  if(act==='ig-diag'){ const nomes=['Conexão simples (fetch), sem certificado','Conexão simples (node:https), sem certificado','Com certificado (cliente nativo)','Com certificado (node:https)']; const out=[]; a.disabled=true; for(let i=1;i<=4;i++){ a.textContent='Teste '+i+' de 4...'; try{ const r=await c('nfse_diag',{passo:i}); out.push('✅ '+nomes[i-1]+': HTTP '+r.http+' ('+r.ms+' ms)') }catch(e){ out.push('❌ '+nomes[i-1]+': '+e.message) } await new Promise(r=>setTimeout(r,2500)) } a.disabled=false; a.textContent='Diagnóstico de rede'; alert('Resultado do diagnóstico:\n\n'+out.join('\n')+'\n\n(HTTP 404 é o esperado; erro indica falha.)'); return }
   if(act==='ig-refresh'){ S.srv=null; await desenhar(); return }
   if(act==='ig-copiar'){ try{ await navigator.clipboard.writeText(a.dataset.u) }catch(e){} a.textContent='Copiado'; return }
   if(act==='ig-cert'){ const r=await carregaLogo(a,'Lendo...',()=>c('nfse_certificado')),i=r.certificado||{}; alert('Certificado digital\nCNPJ confere: '+(i.cnpj_confere===false?'NÃO':'sim')+'\nVálido até: '+(i.valido_ate||'')+' ('+i.dias_restantes+' dias)'+(r.avisos.length?'\n\n⚠ '+r.avisos.join('\n⚠ '):'')); return }
