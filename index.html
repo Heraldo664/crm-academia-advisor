@@ -7441,6 +7441,7 @@ window.__initGuiaMentor = init;
     <div class="form-row">
       <div class="field"><label>Senha *</label><input id="c-senha" type="password" placeholder="Senha de acesso"></div>
     </div>
+    <div class="field"><label>E-mail (aparece como autor nas ações com o site e nos avisos)</label><input id="c-email" type="email" placeholder="nome@empresa.com.br" autocomplete="off"></div>
     <div class="field"><label>URL do perfil Instagram (conta que o colaborador irá acessar)</label><input id="c-instagram" placeholder="https://instagram.com/..."></div>
     <div class="field"><label>URL do perfil LinkedIn (conta que o colaborador irá acessar)</label><input id="c-linkedin" placeholder="https://linkedin.com/in/..."></div>
     <div class="modal-section">Meta Mensal (mês atual)</div>
@@ -7657,7 +7658,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.92'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.93'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -14082,7 +14083,7 @@ function onPapelChange() {
 }
 
 function openColabModal() {
-  ['c-nome','c-iniciais','c-senha','c-linkedin','c-instagram','c-id'].forEach(f => document.getElementById(f).value = '');
+  ['c-nome','c-iniciais','c-senha','c-email','c-linkedin','c-instagram','c-id'].forEach(f => document.getElementById(f).value = '');
   document.getElementById('c-papel').value = 'sdr';
   document.getElementById('c-meta-diag').value = 0;
   document.getElementById('c-meta-vendas').value = 0;
@@ -14104,6 +14105,7 @@ function editColab(id) {
   document.getElementById('c-senha').value = c.senha;
   document.getElementById('c-linkedin').value = c.linkedin_url || '';
   document.getElementById('c-instagram').value = c.instagram_url || '';
+  document.getElementById('c-email').value = c.email || '';
   document.getElementById('c-cota-leads').value = c.cota_leads || COTA_PADRAO_SDR;
   document.getElementById('c-ve-todos-leads').checked = !!c.ve_todos_leads;
   const meta = getMeta(c.id);
@@ -14124,6 +14126,8 @@ async function saveColab() {
   const senha = document.getElementById('c-senha').value;
   const linkedin_url = document.getElementById('c-linkedin').value.trim() || null;
   const instagram_url = document.getElementById('c-instagram').value.trim() || null;
+  const email = (document.getElementById('c-email').value || '').trim().toLowerCase() || null;
+  if (email && !/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email)) { document.getElementById('c-err').textContent = 'E-mail inválido. Use o formato nome@empresa.com.br.'; return; }
   const cota_leads = papel === 'sdr' ? (parseInt(document.getElementById('c-cota-leads').value) || COTA_PADRAO_SDR) : null;
   const ve_todos_leads = papel === 'sdr' ? !!document.getElementById('c-ve-todos-leads').checked : false;
   if (!nome || !iniciais || !senha) { document.getElementById('c-err').textContent = 'Preencha todos os campos obrigatórios.'; return; }
@@ -14144,10 +14148,10 @@ async function saveColab() {
         : await post('colaboradores', payloadCompleto);
     } catch (e) {
       const msg = (e && e.message) || '';
-      const colunaFaltando = /cota_leads/i.test(msg) || /ve_todos_leads/i.test(msg) || (/\bativo\b/i.test(msg) && /column/i.test(msg));
+      const colunaFaltando = /cota_leads/i.test(msg) || /ve_todos_leads/i.test(msg) || (/\bativo\b/i.test(msg) && /column/i.test(msg)) || (/email/i.test(msg) && /column/i.test(msg));
       if (colunaFaltando) {
         cotaAtivoIgnorados = true;
-        const { cota_leads: _c, ativo: _a, ve_todos_leads: _v, ...payloadReduzido } = payloadCompleto;
+        const { cota_leads: _c, ativo: _a, ve_todos_leads: _v, email: _e, ...payloadReduzido } = payloadCompleto;
         return id
           ? await patch('colaboradores', payloadReduzido, `id=eq.${id}`)
           : await post('colaboradores', payloadReduzido);
@@ -14159,11 +14163,11 @@ async function saveColab() {
   try {
     let colabId = id;
     if (id) {
-      const res = await salvarColaborador({ nome, iniciais, papel, senha, linkedin_url, instagram_url, cota_leads, ve_todos_leads });
+      const res = await salvarColaborador({ nome, iniciais, papel, senha, email, linkedin_url, instagram_url, cota_leads, ve_todos_leads });
       const idx = colaboradores.findIndex(c => c.id === id);
       if (res && res[0]) colaboradores[idx] = res[0];
     } else {
-      const res = await salvarColaborador({ nome, iniciais, papel, senha, linkedin_url, instagram_url, cota_leads, ve_todos_leads, ativo: true });
+      const res = await salvarColaborador({ nome, iniciais, papel, senha, email, linkedin_url, instagram_url, cota_leads, ve_todos_leads, ativo: true });
       if (res && res[0]) { colaboradores.push(res[0]); colabId = res[0].id; }
     }
     colaboradores.sort((a, b) => a.nome.localeCompare(b.nome));
@@ -21971,7 +21975,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v492">
+<style id="aa-v493">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
