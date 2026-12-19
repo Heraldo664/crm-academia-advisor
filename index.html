@@ -7658,7 +7658,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '4.98'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '4.99'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -21978,7 +21978,7 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
 })();
 </script>
 
-<style id="aa-v498">
+<style id="aa-v499">
 /* ===== v4.80: menu, seta, gestão (contabilidade e professores) ===== */
 .topbar-nav .nav-btn.nav-sub{display:none!important;padding-left:34px!important;font-size:14.5px!important}
 body[data-sub="scripts"] .topbar-nav .nav-btn.nav-sub[data-par="nav-scripts"],body[data-sub="financeiro"] .topbar-nav .nav-btn.nav-sub[data-par="nav-financeiro"]{display:flex!important}
@@ -22199,6 +22199,59 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 /* alunos antigos: etiqueta neutra, não é erro */
 .aaf-leg{display:inline-block;margin-top:3px;padding:2px 9px;border-radius:999px;font-size:11.5px;font-weight:800;background:#eef1f6;color:#475569;border:1px solid #cbd5e1;cursor:help}
 .aaf-leg-box{margin:8px 0 12px;padding:12px 14px;border-radius:12px;background:#f1f4f9;border:1px solid #cbd5e1;border-left:5px solid #64748b;color:#334155;font-size:14px;line-height:1.5}
+/* v4.99 faixas azuis: texto/setas/botões legíveis + cabeçalhos padronizados */
+.panel>.panel-title:first-child *:not(.btn):not(.btn *):not(.aa-i),.aa-band *:not(.btn):not(.btn *):not(.aa-i){color:#fff!important;-webkit-text-fill-color:#fff!important;opacity:1!important}
+.panel>.panel-title:first-child .btn,.aa-band .btn{background:#fff!important;color:#0038E5!important;border:0!important;font-weight:800!important;box-shadow:0 3px 0 rgba(0,0,0,.28),0 8px 16px rgba(0,0,0,.28)!important}
+.panel>.panel-title:first-child .btn *,.aa-band .btn *{color:#0038E5!important}
+.panel>.panel-title:first-child .btn:hover,.aa-band .btn:hover{background:#eef3ff!important}
+.panel>.panel-title:first-child [id$="-arrow"],.aa-band [id$="-arrow"]{font-size:20px!important;text-shadow:0 1px 2px rgba(0,0,0,.4)}
+.panel>.panel-title:first-child .aa-i,.aa-band .aa-i,.aa-fh .aa-i{--aic:#fb923c}
+.aa-fh,#aa-fila-box .aax>h2,#closer-script-title,#sdr-script-title,#leads-list-view>div:first-child{background:linear-gradient(135deg,#0b1b36,#0038E5)!important;color:#fff!important;border-radius:14px 14px 0 0;padding:15px 22px!important;margin:18px 0 0!important;font-size:14.5px!important;font-weight:800!important;letter-spacing:.9px;text-transform:uppercase;box-shadow:var(--aa-sombra-card);display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.aa-fh *,#aa-fila-box .aax>h2 *,#closer-script-title *,#sdr-script-title *,#leads-list-view>div:first-child *:not(button):not(.btn-secondary){color:#fff!important;font-size:inherit!important}
+#leads-list-view>div:first-child{align-items:center!important;margin-bottom:0!important}
+#leads-list-view>div:first-child h2{margin:0!important;font-size:14.5px!important;text-transform:uppercase;letter-spacing:.9px}
+#leads-list-view>div:first-child button{background:#fff!important;color:#0038E5!important;border:0!important;font-weight:800!important}
+#leads-list-view>.table-wrap,#leads-list-view .table-wrap{border-top-left-radius:0!important;border-top-right-radius:0!important;margin-top:0!important}
+#aa-fila-box .aax>h2+table,#aa-fila-box .aax>h2+.w{margin-top:0!important;border-radius:0 0 12px 12px}
+#aa-fila-box .aax>h2+.w{border-radius:0}
+#page-scripts #closer-script-title+.diagnostic-script,#page-scripts #sdr-script-wrap{margin-top:0!important}
+.cd-cab{background:linear-gradient(135deg,#0b1b36,#0038E5)!important;border-radius:14px!important;padding:18px 24px!important}
+.cd-cab .cd-tit{text-transform:uppercase;letter-spacing:.9px;font-weight:800;color:#fff}
+.aa-fh+.aaf-scroll{border-top-left-radius:0;border-top-right-radius:0;border-top:0}
+/* guia passo a passo */
+#aa-g-spot{position:fixed;z-index:1999990;border:3px solid #f97316;border-radius:12px;box-shadow:0 0 0 9999px rgba(8,16,36,.58),0 0 0 6px rgba(249,115,22,.35);pointer-events:none;transition:all .25s ease;animation:aaGp 1.6s ease-in-out infinite}
+@keyframes aaGp{50%{box-shadow:0 0 0 9999px rgba(8,16,36,.58),0 0 0 12px rgba(249,115,22,.15)}}
+#aa-g-card{position:fixed;z-index:2000000;filter:drop-shadow(0 18px 38px rgba(0,0,0,.45));font-family:inherit}
+#aa-g-card .aa-g-q{background:#fff;border-radius:14px 14px 0 0;overflow:hidden}
+#aa-g-card .aa-g-h{background:linear-gradient(135deg,#0b1b36,#0038E5);color:#fff;padding:10px 16px 12px;font-size:12px;font-weight:800;letter-spacing:.8px;text-transform:uppercase}
+#aa-g-card .aa-g-pb{height:5px;background:rgba(255,255,255,.25);border-radius:5px;margin-top:8px}#aa-g-card .aa-g-pb i{display:block;height:100%;background:#f97316;border-radius:5px;transition:width .3s}
+#aa-g-card .aa-g-t{padding:14px 18px 4px;font-size:19px;font-weight:800;color:#0b1b36}
+#aa-g-card .aa-g-tx,#aa-g-card .aa-g-r{padding:4px 18px 16px;font-size:16px;line-height:1.5;color:#1e293b}
+#aa-g-card .aa-g-r b{display:block;color:#0038E5;margin-bottom:4px}
+#aa-g-card .aa-g-f{background:#0b1b36;border-radius:0 0 14px 14px;padding:12px 14px 14px;display:flex;flex-direction:column;gap:8px}
+#aa-g-card .aa-g-row{display:flex;gap:8px}#aa-g-card .aa-g-row .aa-g-b{flex:1}
+.aa-g-b{border:0;border-radius:10px;padding:10px 12px;font-size:15px;font-weight:800;cursor:pointer;background:#fff;color:#0b1b36;box-shadow:0 3px 0 rgba(0,0,0,.35)}
+.aa-g-b:hover{background:#eef3ff}.aa-g-b:disabled{opacity:.4;cursor:default}
+.aa-g-pri{background:#0038E5!important;color:#fff!important}.aa-g-can{background:transparent!important;color:#cbd5e1!important;box-shadow:none!important;border:1px solid #475569!important}
+.aa-g-vd{background:#f97316!important;color:#fff!important}
+#aa-g-card textarea{width:100%;border-radius:10px;border:0;padding:10px;font:inherit;font-size:15px;box-sizing:border-box;resize:vertical}
+#aa-g-card .aa-g-pq{display:flex;flex-direction:column;gap:8px}
+#aa-g-card .aa-g-ar{position:absolute;width:20px;height:20px;transform:rotate(45deg);border-radius:3px;display:none}
+#aa-g-card[data-p=b] .aa-g-ar{top:-9px;background:#0b1b36;margin-left:-10px}
+#aa-g-card[data-p=t] .aa-g-ar{bottom:-9px;background:#0b1b36;margin-left:-10px}
+#aa-g-card[data-p=r] .aa-g-ar{left:-9px;background:#0b1b36;margin-top:-10px}
+#aa-g-card[data-p=l] .aa-g-ar{right:-9px;background:#0b1b36;margin-top:-10px}
+#aa-g-open{position:fixed;right:22px;bottom:22px;z-index:99990;border:0;border-radius:16px;padding:12px 18px;background:linear-gradient(135deg,#0b1b36,#0038E5);color:#fff;cursor:pointer;text-align:left;box-shadow:0 6px 0 rgba(0,0,0,.25),0 14px 28px rgba(0,56,229,.45);display:flex;flex-direction:column;gap:2px}
+#aa-g-open span{font-size:16px;font-weight:800}#aa-g-open small{font-size:12px;opacity:.85}
+#aa-g-vid{position:fixed;inset:0;background:rgba(8,16,36,.75);z-index:2100000;display:flex;align-items:center;justify-content:center;padding:20px}
+.aa-g-vbox{background:#fff;border-radius:16px;width:min(900px,96vw);overflow:hidden;box-shadow:0 30px 60px rgba(0,0,0,.5)}
+.aa-g-vh{display:flex;justify-content:space-between;align-items:center;background:linear-gradient(135deg,#0b1b36,#0038E5);color:#fff;padding:14px 20px}.aa-g-vh button{background:#fff;color:#0038E5;border:0;border-radius:8px;padding:6px 12px;font-weight:800;cursor:pointer}
+.aa-g-vf{position:relative;padding-top:56.25%}.aa-g-vf iframe{position:absolute;inset:0;width:100%;height:100%;border:0}
+.aa-g-vn{padding:30px;font-size:17px;line-height:1.5;color:#1e293b}.aa-g-vn a{display:inline-block;text-decoration:none}
+.aa-xd{background:#fff!important;color:#b91c1c!important;border:1px solid #fca5a5!important;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer;opacity:1!important}
+.panel>.panel-title:first-child svg,.aa-band svg,.aa-fh svg,.panel>.panel-title:first-child .aa-i,.aa-band .aa-i{color:#fb923c!important;stroke:#fb923c!important;--aic:#fb923c!important}
+.panel>.panel-title:first-child .btn svg,.aa-band .btn svg{color:#0038E5!important;stroke:#0038E5!important}
+.table-toolbar select{width:auto!important;min-width:190px}
 </style>
 <script>
 /* ===== GESTÃO: Contabilidade e Professores (dados, arquivos, ZIP, parsers) ===== */
@@ -22391,13 +22444,13 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 
  // ---------- EXTRATO ----------
  const sugCat=d=>{ for(const [re,c] of REGRAS)if(re.test(d))return c; return '' };
- function vExt(){ const E_=S.ext,en=soma(E_.filter(x=>x.valor>0)),sa=-soma(E_.filter(x=>x.valor<0)),pend=E_.filter(x=>!x.lanc_id).length; const contas=S.cfg.contas||['Conta principal'];
-  return '<div class="aag-info">Tirar o extrato do banco: no internet banking baixe o arquivo <b>OFX</b> (ou CSV) do mês e envie aqui. A conexão automática (Open Finance) depende de Pluggy/Belvo e de uma Edge Function e ainda não está ligada.</div>'
+ function vExt(){ const E_=S.ext,en=soma(E_.filter(x=>x.valor>0)),sa=-soma(E_.filter(x=>x.valor<0)),pend=E_.filter(x=>!x.lanc_id).length; const contas=(S.cfg.contas||['Conta principal']).slice(); if(!contas.some(x=>/pagbank/i.test(x)))contas.push('PagBank');
+  return '<div class="aag-info">Tirar o extrato do banco: no internet banking baixe o arquivo <b>OFX</b> (ou CSV) do mês e envie aqui. <b>PagBank:</b> escolha a conta "PagBank" e envie o CSV do extrato (PagBank › Extratos e relatórios › Extrato conta › formato CSV). A conexão automática (Open Finance) depende de Pluggy/Belvo e de uma Edge Function e ainda não está ligada.</div>'
   +'<div class="aag-tools"><select id="aag-conta">'+contas.map(c=>'<option>'+E(c)+'</option>').join('')+'</select><label class="aag-b aag-pri" style="cursor:pointer">⬆ Importar extrato (OFX ou CSV)<input type="file" id="aag-extf" accept=".ofx,.csv,.txt" multiple hidden></label><button type="button" class="aag-b" data-act="conc-auto">⚡ Conciliar automaticamente</button><button type="button" class="aag-b" data-act="exp-ext">Exportar CSV</button></div>'
   +'<div class="aag-sum">Entradas no banco <b class="v">'+BRL(en)+'</b> · Saídas no banco <b class="v neg">'+BRL(sa)+'</b> · Movimento <b class="v">'+BRL(en-sa)+'</b> · '+(E_.length?Math.round(100*(E_.length-pend)/E_.length):0)+'% conciliado ('+pend+' pendentes)</div>'
   +'<div class="aag-sc"><table class="aag-t"><thead><tr><th>Data</th><th>Conta</th><th>Descrição do banco</th><th>Valor</th><th>Conciliação</th><th></th></tr></thead><tbody>'+(E_.map(x=>{ const l=S.lanc.find(z=>z.id===x.lanc_id); return '<tr><td>'+fmtD(x.data)+'</td><td>'+E(x.conta||'')+'</td><td>'+E(x.descricao||'')+'</td><td class="'+(x.valor<0?'neg':'pos')+'"><b>'+BRL(x.valor)+'</b></td><td>'+(l?'✅ '+E(l.descricao):'<span class="aag-sm">pendente'+(sugCat(x.descricao||'')?' · sugestão: '+E(sugCat(x.descricao))+'':'')+'</span>')+'</td><td class="aag-nw">'+(l?'<button type="button" class="aag-b" data-act="desv" data-id="'+x.id+'">Desvincular</button>':'<button type="button" class="aag-b" data-act="criar-l" data-id="'+x.id+'">Criar lançamento</button> <button type="button" class="aag-b" data-act="vinc" data-id="'+x.id+'">Vincular</button>')+'</td></tr>' }).join('')||'<tr><td colspan="6" class="aag-sm">Nenhum extrato importado neste mês.</td></tr>')+'</tbody></table></div>' }
  async function importarExtrato(files,conta){ let tot=0,dup=0; const exist=new Set((await D.list('aa_ctb_extrato','',null)).map(x=>(x.conta||'')+'|'+x.fitid));
-  for(const f of files){ const txt=await G.lerTexto(f); const r=/\.ofx$/i.test(f.name)||/<OFX>|<STMTTRN>/i.test(txt)?G.lerOFX(txt):G.lerCSV(txt); for(const l of r.linhas){ const k=conta+'|'+l.fitid; if(exist.has(k)){dup++;continue} exist.add(k); await D.save('aa_ctb_extrato',{conta,fitid:l.fitid,data:l.data,valor:l.valor,descricao:l.descricao}); tot++ } }
+  for(const f of files){ const txt=await G.lerTexto(f); const r=/\.ofx$/i.test(f.name)||/<OFX>|<STMTTRN>/i.test(txt)?G.lerOFX(txt):G.lerCSV(txt); if(!r.linhas.length){ alert('Não reconheci nenhuma linha em "'+f.name+'". O arquivo precisa ter colunas de data e valor (ou crédito e débito). Se for PDF, baixe o extrato em CSV ou OFX.'); continue } const occ={}; for(const l0 of r.linhas){ const l=Object.assign({},l0); if(!/\.ofx$/i.test(f.name)&&!/<OFX>|<STMTTRN>/i.test(txt)){ occ[l.fitid]=(occ[l.fitid]||0)+1; if(occ[l.fitid]>1)l.fitid+='#'+occ[l.fitid] } const k=conta+'|'+l.fitid; if(exist.has(k)){dup++;continue} exist.add(k); await D.save('aa_ctb_extrato',{conta,fitid:l.fitid,data:l.data,valor:l.valor,descricao:l.descricao}); tot++ } }
   alert(tot+' linha(s) importada(s). '+(dup?dup+' já existiam e foram ignoradas.':'')); await recarregar() }
  async function conciliarAuto(){ let n=0,c=0; const livres=S.lanc.filter(x=>x.status!=='cancelado'); const usados=new Set(S.ext.filter(x=>x.lanc_id).map(x=>x.lanc_id));
   for(const x of S.ext.filter(e=>!e.lanc_id)){ const v=Math.abs(x.valor),t=x.valor<0?'saida':'entrada'; const dx=new Date(x.data).getTime();
@@ -22466,7 +22519,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
 
  // ---------- CONFIGURAÇÕES ----------
  function vCfg(){ const c=S.cfg,pl=c.plano||{},fr=c.fornecedores||FORN; const usadas=[...ENTR,...SAI];
-  return '<h2>Empresa e contador</h2><div class="aag-w">ACADEMIA ADVISOR EDU LTDA · CNPJ 66.044.244/0001-84 · Simples Nacional desde 01/04/2026 · CNAE 8599-6/04 · Barueri/SP</div><form id="aag-cf" class="aag-grid">'+campo('Nome do contador ou escritório','contadorNome',c.contadorNome)+campo('E-mail do contador','contadorEmail',c.contadorEmail,'email')+campo('Folha + pró-labore em 12 meses (R$)','folha',c.folha||'','text','inputmode="decimal"')+selecao('Anexo do Simples','anexo',[['','Automático (Fator R)'],['3','Anexo III'],['5','Anexo V']],c.anexo||'')+campo('Conta contábil do banco (código do contador)','contaBanco',c.contaBanco)+campo('Contas bancárias PJ (separe por vírgula)','contas',(c.contas||['Conta principal']).join(', '))+campo('Aplicações financeiras (banco ou corretora, separe por vírgula)','aplicacoes',(c.aplicacoes||[]).join(', '))
+  return '<h2>Empresa e contador</h2><div class="aag-w">ACADEMIA ADVISOR EDU LTDA · CNPJ 66.044.244/0001-84 · Simples Nacional desde 01/04/2026 · CNAE 8599-6/04 · Barueri/SP</div><form id="aag-cf" class="aag-grid">'+campo('Nome do contador ou escritório','contadorNome',c.contadorNome)+campo('E-mail do contador','contadorEmail',c.contadorEmail,'email')+campo('Link do vídeo do guia (YouTube, Loom, Vimeo ou Drive)','videoGuia',c.videoGuia||'')+campo('Folha + pró-labore em 12 meses (R$)','folha',c.folha||'','text','inputmode="decimal"')+selecao('Anexo do Simples','anexo',[['','Automático (Fator R)'],['3','Anexo III'],['5','Anexo V']],c.anexo||'')+campo('Conta contábil do banco (código do contador)','contaBanco',c.contaBanco)+campo('Contas bancárias PJ (separe por vírgula)','contas',(c.contas||['Conta principal']).join(', '))+campo('Aplicações financeiras (banco ou corretora, separe por vírgula)','aplicacoes',(c.aplicacoes||[]).join(', '))
   +'<label class="aag-f aag-full"><span>Fornecedores que enviam fatura todo mês (um por linha)</span><textarea name="fornecedores" rows="6">'+E(fr.join('\n'))+'</textarea></label><h2 class="aag-full">Plano de contas: código no sistema do contador</h2><div class="aag-sm aag-full">Preencha o código que o escritório usa para cada categoria. Ele entra no arquivo Integracao_Contabil.csv.</div>'+usadas.map((k,i)=>'<label class="aag-f"><span>'+E(k)+'</span><input name="pl_'+i+'" value="'+E(pl[k]||'')+'"></label>').join('')+nfseCfgHtml()+'<div class="aag-full"><button type="submit" class="aag-b aag-pri">Salvar configurações</button> <span id="aag-cfm" class="aag-sm"></span></div></form>' }
 
  // ---------- configuração da NFS-e e do e-mail financeiro ----------
@@ -22534,11 +22587,12 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   const card=(ic,t,ok,corpo,bt)=>'<div class="aag-ic aag-ig"><small>'+ic+' '+pk(ok)+'</small><b>'+t+'</b><p>'+corpo+'</p><div class="aag-tools">'+(bt||'')+'</div></div>';
   const bt=(a,t,extra)=>'<button type="button" class="aag-b" data-act="'+a+'"'+(extra||'')+'>'+t+'</button>';
   const copia=(u)=>'<div class="aag-sm"><code>'+E(u)+'</code> <button type="button" class="aag-b" data-act="ig-copiar" data-u="'+E(u)+'">Copiar</button></div>';
-  const ck=[['Notas fiscais (NFS-e) · homologação',n.certificado_enviado&&n.senha_configurada&&n.ponte_configurada,'Certificado, senha e ponte prontos'],['NFS-e em produção',n.ambiente===1,'Depois que o contador confirmar os códigos fiscais'],['E-mail do pacote do contador',(I.email||{}).configurado,'Resend configurado'],['Asaas (vendas)',(I.asaas||{}).configurado,'Chave de API do Asaas'],['Hotmart (curso)',(I.hotmart||{}).configurado,'Segredo HOTMART_HOTTOK'],['Extrato bancário automático (opcional)',b.configurado,'Pluggy'],['Faturas pelo e-mail (opcional)',f.configurado,'Gmail']];
+  const ck=[['Notas fiscais (NFS-e) · homologação',n.certificado_enviado&&n.senha_configurada&&n.ponte_configurada,'Certificado, senha e ponte prontos'],['NFS-e em produção',n.ambiente===1,'Depois que o contador confirmar os códigos fiscais'],['E-mail do pacote do contador',(I.email||{}).configurado,'Resend configurado'],['Asaas (vendas)',(I.asaas||{}).configurado,'Chave de API do Asaas'],['Hotmart (curso)',(I.hotmart||{}).configurado,'Segredo HOTMART_HOTTOK'],['Extrato bancário automático (opcional)',b.configurado,'Pluggy'],['Faturas pelo e-mail (opcional)',f.configurado,'Gmail'],['Extrato do PagBank (importação do CSV)',(S.ext||[]).some(x=>/pagbank/i.test(x.conta||'')),'Importe o CSV em Extrato bancário']];
   const feitos=ck.filter(x=>x[1]).length;
   return '<h2>Integrações automáticas</h2><div class="aag-ck"><div class="aag-ck-h"><b>Checklist de ativação</b><span>'+feitos+' de '+ck.length+' ligados</span></div><div class="aag-ck-bar"><i style="width:'+Math.round(feitos/ck.length*100)+'%"></i></div>'+ck.map(x=>'<div class="aag-ck-i '+(x[1]?'ok':'')+'"><span>'+(x[1]?'✔':'○')+'</span><b>'+x[0]+'</b><small>'+x[2]+'</small></div>').join('')+'</div><div class="aag-info">Tudo aqui roda no servidor (função aa-contab). Nenhuma senha, certificado ou chave fica no CRM.</div><div class="aag-info-g">'
   +card('🧾','NFS-e pelo Portal Nacional',n.certificado_enviado&&n.senha_configurada,'Certificado '+(n.certificado_enviado?'enviado':'<b>não enviado</b>')+' · senha '+(n.senha_configurada?'cadastrada':'<b>não cadastrada</b>')+(ci&&ci.valido_ate?'<br>Validade: <b>'+fmtD(ci.valido_ate)+'</b> ('+ci.dias_restantes+' dias)':'')+'<br>Ponte de conexão (Cloud Run): '+(n.ponte_configurada?'configurada':'<b>não configurada</b>')+'<br>Ambiente atual: <b>'+(n.ambiente===1?'PRODUÇÃO (nota real)':'HOMOLOGAÇÃO (teste)')+'</b> · série '+E(n.serie||'')+'<br><span class="aag-sm">Para trocar o ambiente, vá em Configurações › NFS-e.</span>',bt('ig-cert','Ver certificado')+bt('ig-teste','Testar conexão')+bt('ig-renovar','Renovar certificado')+bt('ig-diag','Diagnóstico de rede')+bt('ig-nfimp','Importar notas do Portal'))
   +card('🏦','Extrato automático (Open Finance)',b.configurado,'Bancos conectados: <b>'+((b.itens||[]).length)+'</b>'+((b.itens||[]).map(i=>'<div class="aag-sm">• '+E(i.nome)+' <button type="button" class="aag-b" data-act="ig-banco-rem" data-i="'+E(i.id)+'">remover</button></div>').join(''))+(b.ultima_sync?'<div class="aag-sm">Última leitura: '+E(String(b.ultima_sync).replace('T',' ').slice(0,16))+'</div>':'')+(!b.configurado?'<div class="aag-sm">Cadastre PLUGGY_CLIENT_ID e PLUGGY_CLIENT_SECRET nos segredos.</div>':''),b.configurado?bt('ig-banco','+ Conectar banco')+bt('ig-banco-sync','Ler agora'):'')
+  +card('🅿️','PagBank (conta da empresa)',(S.ext||[]).some(x=>/pagbank/i.test(x.conta||'')),'Importe o extrato em CSV: PagBank › Extratos e relatórios › Extrato conta › escolha o período e o formato CSV. Depois, em <b>Extrato bancário</b>, escolha a conta "PagBank" e envie o arquivo. Se a conta PJ estiver liberada no Open Finance, também dá para conectar pelo botão do extrato automático.<br><span class="aag-sm">Importado até agora: <b>'+((S.ext||[]).filter(x=>/pagbank/i.test(x.conta||'')).length)+'</b> lançamento(s).</span>',bt('ig-pagbank','Importar extrato do PagBank')+'<input type="file" id="aag-pbf" accept=".csv,.ofx,.txt" multiple hidden>')
   +card('📧','Faturas pelo e-mail financeiro',f.configurado,'Lê o Gmail e anexa PDFs de Meta, Google, LinkedIn, AWS etc. Quem manda só link entra na lista abaixo.'+(f.ultima?'<div class="aag-sm">Última leitura: '+E(String(f.ultima).replace('T',' ').slice(0,16))+'</div>':''),f.configurado?bt('ig-faturas','Ler e-mails agora'):'')
   +card('✉️','Envio de e-mail (pacote e lembretes)',(I.email||{}).configurado,'Usa o Resend já configurado. O pacote vai da aba "Pacote do contador".','')
   +card('💳','Asaas',(I.asaas||{}).configurado,'Baixa automática dos recebimentos (a cada hora) e por webhook.'+copia(W.asaas||''),bt('ig-asaas','Sincronizar agora')+bt('ig-asaas-hist','Importar histórico do Asaas'))
@@ -22546,7 +22600,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   +((I.stripe||{}).configurado?card('💠','Stripe',true,'Cole no endpoint de webhook do Stripe (eventos de pagamento e reembolso) e cadastre STRIPE_WEBHOOK_SECRET.'+copia(W.stripe||''),''):'')
   +'</div>'
   +((f.links||[]).length?'<h2>Faturas que chegaram só com link (baixe manualmente)</h2><table class="aag-t">'+f.links.slice(0,20).map(l=>'<tr><td>'+E(l.fornecedor||'')+'</td><td>'+E(l.assunto||'')+'</td><td class="aag-sm">'+E(String(l.data||'').slice(0,10))+'</td></tr>').join('')+'</table>':'')
-  +'<h2>Acessos</h2><div class="aag-sm">Contas de login sem colaborador no CRM (ex.: pessoas já excluídas) continuam entrando. Limpe aqui.</div><div class="aag-tools">'+bt('ig-orfas','Procurar contas sem colaborador')+'</div><div id="aag-orfas"></div>'
+  +'<h2>Acessos</h2><div class="aag-sm">Contas de login sem colaborador no CRM (ex.: pessoas já excluídas) continuam entrando. Limpe aqui.</div><div class="aag-tools">'+bt('ig-orfas','Procurar contas sem colaborador')+'</div><div id="aag-orfas"></div><h2>Excluir histórico de uma pessoa</h2><div class="aag-sm">Para quem já foi excluído do CRM (ex.: Maxinny): apaga as solicitações de senha e o registro de auditoria com esse nome. Não funciona para colaborador que ainda existe.</div><div class="aag-tools"><input id="aag-histn" placeholder="Nome completo, como aparece no histórico" style="min-width:260px">'+bt('ig-hist-del','Excluir histórico')+'</div>'
   +'<h2>Últimas ações do servidor</h2><table class="aag-t">'+((v.log||[]).map(l=>'<tr><td style="width:150px" class="aag-sm">'+E(String(l.em||'').replace('T',' ').slice(0,16))+'</td><td>'+(l.ok===false?'❌ ':'✅ ')+E(l.origem||'')+'</td><td class="aag-sm">'+E(l.detalhe||'')+'</td></tr>').join('')||'<tr><td class="aag-sm">Sem registros ainda.</td></tr>')+'</table>' }
  async function carregaLogo(btn,txt,fn){ const o=btn.textContent; btn.disabled=true; btn.textContent=txt; try{ return await fn() } finally{ btn.disabled=false; btn.textContent=o } }
  async function acaoInteg(act,a){ const c=G.chamarContab;
@@ -22568,6 +22622,8 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
    alert('Histórico do Asaas importado.\n\n'+linhas.join('\n')+'\n\nTotal: '+tn+' novos lançamentos, '+tb+' baixas em matrículas, '+tj+' já estavam registrados.\n\nConfira em Entradas e saídas e gere o pacote de cada mês em Pacote do contador.'); await recarregar(); return }
   if(act==='ig-asaas'){ const r=await carregaLogo(a,'Sincronizando...',()=>c('gateway_sync')); alert('Recebimentos novos: '+((r.novos||0)+(r.baixas||0))); await recarregar(); return }
   if(act==='ig-orfas'){ const r=await carregaLogo(a,'Procurando...',()=>c('contas_orfas')),L=r.contas||[],box=$('#aag-orfas'); box.innerHTML=L.length?'<table class="aag-t">'+L.map(x=>'<tr><td><input type="checkbox" class="aag-orf" value="'+E(x.id)+'" checked></td><td>'+E(x.email||x.id)+'</td><td class="aag-sm">'+E(String(x.ultimo_acesso||x.criada_em||'').slice(0,10))+'</td></tr>').join('')+'</table><div class="aag-tools"><button type="button" class="aag-b aag-pri" data-act="ig-orf-del">Apagar as marcadas</button></div>':'<div class="aag-ok">Nenhuma conta sobrando.</div>'; return }
+  if(act==='ig-pagbank'){ const inp=$('#aag-pbf'); if(inp){ inp.onchange=async()=>{ if(inp.files.length){ await importarExtrato([...inp.files],'PagBank'); inp.value='' } }; inp.click() } return }
+  if(act==='ig-hist-del'){ const nm=String(($('#aag-histn')||{}).value||'').trim(); if(nm.length<3){ alert('Digite o nome completo da pessoa.'); return } if(prompt('Isso apaga para sempre as solicitações de senha e o registro de auditoria de "'+nm+'". Digite EXCLUIR para confirmar:')!=='EXCLUIR')return; try{ const r=await c('historico_excluir',{nome:nm,confirmar:'EXCLUIR'}); alert('Histórico excluído: '+r.solicitacoes+' solicitação(ões) de senha e '+r.auditoria+' registro(s) de auditoria.'); location.reload() }catch(e){ alert('Não deu certo: '+(e.message||e)) } return }
   if(act==='ig-orf-del'){ const ids=$$('.aag-orf').filter(i=>i.checked).map(i=>i.value); if(!ids.length)return; if(prompt('Isso apaga o login dessas contas para sempre. Digite APAGAR para confirmar:')!=='APAGAR')return; const r=await c('contas_apagar',{ids,confirmar:'APAGAR'}); alert('Contas apagadas: '+((r.apagadas||[]).length)+((r.recusadas||[]).length?' (recusadas: '+r.recusadas.length+')':'')); await acaoInteg('ig-orfas',$('[data-act=ig-orfas]')); return } }
  // ---------- emissão de NFS-e ----------
  function formEmitir(x){ const lead=(typeof leads!=='undefined'?leads:[]).find(z=>String(z.id)===String(x.ref_id))||{}; const n=(S.srv&&S.srv.v&&S.srv.v.integracoes&&S.srv.v.integracoes.nfse)||{}; const prod=n.ambiente===1;
@@ -22641,7 +22697,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   }catch(e){ alert('Não deu certo: '+(e.message||e)) } });
  document.addEventListener('input',ev=>{ if(ev.target.id==='aag-busca'){ S.busca=ev.target.value; clearTimeout(S._t); S._t=setTimeout(async()=>{ const p=ev.target.selectionStart; await desenhar(); const i=$('#aag-busca'); if(i){i.focus();i.setSelectionRange(p,p)} },350) } });
  document.addEventListener('submit',async ev=>{ if(ev.target.id==='aag-pk'){ ev.preventDefault(); const bt=ev.submitter,modo=bt&&bt.dataset.pk==='agendar'?'agendar':'agora'; if(modo==='agora'&&!confirm('Enviar o pacote de '+nomeMes(S.mes)+' agora por e-mail?'))return; if(bt)bt.disabled=true; try{ await pacoteEnviarForm(ev.target,modo) }catch(e){ const m=$('#aag-pkm'); if(m)m.textContent='⚠ '+(e.message||e) } finally{ if(bt)bt.disabled=false } return }
- if(ev.target.id!=='aag-cf')return; ev.preventDefault(); const f=new FormData(ev.target),c=S.cfg; ['contadorNome','contadorEmail','anexo','contaBanco'].forEach(k=>c[k]=f.get(k)||''); c.folha=num(f.get('folha')); c.contas=String(f.get('contas')||'').split(',').map(s=>s.trim()).filter(Boolean); c.aplicacoes=String(f.get('aplicacoes')||'').split(',').map(s=>s.trim()).filter(Boolean); c.fornecedores=String(f.get('fornecedores')||'').split('\n').map(s=>s.trim()).filter(Boolean); { const g=k=>String(f.get(k)||'').trim(); const nt=g('nf_nt'); c.nfse={ambiente:Number(g('nf_ambiente'))===1?1:2,serie:g('nf_serie')||'9',cMun:g('nf_cMun')||'3505708',im:g('nf_im'),cTribNac:g('nf_cTribNac'),cTribMun:g('nf_cTribMun'),nbs:g('nf_nbs'),descricaoPadrao:g('nf_desc'),leiauteNt009:nt===''?null:nt==='1'}; Object.keys(c.nfse).forEach(k=>{ if(c.nfse[k]==='')delete c.nfse[k] }); c.faturasEmail=g('faturasEmail').split('\n').map(l=>l.split('|')).filter(a=>a.length>1&&a[0].trim()&&a[1].trim()).map(a=>({fornecedor:a[0].trim(),consulta:a.slice(1).join('|').trim()})); } c.plano={}; [...ENTR,...SAI].forEach((k,i)=>{const v=f.get('pl_'+i); if(v)c.plano[k]=v}); await D.salvarCfg(c); S.hist=null; $('#aag-cfm').textContent='✅ Salvo.' });
+ if(ev.target.id!=='aag-cf')return; ev.preventDefault(); const f=new FormData(ev.target),c=S.cfg; ['contadorNome','contadorEmail','anexo','contaBanco','videoGuia'].forEach(k=>c[k]=f.get(k)||''); c.folha=num(f.get('folha')); c.contas=String(f.get('contas')||'').split(',').map(s=>s.trim()).filter(Boolean); c.aplicacoes=String(f.get('aplicacoes')||'').split(',').map(s=>s.trim()).filter(Boolean); c.fornecedores=String(f.get('fornecedores')||'').split('\n').map(s=>s.trim()).filter(Boolean); { const g=k=>String(f.get(k)||'').trim(); const nt=g('nf_nt'); c.nfse={ambiente:Number(g('nf_ambiente'))===1?1:2,serie:g('nf_serie')||'9',cMun:g('nf_cMun')||'3505708',im:g('nf_im'),cTribNac:g('nf_cTribNac'),cTribMun:g('nf_cTribMun'),nbs:g('nf_nbs'),descricaoPadrao:g('nf_desc'),leiauteNt009:nt===''?null:nt==='1'}; Object.keys(c.nfse).forEach(k=>{ if(c.nfse[k]==='')delete c.nfse[k] }); c.faturasEmail=g('faturasEmail').split('\n').map(l=>l.split('|')).filter(a=>a.length>1&&a[0].trim()&&a[1].trim()).map(a=>({fornecedor:a[0].trim(),consulta:a.slice(1).join('|').trim()})); } c.plano={}; [...ENTR,...SAI].forEach((k,i)=>{const v=f.get('pl_'+i); if(v)c.plano[k]=v}); await D.salvarCfg(c); S.hist=null; $('#aag-cfm').textContent='✅ Salvo.' });
  window.AAC={abrir,S,reset:()=>{S.pronto=false}};
 })();
 
@@ -22783,7 +22839,9 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  // cabeçalhos de cartões do Admin (blocos com estilo próprio) ganham a mesma faixa azul dos painéis
  function bandas(){ $$('#page-admin div[onclick^="toggleAdminSection"]:not(.panel-title), div[onclick*="aa-adm-corpo"]').forEach(h=>{ if(h.dataset.bd)return; const p=h.parentElement; if(!p)return; const cs=getComputedStyle(p); h.dataset.bd=1; h.classList.add('aa-band'); p.classList.add('aa-bandcard');
    h.style.margin='-'+cs.paddingTop+' -'+cs.paddingRight+' 16px -'+cs.paddingLeft; h.style.padding='15px '+cs.paddingLeft; }) }
- setInterval(bandas,1500); setTimeout(bandas,400);
+ function senhaDel(){ $$('#senha-requests-list .event-item').forEach(it=>{ if(it.dataset.xd)return; it.dataset.xd=1; const nm=((it.querySelector('.event-lead')||{}).textContent||'').trim(); if(!nm)return; const b=document.createElement('button'); b.type='button'; b.className='aa-xd'; b.textContent='Excluir histórico'; b.onclick=async()=>{ if(!confirm('Excluir para sempre o histórico de "'+nm+'" (solicitações de senha e registro de auditoria)?'))return; b.disabled=true; b.textContent='Excluindo...'; try{ const r=await window.AAG.chamarContab('historico_excluir',{nome:nm,confirmar:'EXCLUIR'}); try{ solicitacoesSenha=solicitacoesSenha.filter(x=>x.colaborador_nome!==nm) }catch(e){} alert('Histórico excluído: '+r.solicitacoes+' solicitação(ões) e '+r.auditoria+' registro(s) de auditoria.'); try{ renderSenhaRequests() }catch(e){ it.remove() } }catch(e){ b.disabled=false; b.textContent='Excluir histórico'; alert('Não foi possível excluir: '+(e.message||e)) } }; const box=it.querySelector('div[style*="align-items:center"]')||it; box.appendChild(b) }) }
+ function cabs(){ $$('.aaf-scroll').forEach(sc=>{ if(sc.previousElementSibling&&sc.previousElementSibling.classList.contains('aa-fh'))return; const h=document.createElement('div'); h.className='aa-fh'; h.textContent='Alunos · conquista, guia e saldo'; sc.parentNode.insertBefore(h,sc) }) }
+ setInterval(()=>{bandas();cabs();senhaDel()},1500); setTimeout(()=>{bandas();cabs();senhaDel()},400);
 })();
 
 </script>
@@ -22894,6 +22952,73 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  new MutationObserver(ms=>{ ms.forEach(m=>{ if(m.type==='characterData')fila.add(m.target); else m.addedNodes.forEach(n=>fila.add(n)) }); if(!agenda)agenda=requestAnimationFrame(roda) }).observe(document.body,{childList:true,subtree:true,characterData:true});
  varre(document.body);
  window.aaIcones=()=>varre(document.body);
+})();
+
+</script>
+<script>
+/* Guia passo a passo do Financeiro e Contabilidade (v4.99) */
+(function(){
+ if(window.AAGuia)return;
+ const $=(s,r)=>(r||document).querySelector(s), $$=(s,r)=>[...(r||document).querySelectorAll(s)];
+ const E=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+ const sleep=ms=>new Promise(r=>setTimeout(r,ms));
+ async function esperar(sel,ms){ const t0=Date.now(); while(Date.now()-t0<(ms||3500)){ const e=typeof sel==='function'?sel():$(sel); if(e&&(e.offsetParent!==null||e.getClientRects().length))return e; await sleep(100) } return null }
+ async function aba(k){ if(!$('#page-contab.active')){ try{ window.navigateTo('contab') }catch(e){} await esperar('.aag-tabs [data-tab]',5000) } const b=$('.aag-tabs button[data-tab="'+k+'"]'); if(b&&!b.classList.contains('on')){ b.click(); await esperar('.aag-tabs button[data-tab="'+k+'"].on',3000); await sleep(250) } }
+ const T=k=>'.aag-tabs button[data-tab="'+k+'"]';
+ const PASSOS=[
+  {t:'Bem-vinda ao Financeiro',x:'Vou te levar pelo essencial do mês, passo a passo, e mostrar com uma seta onde clicar. Leva uns 10 minutos. Use <b>Avançar</b> e <b>Voltar</b> quando quiser. Se travar, clique em <b>Perguntar</b>.'},
+  {t:'Abra o menu Financeiro',x:'Tudo começa neste botão. Clique em <b>Financeiro</b> e depois em <b>Contabilidade</b>. Ao clicar em Avançar, eu abro para você.',a:'#nav-financeiro'},
+  {t:'Escolha o mês',x:'Aqui você escolhe o <b>mês que está fechando</b> (competência). Tudo o que você lançar ou anexar abaixo vale para este mês. As setas ‹ › passam de mês em mês.',a:'.aag-mesbox',ir:()=>aba('painel')},
+  {t:'Veja o que falta',x:'O <b>Painel</b> mostra o que ainda está pendente e o prazo de envio ao contador (dia 10 do mês seguinte). Volte aqui sempre: quando tudo estiver verde, está pronto para enviar.',a:T('painel'),ir:()=>aba('painel')},
+  {t:'Lance o que entrou',x:'Em <b>Entradas e saídas</b>, clique em <b>+ Entrada</b> para cada valor recebido (data, valor, categoria e descrição). Recebimentos do Asaas já entram sozinhos.',a:'[data-act="novo"][data-t="entrada"]',ir:()=>aba('lanc')},
+  {t:'Traga as vendas do CRM',x:'Este botão traz as <b>matrículas do CRM</b> como entradas, sem digitar. Clique uma vez por mês e confira se não ficou nenhuma duplicada.',a:'[data-act="imp-crm"]',ir:()=>aba('lanc')},
+  {t:'Lance o que saiu',x:'Para cada despesa do CNPJ (fornecedor, ferramenta, pró-labore, imposto), clique em <b>+ Saída</b> e preencha. Depois anexe a nota ou o comprovante no passo 9.',a:'[data-act="novo"][data-t="saida"]',ir:()=>aba('lanc')},
+  {t:'Suba o extrato do banco',x:'Em <b>Extrato bancário</b>, escolha a conta (Conta principal ou <b>PagBank</b>) e clique em <b>Importar extrato</b>. Envie o arquivo OFX ou CSV baixado do banco para o mês inteiro.',a:'.aag-tools label.aag-pri',ir:()=>aba('ext')},
+  {t:'Concilie',x:'O botão <b>Conciliar automaticamente</b> casa o extrato com seus lançamentos. Nas linhas que ficarem pendentes, use <b>Criar lançamento</b> (se não existe) ou <b>Vincular</b> (se já existe).',a:'[data-act="conc-auto"]',ir:()=>aba('ext')},
+  {t:'Anexe notas e faturas',x:'Em <b>Notas e faturas</b>, clique em <b>+ Anexar documento</b> para enviar o PDF ou XML de cada nota de despesa, fatura de fornecedor (Meta, Google, LinkedIn…) e comprovante do CNPJ. Escolha o tipo e o fornecedor.',a:'[data-act="novo-doc"]',ir:()=>aba('notas')},
+  {t:'Confira o fechamento',x:'No <b>Fechamento do mês</b> estão os itens obrigatórios (extratos de todas as contas, notas, contratos, bens, estoque). Onde não houve movimento, marque que <b>não houve</b>, para o contador saber que não foi esquecido.',a:T('fech'),ir:()=>aba('fech')},
+  {t:'Envie ao contador',x:'No <b>Pacote do contador</b>, confira se não restou pendência e clique em <b>Enviar agora</b> (ou agende). O e-mail do contador está cadastrado em Configurações.',a:'#aag-pk',ir:()=>aba('pacote')},
+  {t:'Ligações automáticas',x:'Em <b>Integrações</b> ficam Asaas, Hotmart, notas fiscais e o <b>PagBank</b>. Aí você importa o extrato do PagBank e vê o que já está ligado. Você não precisa mexer nas chaves.',a:T('integ'),ir:()=>aba('integ')},
+  {t:'Pronto!',x:'Esse é o ciclo do mês: <b>lançar → extrato → conciliar → notas → fechamento → enviar</b>. Você pode refazer este guia quando quiser pelo botão <b>Guia passo a passo</b>. Em dúvida, use <b>Perguntar</b>.'}
+ ];
+ const FAQ=[[/pagbank/i,'PagBank: no site do PagBank, vá em Extratos e relatórios › Extrato conta, escolha o período e o formato CSV. No CRM: Contabilidade › Extrato bancário › conta PagBank › Importar extrato.'],[/nota|fatura|comprovante|despesa/i,'Para anexar notas e faturas: Contabilidade › Notas e faturas › + Anexar documento. Escolha o tipo, o fornecedor e o mês.'],[/enviar|contador|pacote/i,'Para enviar: Contabilidade › Pacote do contador. Confira as pendências e clique em Enviar agora. O prazo é dia 10 do mês seguinte.'],[/extrato|banco|ofx|csv/i,'Extrato: Contabilidade › Extrato bancário › escolha a conta › Importar extrato (OFX ou CSV) › Conciliar automaticamente.'],[/entrada|venda|matr[ií]cula|asaas/i,'Entradas: Contabilidade › Entradas e saídas › + Entrada, ou ⬇ Importar matrículas do CRM. Recebimentos do Asaas entram sozinhos.']];
+ const S={i:0,on:false,perg:false,resp:null,pos:null};
+ function videoUrl(){ try{ return ((window.AAC&&window.AAC.S&&window.AAC.S.cfg)||{}).videoGuia||'' }catch(e){ return '' } }
+ function embed(u){ u=String(u||'').trim(); let m; if((m=u.match(/youtu\.be\/([\w-]{6,})/)||u.match(/[?&]v=([\w-]{6,})/)||u.match(/youtube\.com\/(?:embed|shorts)\/([\w-]{6,})/)))return 'https://www.youtube.com/embed/'+m[1]; if((m=u.match(/loom\.com\/(?:share|embed)\/(\w+)/)))return 'https://www.loom.com/embed/'+m[1]; if((m=u.match(/vimeo\.com\/(\d+)/)))return 'https://player.vimeo.com/video/'+m[1]; if((m=u.match(/drive\.google\.com\/file\/d\/([\w-]+)/)))return 'https://drive.google.com/file/d/'+m[1]+'/preview'; return '' }
+ function videoModal(){ const u=videoUrl(),em=embed(u); const w=document.createElement('div'); w.id='aa-g-vid'; const adm=(typeof user!=='undefined'&&user&&user.papel==='admin');
+  w.innerHTML='<div class="aa-g-vbox"><div class="aa-g-vh"><b>Vídeo: como fazer o fechamento do mês</b><button type="button" data-x>Fechar ✕</button></div>'+(em?'<div class="aa-g-vf"><iframe src="'+E(em)+'" allow="autoplay; fullscreen; picture-in-picture" allowfullscreen></iframe></div>':u?'<div class="aa-g-vn"><p>Este vídeo abre em outra aba.</p><a class="aa-g-b aa-g-pri" target="_blank" rel="noopener" href="'+E(u)+'">Abrir o vídeo</a></div>':'<div class="aa-g-vn"><p><b>O vídeo ainda não foi gravado.</b></p><p>'+(adm?'Grave a tela seguindo os 12 passos do guia (Loom, YouTube não listado ou Drive) e cole o link em <b>Contabilidade › Configurações › Link do vídeo do guia</b>. Ele passa a abrir aqui para todos.':'Peça ao administrador para gravar e cadastrar o vídeo. Enquanto isso, use o guia passo a passo.')+'</p></div>')+'</div>';
+  w.addEventListener('click',e=>{ if(e.target===w||e.target.hasAttribute('data-x'))w.remove() }); document.body.appendChild(w) }
+ function el(){ return $('#aa-g-card') }
+ function limpar(){ ['#aa-g-card','#aa-g-spot'].forEach(s=>{ const e=$(s); e&&e.remove() }); document.body.classList.remove('aa-g-on') }
+ function fim(){ S.on=false; limpar(); window.removeEventListener('resize',pos); window.removeEventListener('scroll',pos,true); document.removeEventListener('keydown',tecla); try{ localStorage.setItem('aa_guia_visto','1') }catch(e){} botao() }
+ function tecla(e){ if(e.key==='Escape'&&!$('#aa-g-vid'))fim() }
+ function desenhar(){ const p=PASSOS[S.i],n=PASSOS.length; let c=el(); if(!c){ c=document.createElement('div'); c.id='aa-g-card'; document.body.appendChild(c) }
+  const corpo=S.resp!=null?'<div class="aa-g-r"><b>Resposta</b><div>'+S.resp+'</div></div>':'<div class="aa-g-tx">'+p.x+'</div>';
+  c.innerHTML='<i class="aa-g-ar"></i><div class="aa-g-q"><div class="aa-g-h"><span>Guia · passo '+(S.i+1)+' de '+n+'</span><div class="aa-g-pb"><i style="width:'+Math.round((S.i+1)/n*100)+'%"></i></div></div><div class="aa-g-t">'+p.t+'</div>'+corpo+'</div>'
+   +'<div class="aa-g-f">'+(S.perg?'<div class="aa-g-pq"><textarea id="aa-g-pt" rows="2" placeholder="Escreva a sua dúvida..."></textarea><div class="aa-g-row"><button type="button" class="aa-g-b aa-g-pri" data-a="enviar">Enviar dúvida</button><button type="button" class="aa-g-b" data-a="fechapq">Voltar ao guia</button></div></div>'
+    :'<div class="aa-g-row"><button type="button" class="aa-g-b" data-a="ant"'+(S.i===0?' disabled':'')+'>← Voltar</button><button type="button" class="aa-g-b aa-g-pri" data-a="prox">'+(S.i===n-1?'Concluir':'Avançar →')+'</button></div><div class="aa-g-row"><button type="button" class="aa-g-b" data-a="perg">Perguntar</button><button type="button" class="aa-g-b aa-g-can" data-a="cancel">Cancelar</button></div>')
+   +'<button type="button" class="aa-g-b aa-g-vd" data-a="video">▶ Ver vídeo do procedimento completo</button></div>';
+  pos() }
+ function alvo(){ const p=PASSOS[S.i]; return p.a?$(p.a):null }
+ function pos(){ const c=el(); if(!c)return; const sp=$('#aa-g-spot')||(()=>{ const d=document.createElement('div'); d.id='aa-g-spot'; document.body.appendChild(d); return d })(); const t=alvo(); const W=Math.min(380,innerWidth-24); c.style.width=W+'px'; const h=c.offsetHeight; const ar=$('.aa-g-ar',c);
+  if(!t||!(t.getClientRects().length)){ sp.style.display='none'; c.dataset.p='c'; c.style.left=Math.max(12,(innerWidth-W)/2)+'px'; c.style.top=Math.max(12,(innerHeight-h)/2)+'px'; ar.style.display='none'; return }
+  const r=t.getBoundingClientRect(); sp.style.display='block'; Object.assign(sp.style,{left:(r.left-6)+'px',top:(r.top-6)+'px',width:(r.width+12)+'px',height:(r.height+12)+'px'});
+  const g=22,abaixo=innerHeight-r.bottom,acima=r.top; let pl; if(abaixo>=h+g+8)pl='b'; else if(acima>=h+g+8)pl='t'; else if(innerWidth-r.right>=W+g+8)pl='r'; else if(r.left>=W+g+8)pl='l'; else pl='b';
+  let L,Tp; const cx=r.left+r.width/2,cy=r.top+r.height/2;
+  if(pl==='b'||pl==='t'){ L=Math.min(Math.max(12,cx-W/2),innerWidth-W-12); Tp=pl==='b'?r.bottom+g:r.top-g-h; Tp=Math.min(Math.max(8,Tp),innerHeight-h-8) } else { L=pl==='r'?r.right+g:r.left-g-W; Tp=Math.min(Math.max(8,cy-60),innerHeight-h-8) }
+  c.dataset.p=pl; c.style.left=L+'px'; c.style.top=Tp+'px'; ar.style.display='block'; ar.style.left=ar.style.top='';
+  if(pl==='b'||pl==='t')ar.style.left=Math.min(Math.max(26,cx-L),W-26)+'px'; else ar.style.top=Math.min(Math.max(30,cy-Tp),h-30)+'px' }
+ async function ir(i){ S.i=Math.max(0,Math.min(PASSOS.length-1,i)); S.resp=null; S.perg=false; const p=PASSOS[S.i]; document.body.classList.add('aa-g-on'); try{ if(p.ir)await p.ir() }catch(e){} if(p.a){ const t=await esperar(p.a,3500); if(t){ t.scrollIntoView({block:'center',behavior:'instant'}); await sleep(120) } } desenhar() }
+ async function enviar(){ const q=(($('#aa-g-pt')||{}).value||'').trim(); if(q.length<3)return; const c=el(); const bt=$('[data-a=enviar]',c); if(bt){ bt.disabled=true; bt.textContent='Pensando...' } let resp='';
+  try{ const r=await window.AAG.chamarContab('guia_perguntar',{pergunta:q,passo:PASSOS[S.i].t}); resp=(r&&r.resposta)||'' }catch(e){ resp='' }
+  if(!resp){ const f=FAQ.find(x=>x[0].test(q)); resp=f?f[1]:'Não consegui responder agora. Tente escrever de outro jeito ou fale com o gestor.' }
+  S.resp=E(resp).replace(/\n/g,'<br>'); S.perg=false; desenhar() }
+ document.addEventListener('click',e=>{ const b=e.target.closest&&e.target.closest('#aa-g-card [data-a]'); if(!b)return; const a=b.dataset.a;
+  if(a==='ant')ir(S.i-1); else if(a==='prox'){ if(S.i>=PASSOS.length-1)fim(); else ir(S.i+1) } else if(a==='cancel')fim(); else if(a==='perg'){ S.perg=true; desenhar(); const t=$('#aa-g-pt'); t&&t.focus() } else if(a==='fechapq'){ S.perg=false; S.resp=null; desenhar() } else if(a==='enviar')enviar(); else if(a==='video')videoModal() });
+ function iniciar(i){ if(S.on)return; S.on=true; const b=$('#aa-g-open'); b&&b.remove(); window.addEventListener('resize',pos); window.addEventListener('scroll',pos,true); document.addEventListener('keydown',tecla); ir(i||0) }
+ function botao(){ if(S.on)return; const pg=document.body.dataset.pg; const ok=pg==='contab'||pg==='financeiro'; let b=$('#aa-g-open'); if(!ok){ b&&b.remove(); return } if(b)return; b=document.createElement('button'); b.id='aa-g-open'; b.type='button'; b.innerHTML='<span>Guia passo a passo</span><small>Primeira vez? Eu te levo pelo caminho</small>'; b.onclick=()=>iniciar(0); document.body.appendChild(b) }
+ setInterval(botao,1200);
+ window.AAGuia={iniciar,fim,passos:PASSOS};
 })();
 
 </script>
