@@ -7666,7 +7666,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '5.3'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '5.4'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -18645,6 +18645,7 @@ function limparErrosLocais() {
       const c = g[m.lead_id] || (g[m.lead_id] = { id: m.lead_id, ultima: m, naoLidas: 0, alerta: false });
       if (m.remetente === 'lead' && m.enviada_em > lido(m.lead_id) && String(st.sel) !== String(m.lead_id)) c.naoLidas++;
       if (m.precisa_humano) c.alerta = true;
+      if (m.remetente === 'lead' && (!c.ultLead || m.enviada_em > c.ultLead)) c.ultLead = m.enviada_em;
     }
     let lista = Object.values(g).map(c => ({ ...c, lead: leadDe(c.id) })).filter(c => c.lead);   // só leads que este usuário pode ver
     const b = st.busca.trim().toLowerCase();
@@ -18662,7 +18663,7 @@ function limparErrosLocais() {
     if (pg.dataset.ok) return;
     pg.dataset.ok = '1';
     pg.innerHTML = `<div class="aai" id="aai">
-      <section class="aai-main" id="aai-main"><div class="aai-vazio">Escolha uma conversa na lista à esquerda.<br><br>Aqui você acompanha o que a Bia está falando, assume a conversa quando quiser e responde pelo WhatsApp oficial.</div></section>
+      <section class="aai-main" id="aai-main"><div class="aai-vazio aai-vazio-g"><span class="aai-vz-ic"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg></span><b>Escolha uma conversa na lista à esquerda.</b><span>Aqui você acompanha o que a Bia está falando, assume a conversa quando quiser e responde pelo WhatsApp oficial.</span><span class="aai-vz-at"><button type="button" onclick="aaiFiltro(\'naolidas\')">Ver não lidas</button><button type="button" onclick="aaiFiltro(\'humano\')">Ver atenção</button></span></div></section>
       <aside class="aai-side">
         <div class="aai-side-h">
           <input id="aai-busca" placeholder="Buscar por nome ou telefone" oninput="aaiBusca(this.value)">
@@ -18723,13 +18724,15 @@ function limparErrosLocais() {
       const quem = u.remetente === 'lead' ? '' : u.remetente === 'humano' ? 'Você: ' : u.remetente === 'sistema' ? '⚠ ' : 'Bia: ';
       const fx = (l.faixa || '').toUpperCase();
       const estado = c.alerta ? 'alerta' : iaPausada(l) ? 'hum' : 'ia';
+      const janela = c.ultLead && (Date.now() - new Date(c.ultLead).getTime()) < 24 * 3600e3;
       const meta = [
-        fx ? `<span class="fx ${esc(fx)}">${esc(fx)}${l.score != null ? ' · ' + esc(l.score) : ''}</span>` : '',
-        c.alerta ? '<span class="al">● Precisa de você</span>' : iaPausada(l) ? '<span class="eq">⏸ Equipe no comando</span>' : '<span class="ok">● Bia respondendo</span>',
-        l.status ? `<span>· ${esc(l.status)}</span>` : '',
+        fx ? `<span class="fx ${esc(fx)}" title="Faixa ${esc(fx)}${l.score != null ? ', nota ' + esc(l.score) : ''}">${esc(fx)}${l.score != null ? ' · ' + esc(l.score) : ''}</span>` : '',
+        l.status ? `<span class="aai-et" style="--c:${corStatus(l.status)}" title="Etapa: ${esc(l.status)}">${esc(l.status)}</span>` : '',
+        c.alerta ? '<span class="al">● Precisa de você</span>' : iaPausada(l) ? '<span class="eq">⏸ Equipe no comando</span>' : '<span class="aai-bia" title="A Bia está respondendo esta conversa">Bia</span>',
       ].join('');
-      return `<div class="aai-c ${String(st.sel) === String(c.id) ? 'sel' : ''}" data-id="${esc(c.id)}" role="button" tabindex="0" title="${esc(l.nome || '')}">
-        <div class="aai-av ${fx ? 'f' + esc(fx) : ''}">${esc((l.nome || '?').trim().charAt(0).toUpperCase())}<i class="${estado}"></i></div>
+      const ponto = c.alerta ? '<i class="alerta" title="Precisa de você"></i>' : iaPausada(l) ? '<i class="hum" title="Equipe no comando"></i>' : janela ? '<i class="ia" title="Janela de 24 h aberta: dá para responder livremente no WhatsApp oficial"></i>' : '';
+      return `<div class="aai-c ${String(st.sel) === String(c.id) ? 'sel' : ''}${c.naoLidas ? ' un' : ''}" data-id="${esc(c.id)}" role="button" tabindex="0" title="${esc(l.nome || '')}">
+        <div class="aai-av ${fx ? 'f' + esc(fx) : ''}">${esc((l.nome || '?').trim().charAt(0).toUpperCase())}${ponto}</div>
         <div class="aai-cb">
           <div class="aai-cn"><span class="aai-nome">${esc(l.nome || l.telefone || 'Sem nome')}${window.aaTocandoLead === String(c.id) ? '<span class="aai-tocando" title="Áudio desta conversa tocando">🔊</span>' : ''}${podeLigar(l) ? '<span class="aai-telok" title="Autorizou ligações pelo WhatsApp">📞</span>' : ''}</span><span class="aai-ct ${c.naoLidas ? 'nova' : ''}">${hora(u.enviada_em)}</span></div>
           <div class="aai-l2"><div class="aai-cp ${c.naoLidas ? 'nova' : ''}">${esc(quem + String(u.texto || '').replace(/\*/g, ''))}</div>${c.naoLidas ? `<span class="aai-un">${c.naoLidas}</span>` : ''}</div>
@@ -23361,6 +23364,52 @@ tbody tr:nth-child(even){background:#FBFDFF}
 body.ceu-mini #aa-lateral .nav-btn.nav-sub{display:none!important}
 body.ceu-mini #aa-lateral .mt-btn{justify-content:center!important;padding:0!important;font-size:0!important;gap:0}
 body.ceu-mini #aa-lateral .mt-btn > *{display:none!important}
+/* v5.3 · Conversas */
+#page-conversas .aai-f{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;background:#EEF6FC!important;border:1px solid #D7E8F3!important;border-radius:14px!important;padding:4px!important;gap:4px!important}
+#page-conversas .aai-f::-webkit-scrollbar{display:none}
+#page-conversas .aai-f button{flex:0 0 auto!important;white-space:nowrap;min-height:34px!important;padding:6px 12px!important;font-size:13.5px!important;font-weight:600!important;color:var(--ceu-txt2)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:10px!important;display:inline-flex;align-items:center;gap:6px}
+#page-conversas .aai-f button:hover{background:#fff!important;color:var(--ceu-txt)!important}
+#page-conversas .aai-f button.on{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;box-shadow:0 4px 10px -4px rgb(4 48 79/.55)!important}
+#page-conversas .aai-f button .n{background:#D5E7F3!important;color:#0B2438!important;border-radius:999px;padding:0 6px;font-size:11.5px;line-height:18px;font-weight:700}
+#page-conversas .aai-f button .n.alerta{background:#C2261C!important;color:#fff!important}
+#page-conversas .aai-f button.on .n{background:rgb(255 255 255/.22)!important;color:#fff!important}
+#page-conversas .aai-saude{flex-direction:row!important;align-items:center;gap:8px;flex-wrap:wrap;padding:8px 12px!important;border-radius:12px!important;background:#F5FAFE!important;border:1px solid #D7E8F3!important;box-shadow:none!important;min-height:0!important}
+#page-conversas .aai-saude b{font-size:13px!important;color:var(--ceu-txt)!important;font-weight:650}
+#page-conversas .aai-saude small{font-size:12.5px!important;font-weight:600;color:#15803D}
+#page-conversas .aai-saude.y small{color:#B45309}#page-conversas .aai-saude.r small{color:#C2261C}
+#page-conversas .aai-saude em{display:none!important}
+#page-conversas .aai-saude:hover{background:#fff!important;border-color:#A9D3EE!important}
+#page-conversas .aai-list{scrollbar-width:thin;scrollbar-color:#B5D0E3 transparent}
+#page-conversas .aai-list::-webkit-scrollbar{width:8px}#page-conversas .aai-list::-webkit-scrollbar-button{display:none;height:0}
+#page-conversas .aai-list::-webkit-scrollbar-thumb{background:#B5D0E3;border-radius:8px;border:2px solid transparent;background-clip:padding-box}
+#page-conversas .aai-list::-webkit-scrollbar-track{background:transparent}
+#page-conversas .aai-c{position:relative;padding:14px 14px 14px 16px!important;margin:2px 6px!important;border-radius:14px!important;border:0!important;gap:12px!important}
+#page-conversas .aai-c:hover{background:#F1F8FD!important}
+#page-conversas .aai-c.sel{background:#E1F1FC!important;box-shadow:inset 0 0 0 1px #BBDDF3!important}
+#page-conversas .aai-c.un{background:#F3F9FE}
+#page-conversas .aai-c.un::before{content:"";position:absolute;left:4px;top:16px;bottom:16px;width:3px;border-radius:3px;background:#0B7CC2}
+#page-conversas .aai-c.un .aai-nome{font-weight:750!important;color:#0B2438!important}
+#page-conversas .aai-c:not(.un) .aai-cp{font-weight:400!important;color:#5B7184!important}
+#page-conversas .aai-c.un .aai-cp{font-weight:600!important;color:#0B2438!important}
+#page-conversas .aai-meta{display:flex!important;flex-wrap:nowrap!important;min-width:0;gap:5px!important;white-space:normal!important;overflow:visible!important;margin-top:6px}
+#page-conversas .aai-meta > span{font-size:11.5px!important;line-height:20px!important;border-radius:999px!important;padding:0 8px!important;font-weight:650!important;white-space:nowrap}
+#page-conversas .aai-meta .aai-et{min-width:0;flex:0 1 auto;overflow:hidden;text-overflow:ellipsis;background:color-mix(in srgb,var(--c) 14%,#fff)!important;color:color-mix(in srgb,var(--c) 55%,#0B2438)!important;border:1px solid color-mix(in srgb,var(--c) 30%,#fff)}
+#page-conversas .aai-meta .aai-bia{background:#E1F1FC!important;color:#075D93!important;border:1px solid #BBDDF3}
+#page-conversas .aai-meta .al{background:#FDECEA!important;color:#C2261C!important}
+#page-conversas .aai-meta .eq{background:#FEF3E2!important;color:#B45309!important}
+#page-conversas .aai-av i{width:12px!important;height:12px!important;border:2px solid #fff!important}
+#page-conversas .aai-vazio-g{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:10px;text-align:center;height:100%;min-height:360px;color:var(--ceu-txt2);padding:24px}
+#page-conversas .aai-vazio-g b{font-size:18px;color:var(--ceu-txt);font-weight:650}
+#page-conversas .aai-vazio-g > span:not(.aai-vz-ic):not(.aai-vz-at){max-width:440px;line-height:1.5}
+#page-conversas .aai-vz-ic{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;background:#E1F1FC;color:#0B7CC2;box-shadow:var(--ceu-sombra-curta)}
+#page-conversas .aai-vz-at{display:flex;gap:10px;margin-top:6px}
+#page-conversas .aai-vz-at button{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid var(--ceu-linha);background:linear-gradient(180deg,#fff,#F1F8FD);color:var(--ceu-txt);font-weight:600;cursor:pointer;box-shadow:var(--ceu-sombra-curta)}
+#page-conversas .aai-vz-at button:hover{color:var(--ceu-azul);border-color:#A9D3EE}
+#page-conversas .aai-head{display:flex!important;flex-wrap:wrap!important;align-items:flex-start!important;gap:10px 14px!important;padding:14px 18px!important}
+#page-conversas .aai-head > div:not(.aai-acts){flex:1 1 240px;min-width:0}
+#page-conversas .aai-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px}
+#page-conversas .aai-acts{display:flex!important;flex-wrap:wrap!important;gap:8px!important;justify-content:flex-end;flex:0 1 auto;max-width:100%}
+#page-conversas .aai-acts .btn{min-height:38px!important;padding:0 12px!important;font-size:14px!important}
 /* v5.3: sem o botão Novo Lead no menu (já existe na tela de Leads) */
 #aa-lateral .ceu-acao{display:none!important}
 /* v5.3: texto do menu em branco forte */
