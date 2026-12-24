@@ -7666,7 +7666,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '5.4'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '5.5'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -23410,6 +23410,27 @@ body.ceu-mini #aa-lateral .mt-btn > *{display:none!important}
 #page-conversas .aai-head h3{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin:0 0 4px}
 #page-conversas .aai-acts{display:flex!important;flex-wrap:wrap!important;gap:8px!important;justify-content:flex-end;flex:0 1 auto;max-width:100%}
 #page-conversas .aai-acts .btn{min-height:38px!important;padding:0 12px!important;font-size:14px!important}
+/* v5.5 · abas com cara de botão + campos legíveis ao digitar */
+.aa-abas,.aag-tabs{background:#E3F0F9!important;border:1px solid #CFE3F1!important;border-radius:16px!important;padding:6px!important;gap:6px!important;box-shadow:inset 0 1px 2px rgb(4 48 79/.06)!important}
+.aa-abas button,.aag-tabs button,#page-conversas .aai-f button{background:linear-gradient(180deg,#FFFFFF,#F4F9FD)!important;border:1px solid #CBDFEE!important;color:#0B3B60!important;font-weight:650!important;
+  box-shadow:0 1px 2px rgb(4 48 79/.10),0 2px 6px -3px rgb(4 48 79/.18)!important;cursor:pointer!important;transition:transform .12s,box-shadow .12s,border-color .12s,background .12s!important}
+.aa-abas button:hover,.aag-tabs button:hover,#page-conversas .aai-f button:hover{border-color:#7DB9E2!important;color:#0B7CC2!important;background:#fff!important;transform:translateY(-1px);box-shadow:0 4px 10px -4px rgb(11 124 194/.35)!important}
+.aa-abas button:focus-visible,.aag-tabs button:focus-visible,#page-conversas .aai-f button:focus-visible{outline:3px solid #7DB9E2!important;outline-offset:2px}
+.aa-abas button.on,.aag-tabs button.on,#page-conversas .aai-f button.on{background:linear-gradient(180deg,#0A659F,#04304F)!important;border-color:#04304F!important;color:#fff!important;transform:none;box-shadow:inset 0 1px rgb(255 255 255/.18),0 6px 14px -6px rgb(4 48 79/.6)!important}
+#page-conversas .aai-f{background:#E3F0F9!important;border-color:#CFE3F1!important;padding:5px!important;gap:5px!important}
+#app .page :is(input,textarea,select):focus,.modal-bg :is(input,textarea,select):focus,.modal-overlay :is(input,textarea,select):focus{background-color:#fff!important;color:#0B2438!important;-webkit-text-fill-color:#0B2438}
+#aai-busca,#aai-busca:focus{background-color:#fff!important;color:#0B2438!important;border:1.5px solid #CBDFEE!important;box-shadow:none!important}
+#aai-busca:focus{border-color:#0B7CC2!important;box-shadow:0 0 0 3px rgb(11 124 194/.18)!important}
+#aai-busca::placeholder{color:#6B8093!important}
+/* v5.5 · Funil do Admin nas cores do sistema */
+#page-admin .afn-sec{background:rgb(255 255 255/.55)!important;border:1px solid #CFE3F1!important;border-radius:22px!important}
+#page-admin .afn-cab .tit,#page-admin .afn-cab .tit *{color:#0B3B60!important}
+#page-admin .afn-cab .tit{display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:12px;background:#fff;border:1px solid #CBDFEE;box-shadow:0 1px 2px rgb(4 48 79/.1)}
+#page-admin .afn-cab .tit:hover{border-color:#7DB9E2;color:#0B7CC2!important}
+#page-admin .afn-bar .t{background:#EAF3FA!important}
+#page-admin .afn-bar .t i{background:linear-gradient(90deg,#5FB4E8,#0B7CC2 60%,#075D93)!important}
+#page-admin .afn-bar{grid-template-columns:170px 1fr 190px!important}
+#page-admin .afn-bar em{white-space:nowrap}
 /* v5.3: sem o botão Novo Lead no menu (já existe na tela de Leads) */
 #aa-lateral .ceu-acao{display:none!important}
 /* v5.3: texto do menu em branco forte */
