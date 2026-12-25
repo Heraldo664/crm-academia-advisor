@@ -7666,7 +7666,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '5.5'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '5.6'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -23437,7 +23437,8 @@ body.ceu-mini #aa-lateral .mt-btn > *{display:none!important}
 #aa-lateral .nav-btn:not(.active),#aa-lateral .mt-btn:not(.mt-alerta){color:#fff!important;font-weight:600!important}
 #aa-lateral .nav-btn.nav-sub:not(.active){color:#E4F1FB!important;font-weight:500!important}
 #aa-lateral .nav-btn:not(.active)::before,#aa-lateral .mt-btn::before{opacity:1!important}
-#aa-lateral .nav-grupo{color:#fff!important;font-weight:700!important}
+#aa-lateral .nav-grupo{color:#8FD3FF!important;font-weight:700!important;letter-spacing:.01em}
+#aa-lateral .nav-grupo::after{background:linear-gradient(90deg,rgb(143 211 255/.55),transparent)!important}
 .cd-card::before{display:none!important}
 .cd-ic{width:44px!important;height:44px!important;border-radius:13px!important;border:0!important;background:linear-gradient(180deg,#EAF5FC,#D8ECF9)!important;color:var(--c);box-shadow:inset 0 1px #fff}
 .cd-ic svg{width:22px;height:22px}
