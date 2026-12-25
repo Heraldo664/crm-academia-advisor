@@ -799,7 +799,7 @@ async function enviarPedidoEsqueciSenha() {
         <span>App</span>
       </button>
     </div>
-    <span id="refresh-indicator" style="font-size:18px;color:var(--green);opacity:0;transition:opacity 1s;position:fixed;bottom:8px;right:12px;background:var(--surface2);padding:3px 8px;border-radius:20px;border:1px solid var(--border)">↻ Atualizado</span>
+    <span id="refresh-indicator" style="font-size:18px;color:var(--green);opacity:0;pointer-events:none;transition:opacity 1s;position:fixed;bottom:8px;right:12px;background:var(--surface2);padding:3px 8px;border-radius:20px;border:1px solid var(--border)">↻ Atualizado</span>
   </div>
 
   <!-- DASHBOARD -->
@@ -7716,7 +7716,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '6.2'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '6.3'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -18411,7 +18411,7 @@ function limparErrosLocais() {
      =================================================================== -->
 <style>
   #page-conversas.active{display:block;max-width:none;padding:14px 18px}
-  .aai{display:grid;grid-template-columns:var(--aai-w,272px) 1fr;gap:14px;height:calc(100vh - 120px);min-height:520px}
+  .aai{display:grid;grid-template-columns:var(--aai-w,360px) 1fr;gap:14px;height:calc(100vh - 120px);min-height:520px}
   .aai-side{order:-1}
   .aai-pend{opacity:.75}
   .aai-liberar{background:#dc2626!important;border:1px solid #dc2626!important;color:#fff!important;font-weight:800!important}
@@ -18762,12 +18762,12 @@ function limparErrosLocais() {
     (function () {   // arrastar a borda da lista de conversas para mudar a largura
       const box = document.getElementById('aai'), h = document.getElementById('aai-drag');
       if (!box || !h) return;
-      let w0 = 272; try { w0 = Number(localStorage.getItem('aai_w')) || 272; } catch (e) {}
-      box.style.setProperty('--aai-w', Math.min(560, Math.max(200, w0)) + 'px');
+      let w0 = 360; try { w0 = Number(localStorage.getItem('aai_w')) || 360; } catch (e) {}
+      box.style.setProperty('--aai-w', Math.min(560, Math.max(360, w0)) + 'px');   // 360 px: os 5 filtros cabem numa linha só
       h.addEventListener('pointerdown', (ev) => {
         ev.preventDefault(); h.classList.add('on'); h.setPointerCapture(ev.pointerId);
         const left = box.getBoundingClientRect().left;
-        const mover = (e) => { const w = Math.min(560, Math.max(200, e.clientX - left)); box.style.setProperty('--aai-w', w + 'px'); try { localStorage.setItem('aai_w', String(Math.round(w))); } catch (er) {} };
+        const mover = (e) => { const w = Math.min(560, Math.max(360, e.clientX - left)); box.style.setProperty('--aai-w', w + 'px'); try { localStorage.setItem('aai_w', String(Math.round(w))); } catch (er) {} };
         const soltar = () => { h.classList.remove('on'); h.removeEventListener('pointermove', mover); h.removeEventListener('pointerup', soltar); };
         h.addEventListener('pointermove', mover); h.addEventListener('pointerup', soltar);
       });
@@ -23452,9 +23452,12 @@ body.ceu-mini #aa-lateral .nav-btn.nav-sub{display:none!important}
 body.ceu-mini #aa-lateral .mt-btn{justify-content:center!important;padding:0!important;font-size:0!important;gap:0}
 body.ceu-mini #aa-lateral .mt-btn > *{display:none!important}
 /* v5.3 · Conversas */
-#page-conversas .aai-f{flex-wrap:nowrap!important;overflow-x:auto;scrollbar-width:none;background:#EEF6FC!important;border:1px solid #D7E8F3!important;border-radius:14px!important;padding:4px!important;gap:4px!important}
+#page-conversas .aai-f{flex-wrap:nowrap!important;overflow:hidden;background:#EEF6FC!important;border:1px solid #D7E8F3!important;border-radius:14px!important;padding:4px!important;gap:4px!important}
 #page-conversas .aai-f::-webkit-scrollbar{display:none}
-#page-conversas .aai-f button{flex:0 0 auto!important;white-space:nowrap;min-height:34px!important;padding:6px 12px!important;font-size:13.5px!important;font-weight:600!important;color:var(--ceu-txt2)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:10px!important;display:inline-flex;align-items:center;gap:6px}
+#page-conversas .aai-f button{flex:1 1 auto!important;white-space:nowrap;min-height:34px!important;padding:6px 12px!important;font-size:13.5px!important;font-weight:600!important;color:var(--ceu-txt2)!important;background:transparent!important;border:0!important;box-shadow:none!important;border-radius:10px!important;display:inline-flex;align-items:center;gap:6px}
+#page-conversas .aai-f{gap:2px!important;padding:3px!important}
+#page-conversas .aai-f button{min-width:0!important;padding:6px 7px!important;font-size:12.5px!important;letter-spacing:-.1px}
+#page-conversas .aai-f button .n{padding:0 4px!important;font-size:10.5px!important;margin-left:2px}
 #page-conversas .aai-f button:hover{background:#fff!important;color:var(--ceu-txt)!important}
 #page-conversas .aai-f button.on{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;box-shadow:0 4px 10px -4px rgb(4 48 79/.55)!important}
 #page-conversas .aai-f button .n{background:#D5E7F3!important;color:#0B2438!important;border-radius:999px;padding:0 6px;font-size:11.5px;line-height:18px;font-weight:700}
@@ -24450,7 +24453,30 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   const TEM_NUM = /\d/;
   const PULAR = new Set(['SCRIPT','STYLE','INPUT','TEXTAREA','SELECT','OPTION','KBD','SVG','PATH','NOSCRIPT']);
   let obs = null, agendado = false;
+  // sobrenomes dos leads: mostra só o primeiro nome
+  let reN = null, chaveN = '';
+  function regNomes(){
+    let L = []; try { L = (typeof leads !== 'undefined' && Array.isArray(leads)) ? leads : []; } catch(e){}
+    const k = L.length + ':' + (L[0] && L[0].id) + ':' + (L[L.length-1] && L[L.length-1].id); if (k === chaveN) return reN; chaveN = k;
+    const ns = [...new Set(L.map(l => String((l && l.nome) || '').trim().replace(/\s+/g, ' ')).filter(x => x.indexOf(' ') > 0 && x.length < 80))].sort((x, y) => y.length - x.length).slice(0, 4000);
+    reN = ns.length ? new RegExp('(' + ns.map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|') + ')', 'gi') : null;
+    return reN;
+  }
+  function borrarNomes(raiz){
+    const re = regNomes(); if (!re) return;
+    const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT, null); const alvos = []; let n;
+    while ((n = w.nextNode())) { const el = n.parentElement; if (!el || el.closest('.aa-pxn,#login-screen,#aa-olho-btn,script,style,textarea,option,select')) continue; re.lastIndex = 0; if (re.test(n.nodeValue)) alvos.push(n); }
+    for (const t of alvos) {
+      const v = t.nodeValue, f = document.createDocumentFragment(); let i = 0, m; re.lastIndex = 0;
+      while ((m = re.exec(v))) { const nome = m[0], sp = nome.indexOf(' ');
+        f.appendChild(document.createTextNode(v.slice(i, m.index) + nome.slice(0, sp + 1)));
+        const s = document.createElement('span'); s.className = 'aa-px aa-pxw aa-pxn'; s.textContent = nome.slice(sp + 1); f.appendChild(s); i = m.index + nome.length; }
+      f.appendChild(document.createTextNode(v.slice(i))); t.parentNode.replaceChild(f, t);
+    }
+  }
   function marcar(raiz){
+    try { borrarNomes(raiz); } catch(e){}
+    document.querySelectorAll('.aa-pxn').forEach(e => e.classList.add('aa-px'));
     const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT, null);
     let n;
     while ((n = w.nextNode())) {
@@ -24490,7 +24516,9 @@ body.aa-privado #aa-olho-btn .olho-aberto{display:none}
 body.aa-privado #aa-olho-btn .olho-fechado{display:inline-block}
 body.aa-privado #aa-olho-btn{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;border-color:#04304F!important}
 body.aa-privado #aa-olho-btn svg,body.aa-privado #aa-olho-btn svg *{color:#fff!important;stroke:#fff!important}
-body.aa-privado .aa-px{filter:blur(7px)!important;-webkit-user-select:none;user-select:none}
+body.aa-privado .aa-px{filter:blur(max(12px,.42em))!important;-webkit-user-select:none;user-select:none}
+body.aa-privado .aa-pxn{filter:blur(max(6px,.4em))!important}
+body.aa-privado #l-nome,body.aa-privado #l-telefone,body.aa-privado #l-email{filter:blur(6px)!important}
 body.aa-privado #app canvas,body.aa-privado .page canvas{filter:blur(9px)!important}
 body.aa-privado input[type=tel],body.aa-privado input[type=number]{-webkit-text-security:disc}
 </style>
