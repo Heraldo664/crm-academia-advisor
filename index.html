@@ -7227,6 +7227,14 @@ window.__initGuiaMentor = init;
         <option value="escolheu_concorrente">Escolheu concorrente</option>
         <option value="nao_respondeu">Não respondeu</option>
         <option value="momento_inadequado">Momento inadequado</option>
+        <option value="Prazo longo (mais de 6 meses)">Prazo longo (mais de 6 meses)</option>
+        <option value="Fazendo outra formação">Fazendo outra formação</option>
+        <option value="Só queria dicas">Só queria dicas</option>
+        <option value="Outra pessoa decide">Outra pessoa decide</option>
+        <option value="Sem interesse">Sem interesse</option>
+        <option value="Não compareceu">Não compareceu</option>
+        <option value="Pediu para não receber mensagens">Pediu para não receber mensagens</option>
+        <option value="Outro">Outro</option>
       </select>
     </div>
     <div class="field"><label>Observações</label><textarea id="l-obs" placeholder="Notas adicionais…"></textarea></div>
@@ -7716,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '6.3'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '6.4'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -8323,6 +8331,7 @@ async function restoreSessionSegura() {
     if (contaBloqueada(res[0])) { authSignOut(); localStorage.removeItem('crm_session'); return; }
     user = res[0];
     user._baseLogin = user.ultimo_login || null;
+    try { await aaGarantirToken(); } catch (e) {}   // v6.4: recupera o token da sessão ao reabrir o CRM
     localStorage.setItem('crm_session', JSON.stringify({ id: user.id, papel: user.papel }));
     document.dispatchEvent(new CustomEvent('crm-login-success', { detail: { id: user.id, nome: user.nome, papel: user.papel } }));
     startApp();
@@ -9786,6 +9795,80 @@ async function renderCampanhaEmail() {
     <div style="font-size:11px;color:var(--text2);margin-top:8px">Clube: conta quem comprou pelo site (evento "compra" com produto Clube) ou quem confirmou a compra para a Bia. Matrícula: lead da campanha com status Fechado (dia da compra prevista).</div>
   </div>`;
 }
+// v6.4 · nomes em caixa alta viram "Michel Signori Sisnandes" (só na exibição; o cadastro não muda)
+function aaNomeBonito(n) {
+  n = String(n || '').trim().replace(/\s+/g, ' '); if (!n) return '';
+  const letras = n.replace(/[^A-Za-zÀ-ÿ]/g, ''); if (!letras || letras !== letras.toUpperCase() && letras !== letras.toLowerCase()) return n;
+  const peq = new Set(['da', 'de', 'do', 'das', 'dos', 'e']);
+  return n.toLowerCase().split(' ').map((w, i) => i && peq.has(w) ? w : w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+}
+window.aaNomeBonito = aaNomeBonito;
+// v6.4 · token da sessão do CRM sempre presente nas chamadas ao servidor.
+// Ao reabrir o CRM (F5 / Ctrl+Shift+R) o colaborador volta sem o token (a tabela não o entrega mais):
+// aqui ele é buscado pela função segura minha_sessao e, se o servidor recusar, renovado uma vez.
+async function aaGarantirToken(forcar) {
+  if (typeof user === 'undefined' || !user || !user.id) return null;
+  if (user.session_token && user.session_token !== 'ativa' && !forcar) return user.session_token;
+  try { const r = await get('colaboradores', `?id=eq.${user.id}&select=session_token,ultimo_login`); const t = r && r[0] && r[0].session_token;
+    if (t && t !== 'ativa' && (!forcar || t !== user.session_token)) { user.session_token = t; if (!user._baseLogin) user._baseLogin = r[0].ultimo_login || null; return t; } } catch (e) {}
+  const novo = gerarSessionToken(); user.session_token = novo;
+  try { await patch('colaboradores', { session_token: novo, ultimo_login: new Date().toISOString() }, `id=eq.${user.id}`, { minimal: true }); user._baseLogin = new Date().toISOString(); } catch (e) {}
+  return novo;
+}
+(function () {
+  const orig = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    const url = typeof input === 'string' ? input : (input && input.url) || '';
+    if (!/\/functions\/v1\/aa-/.test(url) || !init || typeof init.body !== 'string' || init.body.indexOf('"colaborador_id"') < 0) return orig(input, init);
+    let corpo; try { corpo = JSON.parse(init.body); } catch (e) { return orig(input, init); }
+    if (!corpo.session_token || corpo.session_token === 'ativa') { const t = await aaGarantirToken(); if (t) { corpo.session_token = t; init = { ...init, body: JSON.stringify(corpo) }; } }
+    const r = await orig(input, init);
+    if (r.status !== 401) return r;
+    const txt = await r.clone().text().catch(() => '');
+    let er = ''; try { er = String((JSON.parse(txt) || {}).erro || ''); } catch (e) { er = txt; }
+    if (!/Sess(ão|ao) do CRM inv(á|a)lida/i.test(er)) return r;
+    const t2 = await aaGarantirToken(true); if (!t2) return r;
+    corpo.session_token = t2;
+    return orig(input, { ...init, body: JSON.stringify(corpo) });
+  };
+})();
+// v6.4 · Motivo da perda e produto vendido nunca ficam em branco: ao marcar Perdido sem motivo
+// ou Fechado sem produto (em qualquer tela do CRM), o sistema pergunta antes de salvar.
+const AA_MOTIVOS = ['Sem dinheiro', 'Sem tempo', 'Prazo longo (mais de 6 meses)', 'Fazendo outra formação', 'Só queria dicas', 'Outra pessoa decide', 'Escolheu concorrente', 'Sem interesse', 'Não respondeu mais', 'Não compareceu', 'Pediu para não receber mensagens', 'Outro'];
+function aaEscolher(titulo, sub, opcoes, comTexto) {
+  return new Promise(ok => {
+    const o = document.createElement('div'); o.id = 'aa-escolha';
+    o.innerHTML = '<div class="aae-box" role="dialog" aria-modal="true"><h3></h3><p></p><div class="aae-op"></div>' + (comTexto ? '<input class="aae-tx" maxlength="120" placeholder="Detalhe (opcional): o que a pessoa disse">' : '') + '</div>';
+    o.querySelector('h3').textContent = titulo; o.querySelector('p').textContent = sub;
+    const box = o.querySelector('.aae-op');
+    opcoes.forEach(t => { const b = document.createElement('button'); b.type = 'button'; b.textContent = t; b.onclick = () => { const tx = comTexto ? (o.querySelector('.aae-tx').value || '').trim() : ''; o.remove(); ok(tx ? t + ': ' + tx : t); }; box.appendChild(b); });
+    document.body.appendChild(o);
+  });
+}
+window.aaEscolher = aaEscolher;
+(function () {
+  const orig = window.fetch.bind(window);
+  window.fetch = async function (input, init) {
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      if (init && /^PATCH$/i.test(init.method || '') && /\/rest\/v1\/leads\?/.test(url) && typeof init.body === 'string') {
+        const corpo = JSON.parse(init.body); const m = url.match(/[?&]id=eq\.([^&]+)/); const id = m ? decodeURIComponent(m[1]) : null;
+        const atual = id && typeof leads !== 'undefined' ? (leads.find(l => String(l.id) === String(id)) || {}) : {};
+        let mudou = false;
+        if (corpo.status === 'Perdido' && !corpo.motivo_perda && !atual.motivo_perda) {
+          corpo.motivo_perda = await aaEscolher('Por que este lead foi perdido?', (atual.nome ? aaNomeBonito(atual.nome) + ' · ' : '') + 'O motivo alimenta o Plano de escala e mostra o que corrigir.', AA_MOTIVOS, true); mudou = true;
+        }
+        if (corpo.status === 'Fechado' && !corpo.programa && !atual.programa) {
+          const nomes = (typeof programas !== 'undefined' ? programas.map(p => p.nome) : []).concat(['Outro']);
+          const esc = await aaEscolher('Qual produto foi vendido?', (atual.nome ? aaNomeBonito(atual.nome) + ' · ' : '') + 'Sem o produto, a receita por produto fica em branco.', nomes, false);
+          if (esc !== 'Outro') { corpo.programa = esc; mudou = true; }
+        }
+        if (mudou) { init = { ...init, body: JSON.stringify(corpo) }; if (atual && atual.id) { if (corpo.motivo_perda) atual.motivo_perda = corpo.motivo_perda; if (corpo.programa) atual.programa = corpo.programa; } }
+      }
+    } catch (e) {}
+    return orig(input, init);
+  };
+})();
 async function chamarWa(acao, extra) {
   const r = await fetch(SUPA_URL + '/functions/v1/aa-whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY },
     body: JSON.stringify({ acao, colaborador_id: user && user.id, session_token: user && user.session_token, ...extra }) });
@@ -9845,7 +9928,7 @@ function renderCentralDoDia() {
     <div class="cd-grid">${blocos.map(b => `<div class="cd-card" style="--c:${b.cor}">
       <div class="cd-head"><div class="cd-topo"><span class="cd-ic">${b.ic}</span><span class="cd-n">${b.ls.length}</span></div>
       <div class="cd-t">${b.t}</div><div class="cd-d">${b.dica}</div></div>
-      <div class="cd-body"><div class="cd-lista">${b.ls.slice(0, 60).map(l => `<button type="button" onclick="editLead(${JSON.stringify(l.id).replace(/"/g, '&quot;')})"><span>${esc(l.nome || 'Sem nome')}</span><em>${esc(b.extra(l))}</em></button>`).join('') || '<div class="cd-vazio">Nada pendente ✓</div>'}
+      <div class="cd-body"><div class="cd-lista">${b.ls.slice(0, 60).map(l => `<button type="button" onclick="editLead(${JSON.stringify(l.id).replace(/"/g, '&quot;')})"><span>${esc((window.aaNomeBonito ? aaNomeBonito(l.nome) : l.nome) || 'Sem nome')}</span><em>${esc(b.extra(l))}</em></button>`).join('') || '<div class="cd-vazio">Nada pendente ✓</div>'}
       </div></div></div>`).join('')}</div>`;
 }
 
@@ -9968,13 +10051,13 @@ function renderForecast() {
   const pipelinePonderado = leadsAbertos.reduce((s,l) => s + (l.valor_oportunidade||0) * PESO_ESTAGIO_FUNIL[l.status], 0);
   const pipelineTotalBruto = leadsAbertos.reduce((s,l) => s + (l.valor_oportunidade||0), 0);
 
-  let html = '<div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">';
+  let html = '<div class="aa-proj" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px;margin-bottom:12px;padding:14px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">';
   const corProj = pctProj>=100?'var(--green)':pctProj>=70?'var(--yellow)':'var(--red)';
   html += '<div><div style="font-size:18px;color:var(--muted);text-transform:uppercase;font-weight:700">Projeção de fechamento do '+(dashRefEhAno()?'ano':'mês')+'</div><div style="font-size:26px;font-weight:800;color:'+corProj+'">'+formatBRL(projecao)+'</div><div style="font-size:18px;color:var(--muted)">ritmo dos últimos '+janelaDias+' dias: '+formatBRL(ritmo)+'/dia</div></div>';
   html += '<div style="text-align:right"><div style="font-size:18px;color:var(--muted);text-transform:uppercase;font-weight:700">% da meta projetado</div><div style="font-size:26px;font-weight:800;color:'+corProj+'">'+pctProj+'%</div><div style="font-size:18px;color:var(--muted)">realizado hoje: '+pct+'%</div></div>';
   html += '</div>';
 
-  html += '<div style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">';
+  html += '<div class="aa-proj" style="display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:16px;padding:12px 16px;background:var(--surface2);border:1px solid var(--border);border-radius:10px">';
   html += '<div><div style="font-size:18px;color:var(--muted);text-transform:uppercase;font-weight:700">Pipeline em aberto (ponderado por estágio)</div><div style="font-size:20px;font-weight:800;color:var(--accent)">'+formatBRL(pipelinePonderado)+'</div><div style="font-size:18px;color:var(--muted)">de '+formatBRL(pipelineTotalBruto)+' em negociação — quanto mais perto do fechamento, maior o peso</div></div>';
   html += '</div>';
 
@@ -11818,7 +11901,7 @@ function openLeadModal(lead = null) {
       }
     }
     document.getElementById('l-data-compra').value = lead.data_compra_prevista || '';
-    document.getElementById('l-motivo-perda').value = lead.motivo_perda || '';
+    { const sm = document.getElementById('l-motivo-perda'); const mv = lead.motivo_perda || ''; if (mv && ![...sm.options].some(o => o.value === mv)) { const op = document.createElement('option'); op.value = mv; op.textContent = mv + ' (registrado pela Bia)'; op.dataset.dyn = '1'; sm.appendChild(op); } sm.value = mv; }
     document.getElementById('l-obs').value = lead.observacoes || '';
     selectedObjetivos = lead.objetivos || [];
     document.querySelectorAll('#l-objetivos-grid .check-item').forEach(el => {
@@ -24014,7 +24097,7 @@ body:has(#login-screen:not([style*="none"])) #aa-lateral,body:has(#login-screen:
     if (box.parentElement !== hojeBox || hojeBox.firstElementChild !== box) hojeBox.prepend(box);
     const f = fila(); const top = f.slice(0, 6);
     box.innerHTML = '<div class="pma-cab"><div><h2>Próximas melhores ações</h2><p>Quem atender primeiro, e por quê. ' + (f.length ? f.length + ' leads precisam de ação.' : '') + '</p></div>' + (f.length ? '<button type="button" class="pma-foco" onclick="aaModoFoco()">Começar modo foco</button>' : '') + '</div>'
-      + (top.length ? '<div class="pma-lista">' + top.map((o, i) => '<button type="button" class="pma-it" data-id="' + esc(o.l.id) + '"><span class="pma-n">' + (i + 1) + '</span><span class="pma-t"><b>' + esc(o.l.nome || 'Lead') + '</b><span>' + esc(o.l.status || '') + (o.l.closer_nome ? ' · ' + esc(o.l.closer_nome) : '') + '</span><span class="pma-mot">' + o.mot.slice(0, 3).map(([t, k]) => '<em class="' + k + '">' + esc(t) + '</em>').join('') + '</span></span></button>').join('') + '</div>'
+      + (top.length ? '<div class="pma-lista">' + top.map((o, i) => '<button type="button" class="pma-it" data-id="' + esc(o.l.id) + '"><span class="pma-n">' + (i + 1) + '</span><span class="pma-t"><b>' + esc((window.aaNomeBonito ? aaNomeBonito(o.l.nome) : o.l.nome) || 'Lead') + '</b><span>' + esc(o.l.status || '') + (o.l.closer_nome ? ' · ' + esc(o.l.closer_nome) : '') + '</span><span class="pma-mot">' + o.mot.slice(0, 3).map(([t, k]) => '<em class="' + k + '">' + esc(t) + '</em>').join('') + '</span></span></button>').join('') + '</div>'
       : '<div class="pma-vazio">Tudo em dia: nenhum lead com resposta pendente, tarefa vencida ou sem próximo passo.</div>');
     box.querySelectorAll('.pma-it').forEach(b => b.onclick = () => { lista = top.map(o => String(o.l.id)); modoFoco = false; listaFixa = true; if (typeof editLead === 'function') editLead(b.dataset.id); });
   }
@@ -24222,7 +24305,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     let tg = 0, tl = 0, tc = 0, tv = 0, trc = 0; lista.forEach(([k, o]) => { tg += g(k); tl += o.leads; tc += o.cons; tv += o.vend; trc += o.rec; });
     const rg = TR.regras;
     const status = (k, o) => { const gasto = g(k); if (!gasto) return ['Informe o gasto', '']; const cpl = gasto / Math.max(1, o.leads); if (o.vend && gasto / o.vend <= rg.teto_cac) return ['Escalar', 'g']; if (o.leads >= rg.min_leads && !o.cons) return ['Pausar (sugestão)', 'r']; if (cpl > rg.teto_cpl) return ['Revisar criativo', 'a']; return ['Manter', '']; };
-    const linhas = lista.map(([k, o]) => { const gasto = g(k); const [st, cl] = status(k, o); return '<tr><td><span class="mk-tag">' + esc(o.canal) + '</span>' + esc(o.nome) + '</td><td class="n"><input type="number" min="0" step="1" data-k="' + esc(k) + '" value="' + (gasto || '') + '" placeholder="R$"></td><td class="n">' + o.leads + '</td><td class="n">' + o.cons + '</td><td class="n">' + o.vend + '</td><td class="n">' + (gasto ? R(gasto / Math.max(1, o.leads)) : '—') + '</td><td class="n">' + (gasto && o.cons ? R(gasto / o.cons) : '—') + '</td><td class="n">' + (gasto && o.vend ? R(gasto / o.vend) : '—') + '</td><td class="n">' + (gasto ? (o.rec / gasto).toFixed(1) + 'x' : '—') + '</td><td><span class="mk-tag ' + cl + '">' + st + '</span></td></tr>'; }).join('');
+    const linhas = lista.map(([k, o]) => { const gasto = g(k); const [st, cl] = status(k, o); return '<tr><td><div class="mk-camp"><span class="mk-tag mk-ch-' + esc(String(o.canal).toLowerCase().replace(/[^a-z]/g, '')) + '">' + esc(o.canal) + '</span>' + (o.nome === '(sem campanha)' ? '<i>Sem campanha identificada</i>' : '<b>' + esc(o.nome) + '</b>') + '</div></td><td class="n"><input type="number" min="0" step="1" data-k="' + esc(k) + '" value="' + (gasto || '') + '" placeholder="R$"></td><td class="n">' + o.leads + '</td><td class="n">' + o.cons + '</td><td class="n">' + o.vend + '</td><td class="n">' + (gasto ? R(gasto / Math.max(1, o.leads)) : '—') + '</td><td class="n">' + (gasto && o.cons ? R(gasto / o.cons) : '—') + '</td><td class="n">' + (gasto && o.vend ? R(gasto / o.vend) : '—') + '</td><td class="n">' + (gasto ? (o.rec / gasto).toFixed(1) + 'x' : '—') + '</td><td><span class="mk-tag ' + cl + '">' + st + '</span></td></tr>'; }).join('');
     const ck = (id, txt) => '<li><label><input type="checkbox" data-ck="' + id + '"' + (TR.ck[id] ? ' checked' : '') + '><span>' + txt + '</span></label></li>';
     c.innerHTML = '<div class="mk-aviso r"><b>Google Ads da Academia Advisor (369-875-7282): conta suspensa</b> por "verificação do anunciante". A contestação de 25/12 está em análise (o Google fala em 1 a 3 dias úteis). Até a resposta, não dá para criar campanhas nem outra contestação. Os passos do Google abaixo ficam prontos para quando a conta voltar.</div>'
       + '<div class="mk-row"><b>Mês</b><select id="tr-mes">' + meses.map(m => '<option value="' + m + '"' + (m === TR.mes ? ' selected' : '') + '>' + m.split('-').reverse().join('/') + '</option>').join('') + '</select><span class="mk-sub" style="margin:0">Leads e vendas vêm do CRM. O gasto você informa por campanha até as APIs serem conectadas; depois ele entra sozinho.</span></div>'
@@ -24285,8 +24368,8 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const pend = hojeP.reduce((a, x) => a + x.ls.filter(l => !jaTem(x.p, l)).length, 0);
     c.innerHTML = '<div class="mk-aviso b">Cadência para lead que <b>ainda não respondeu</b>. Para sozinha quando ele responde, agenda ou pede para sair. No máximo 1 contato por dia, das 8h às 20h. Os passos de WhatsApp já rodam sozinhos pela Bia; os de ligação, e-mail e LinkedIn viram tarefas para o SDR.</div>'
       + '<div class="mk-flow">' + PASSOS.map(p => '<div class="mk-step"><span class="d">DIA ' + p.d + '</span><b>' + esc(p.t) + '</b><small>' + esc(p.canal) + ' · ' + esc(p.s) + '</small><span class="k' + (p.auto ? '' : ' t') + '">' + (p.auto ? 'Automático' : 'Vira tarefa') + '</span></div>').join('') + '</div>'
-      + '<div class="mk-sec">Hoje</div><div class="mk-sub">' + ls.length + ' leads estão na cadência. ' + (pend ? pend + ' tarefas de hoje ainda não foram criadas.' : 'Todas as tarefas de hoje já existem.') + '</div>'
-      + (pend ? '<div class="mk-row"><button class="mk-btn o" id="cad-criar">Criar as ' + pend + ' tarefas de hoje</button></div>' : '')
+      + '<div class="mk-sec">Hoje</div><div class="mk-sub">' + (ls.length === 1 ? '1 lead está na cadência. ' : ls.length + ' leads estão na cadência. ') + (pend ? (pend === 1 ? '1 tarefa de hoje ainda não foi criada.' : pend + ' tarefas de hoje ainda não foram criadas.') : 'Todas as tarefas de hoje já existem.') + '</div>'
+      + (pend ? '<div class="mk-row"><button class="mk-btn o" id="cad-criar">' + (pend === 1 ? 'Criar a tarefa de hoje' : 'Criar as ' + pend + ' tarefas de hoje') + '</button></div>' : '')
       + '<div class="mk-g mk-g3">' + hojeP.map(x => '<div class="mk-c"><h3>Dia ' + x.p.d + ' · ' + esc(x.p.canal) + '</h3>' + (x.ls.length ? '<ul>' + x.ls.slice(0, 30).map(l => '<li>' + esc(l.nome || 'Lead') + (jaTem(x.p, l) ? ' <span class="mk-tag g">tarefa criada</span>' : '') + '</li>').join('') + '</ul>' : '<p>Ninguém neste passo hoje.</p>') + '</div>').join('') + '</div>';
     const b = $('#cad-criar', c);
     if (b) b.onclick = async () => {
@@ -24374,11 +24457,25 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('aa-lig-modal'); if (o) { o.remove(); e.stopPropagation(); } } }, true);
 
+  async function resultadoLigacao(l) {
+    if (!window.aaEscolher) return;
+    const nomeC = (typeof user !== 'undefined' && user && user.nome) || 'colaborador';
+    const r = await aaEscolher('Como foi a ligação?', (window.aaNomeBonito ? aaNomeBonito(l.nome) : l.nome) + ' · fica registrado na linha do tempo do lead.', ['Atendeu e agendou a consultoria', 'Atendeu: vai pensar / pediu retorno', 'Atendeu: sem interesse', 'Não atendeu', 'Número errado'], true);
+    let motivo = '';
+    if (/sem interesse/.test(r)) motivo = await aaEscolher('Qual foi o motivo?', 'O motivo alimenta o Plano de escala e mostra o que corrigir.', AA_MOTIVOS.filter(x => x !== 'Pediu para não receber mensagens'), true);
+    try {
+      await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: 'Ligação: ' + r + (motivo ? ' · motivo: ' + motivo : ''), colaborador_nome: nomeC, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null });
+      if (motivo && l.status !== 'Fechado') { await patch('leads', { motivo_perda: motivo }, 'id=eq.' + l.id); l.motivo_perda = motivo; }
+      aviso('✅ Resultado da ligação registrado.');
+      if (/agendou/.test(r)) { const b = document.querySelector('#modal-lead [data-fx="agendar"]'); if (b) setTimeout(() => b.click(), 300); }
+    } catch (e) { aviso('Não consegui registrar: ' + e.message); }
+  }
+  window.aaResultadoLigacao = resultadoLigacao;
   async function doMeuCelular(l) {
     const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
-    const o = janela('<h3>Ligar do seu celular</h3><p class="alm-sub">' + escL(l.nome || 'Lead') + ' · número puxado do cadastro</p><div class="alm-num">' + escL(telBonito(t)) + '</div><div class="alm-acoes"><a class="alm-b alm-pri" href="tel:+' + t + '">Ligar agora</a><button class="alm-b" data-c>Copiar número</button><button class="alm-b" data-r>Registrar ligação</button></div><div class="alm-qr" id="alm-qr"><small>Carregando QR code…</small></div><p class="alm-dica">No computador: aponte a câmera do celular para o QR code e ele abre o discador com o número pronto. Sem custo no sistema.</p>');
+    const o = janela('<h3>Ligar do seu celular</h3><p class="alm-sub">' + escL(l.nome || 'Lead') + ' · número puxado do cadastro</p><div class="alm-num">' + escL(telBonito(t)) + '</div><div class="alm-acoes"><a class="alm-b alm-pri" href="tel:+' + t + '">Ligar agora</a><button class="alm-b" data-c>Copiar número</button><button class="alm-b" data-r>Registrar resultado</button></div><div class="alm-qr" id="alm-qr"><small>Carregando QR code…</small></div><p class="alm-dica">No computador: aponte a câmera do celular para o QR code e ele abre o discador com o número pronto. Sem custo no sistema.</p>');
     o.querySelector('[data-c]').onclick = async ev => { try { await navigator.clipboard.writeText('+' + t); ev.target.textContent = 'Copiado ✓'; } catch (e) { prompt('Copie o número:', '+' + t); } };
-    o.querySelector('[data-r]').onclick = async ev => { try { await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: 'Ligação pelo celular de ' + ((typeof user !== 'undefined' && user && user.nome) || 'colaborador'), colaborador_nome: (typeof user !== 'undefined' && user && user.nome) || null, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null }); ev.target.textContent = 'Registrado ✓'; ev.target.disabled = true; } catch (e) { aviso('Não consegui registrar: ' + e.message); } };
+    o.querySelector('[data-r]').onclick = () => { o.remove(); resultadoLigacao(l); };
     const ok = await carregarQR(); const q = o.querySelector('#alm-qr'); if (!q) return;
     if (!ok || !window.qrcode) { q.innerHTML = '<small>QR code indisponível. Use “Copiar número”.</small>'; return; }
     const qr = window.qrcode(0, 'M'); qr.addData('tel:+' + t); qr.make(); q.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
@@ -24424,6 +24521,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     m.innerHTML = '<button data-v="wa"' + (perm ? ' class="fxm-sempre"' : '') + '><b>' + (perm ? '<i class="fxm-top">★ SEMPRE PERMITIDO</i> ' : '') + 'Pelo WhatsApp ' + (perm ? '' : ok ? '<i class="fxm-ok">7 dias</i>' : ped ? '<i class="fxm-ped">aguardando</i>' : '') + '</b><small>' + escL(waTxt) + '</small></button>' +
       (!ok && !ped && jan && !l.opt_out ? '<button data-v="pedir"><b>Pedir permissão para ligar</b><small>Envia agora o botão de permissão, pedindo para ele tocar em <b style="display:inline;font-size:inherit">Sempre permitir</b>. Grátis dentro das 24 h.</small></button>' : '') +
       '<button data-v="num"><b>Número comum</b><small>Seu celular toca primeiro e conecta com o lead. Cerca de US$ 0,13/min.</small></button>' +
+      '<button data-v="res"><b>Registrar resultado da ligação</b><small>Atendeu, agendou, sem interesse (com o motivo) ou não atendeu.</small></button>' +
       '<button data-v="cel"><b>Do meu celular</b><small>' + (t ? escL(telBonito(t)) + ' · abre o discador ou mostra o QR code. Sem custo.' : 'Este lead não tem telefone no cadastro.') + '</small></button>';
     btn.parentElement.style.position = 'relative'; btn.parentElement.appendChild(m);
     m.style.left = btn.offsetLeft + 'px'; m.style.top = (btn.offsetTop + btn.offsetHeight) + 'px';
@@ -24432,6 +24530,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       if (v === 'wa') return irConversas(l, true);
       if (v === 'pedir') { try { await chamarWa('ligar_permissao', { lead_id: l.id }); l.wa_ligar_status = 'pedido'; aviso('📞 Pedido enviado, pedindo para ele tocar em Sempre permitir (se escolher só uma vez, vale 7 dias).'); } catch (er) { aviso('❌ ' + er.message); } return; }
       if (v === 'cel') return doMeuCelular(l);
+      if (v === 'res') return resultadoLigacao(l);
       const st = await twStatus(); if (!st.configurado || !st.meu_celular) return painelTwilio(l, st);
       return ligarNumero(l, null);
     };
@@ -24444,6 +24543,279 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   function ciclo() { try { garantir(); embrulharNav(); } catch (e) {} const pg = document.querySelector('.page.active'); if (pg && pg.id === 'page-placar' && !document.hidden && Date.now() - (ciclo._p || 0) > 60000) { ciclo._p = Date.now(); try { placar(); } catch (e) {} } }
   setInterval(ciclo, 1500); ciclo();
   window.aaMk = { trafego, cadencias, placar, tv, naCadencia, dadosPlacar };
+})();
+</script>
+
+<style id="aa-esc64">
+/* ===== v6.4 · Plano de Escala: nível atual, matemática da meta, gargalos, KPIs, sucesso do aluno ===== */
+#nav-escala{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 20h18'/%3E%3Cpath d='M6 16l4-5 3 3 5-7'/%3E%3Cpath d='M15 7h3v3'/%3E%3C/svg%3E")}
+#page-escala .page-title::before{content:"CRM · Gestão"!important}
+.es-niv{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 4px}
+.es-niv div{border-radius:14px;padding:10px 12px;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.16);font-size:12.5px;line-height:1.35;color:#D9ECFA}
+.es-niv div b{display:block;font-size:14px;color:#fff}
+.es-niv div.on{background:linear-gradient(180deg,#FFA25C,#F0601A);border-color:transparent;color:#3A1005}
+.es-niv div.on b{color:#3A1005}
+.es-niv div.ok{opacity:.55}
+.es-hero{background:linear-gradient(135deg,#04304F,#0A659F);color:#fff;border-radius:22px;padding:24px 26px;box-shadow:0 1px 2px rgb(0 0 0/.1),0 18px 36px -16px rgb(0 0 0/.45)}
+.es-hero h2{margin:0;font-size:24px;color:#fff;letter-spacing:-.2px}
+.es-hero p{margin:6px 0 0;color:#CFE6F7;font-size:15px;line-height:1.5}
+.es-bar{height:12px;border-radius:99px;background:rgb(255 255 255/.18);overflow:hidden;margin:14px 0 6px}
+.es-bar i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#FFA25C,#F0601A)}
+.es-k{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:14px}
+.es-k .mk-c span{display:block;font-size:13px;color:#4A6378;font-weight:700}
+.es-k .mk-c b{display:block;font-size:26px;color:#0B2438;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+.es-k .mk-c small{display:block;font-size:13px;color:#4A6378;margin-top:4px;line-height:1.4}
+.es-meta{display:flex;gap:8px;flex-wrap:wrap;margin:0 0 14px}
+.es-meta button{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid #CBDFEE;background:#fff;color:#0B3B60;font-weight:700;cursor:pointer;font:inherit;font-weight:700}
+.es-meta button.on{background:linear-gradient(180deg,#0A659F,#04304F);color:#fff;border-color:#04304F}
+.es-fun{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px}
+.es-fun .mk-c{padding:16px}
+.es-fun .mk-c.pior{border:2px solid #F0601A!important}
+.es-fun .mk-c em{font-style:normal;font-size:12px;font-weight:800;color:#F0601A;letter-spacing:.03em}
+.es-acoes{counter-reset:a;list-style:none;margin:0;padding:0}
+.es-acoes li{counter-increment:a;position:relative;padding:12px 0 12px 46px;border-top:1px solid #E6EFF6;font-size:15px;line-height:1.5;color:#0B2438}
+.es-acoes li:first-child{border-top:0}
+.es-acoes li::before{content:counter(a);position:absolute;left:0;top:12px;width:30px;height:30px;border-radius:10px;background:linear-gradient(180deg,#FFA25C,#F0601A);color:#3A1005;font-weight:800;display:grid;place-items:center}
+.es-acoes li b{color:#0B2438}
+.es-prem{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:10px}
+.es-prem label{font-size:13px;font-weight:700;color:#4A6378}
+.es-prem input{display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:40px;border:1px solid #CBDFEE;border-radius:10px;padding:6px 10px;font:inherit;color:#0B2438}
+.es-suc-f{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:8px;align-items:end}
+.es-suc-f input{min-height:40px;border:1px solid #CBDFEE;border-radius:10px;padding:6px 10px;font:inherit;width:100%;box-sizing:border-box}
+.es-ck label{display:flex;gap:10px;align-items:flex-start;padding:8px 0;font-size:14.5px;color:#24384A;cursor:pointer;line-height:1.45}
+.es-ck input{margin-top:3px;width:17px;height:17px;flex:0 0 17px}
+.es-ck h4{margin:4px 0 2px!important;font-size:14px!important;color:#0A5C99!important}
+.es-ck .pct{font-size:12.5px;font-weight:800;color:#15803D;float:right}
+#es-corpo .es-tabs{grid-template-columns:repeat(auto-fit,minmax(440px,1fr))}
+#es-corpo .es-tabs .mk-c{overflow-x:auto}
+#es-corpo .mk-t td,#es-corpo .mk-t td b{font-size:14.5px!important}
+#es-corpo .mk-t th{font-size:11.5px!important;padding:11px 10px!important}
+#es-corpo .mk-t td{padding:11px 10px!important}
+@media (max-width:900px){.es-niv{grid-template-columns:1fr 1fr}}
+</style>
+<script>
+/* v6.4 · Plano de Escala (só admin). Tudo calculado com os dados do próprio CRM; onde falta dado, a tela diz o que preencher. */
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const L = () => (typeof leads !== 'undefined' && Array.isArray(leads)) ? leads : [];
+  const C = () => (typeof colaboradores !== 'undefined' && Array.isArray(colaboradores)) ? colaboradores : [];
+  const U = () => (typeof user !== 'undefined' && user) ? user : null;
+  const R = n => (typeof formatBRL === 'function') ? formatBRL(Math.round(n || 0)) : 'R$ ' + Math.round(n || 0).toLocaleString('pt-BR');
+  const P = x => (isFinite(x) ? Math.round(x * 100) : 0) + '%';
+  const num = v => typeof v === 'number' ? v : (Number(String(v ?? '').replace(/[^\d,.-]/g, '').replace(/\.(?=\d{3}(\D|$))/g, '').replace(',', '.')) || 0);
+  const hojeISO = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const diasAtras = n => { const d = new Date(); d.setDate(d.getDate() - n); return d.toLocaleDateString('en-CA'); };
+  const aviso = t => { if (typeof showToast === 'function') showToast(t); else alert(t); };
+  async function cfgLer(ch) { try { const r = await get('config', '?select=chave,valor&chave=eq.' + ch); if (r && r[0]) { try { return JSON.parse(r[0].valor); } catch (e) { return r[0].valor; } } } catch (e) {} return null; }
+  async function cfgGravar(ch, v) { const valor = typeof v === 'string' ? v : JSON.stringify(v); const r = await get('config', '?select=chave&chave=eq.' + ch).catch(() => []); if (r && r.length) await patch('config', { valor }, 'chave=eq.' + ch); else await post('config', { chave: ch, valor }); }
+
+  const AGEND = ['Diagnóstico Agendado', 'Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada', 'Fechado'];
+  const REAL = ['Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada', 'Fechado'];
+  const RESP = ['Respondeu', ...AGEND];
+  const dataVenda = l => String(l.data_compra_prevista || l.data_fechamento || l.criado_em || '').slice(0, 10);
+  const CANAL = l => { const s = String(l.utm_source || l.origem || '').toLowerCase(); if (/insta|^ig$|facebook|^fb$|meta/.test(s)) return 'Meta'; if (/google|gads|adwords|cpc/.test(s)) return 'Google'; if (/linkedin/.test(s)) return 'LinkedIn'; if (/mailerfind|e-?mail/.test(s)) return 'E-mail frio'; if (/indica/.test(s)) return 'Indicação'; return 'Orgânico e outros'; };
+  const PAGO = ['Meta', 'Google', 'LinkedIn'];
+  const ehBia = c => /\bbia\b/i.test(String(c.nome || '')) || c.papel === 'ia';
+  const NIVEIS = [
+    [0, 10000, 'Até R$ 10 mil', 'Validar e repetir o método'],
+    [10000, 100000, 'R$ 10 mil a R$ 100 mil', 'Sair do operacional: contratar e automatizar'],
+    [100000, 1000000, 'R$ 100 mil a R$ 1 milhão', 'Cultura: time alinhado e treinado rápido'],
+    [1000000, 10000000, 'R$ 1 a 10 milhões', 'Novos canais e novos produtos'],
+    [10000000, Infinity, 'Acima de R$ 10 milhões', 'Decidir por dados (KPIs)'],
+  ];
+  const CHECK = [
+    ['Para chegar a R$ 100 mil/mês', ['Processo de venda escrito (script + cadência) e seguido por todos', 'A Bia faz a 1ª abordagem de todo lead novo em minutos', 'Cada closer tem meta diária de consultorias e acompanha no Placar', 'Daily preenchido todo dia por todo o time', 'Tarefas vencidas zeradas todo fim de dia']],
+    ['Para chegar a R$ 1 milhão/mês', ['Manual de cultura (missão, visão, valores, como atendemos) publicado em Treino', 'Closer novo atende sozinho em até 7 dias (Treino + Scripts + escuta de consultorias)', 'Entrevista de contratação com perguntas de fit cultural', 'Reunião semanal de números com o time (30 min, sempre no mesmo dia)', 'Casos de sucesso dos alunos registrados e usados nos anúncios']],
+    ['Para passar de R$ 1 milhão/mês', ['Segundo canal pago rodando com CAC dentro do teto', 'Novo produto na escada de valor (ex.: mentoria, certificação, turma empresa)', 'Indicação de alunos como canal fixo, com meta mensal', 'CAC, LTV, conversão por canal e retenção revisados toda semana']],
+  ];
+  const ES = { meta: 100000, prem: null, gastos: null, suc: null, ck: null, carregado: false };
+
+  // ---------- página e menu ----------
+  function garantir() {
+    const u = U(); const nav = document.getElementById('topbar-nav'); const ref = document.getElementById('page-dashboard');
+    if (!u || !nav || !ref) return;
+    if (u.papel !== 'admin') { const b0 = document.getElementById('nav-escala'); if (b0) b0.remove(); return; }
+    if (!document.getElementById('page-escala')) { const p = document.createElement('div'); p.className = 'page'; p.id = 'page-escala'; p.innerHTML = '<div class="page-header"><div><h1 class="page-title" data-kicker="CRM · Gestão">Plano de escala</h1></div></div><div class="mk" id="es-corpo"></div>'; ref.parentElement.appendChild(p); }
+    let b = document.getElementById('nav-escala');
+    if (!b) { b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-escala'; b.setAttribute('onclick', "navigateTo('escala')"); b.textContent = 'Plano de escala'; b.dataset.rotulo = 'Plano de escala'; nav.appendChild(b); }
+    if (b.style.order !== '401') b.style.order = 401;
+  }
+  function embrulharNav() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo._es) return;
+    const o = window.navigateTo;
+    window.navigateTo = function (id) { const r = o.apply(this, arguments); if (id === 'escala') { try { render(); } catch (e) { console.error(e); } [60, 600].forEach(ms => setTimeout(() => { const t = document.querySelector('#page-escala .page-title'); if (t) t.setAttribute('data-kicker', 'CRM · Gestão'); }, ms)); } return r; };
+    for (const k of Object.keys(o)) { try { window.navigateTo[k] = o[k]; } catch (e) {} }
+    window.navigateTo._es = 1; try { navigateTo = window.navigateTo; } catch (e) {}
+  }
+
+  // ---------- números ----------
+  function calcular() {
+    const ls = L(), hoje = hojeISO(), mesAt = hoje.slice(0, 7);
+    const meses = [1, 2, 3].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return d.toLocaleDateString('en-CA').slice(0, 7); });
+    const vendas = ls.filter(l => l.status === 'Fechado');
+    const fatMes = m => vendas.filter(l => dataVenda(l).slice(0, 7) === m).reduce((a, l) => a + num(l.valor_oportunidade), 0);
+    const fatAtual = fatMes(mesAt), fat3 = meses.map(fatMes), media3 = fat3.reduce((a, b) => a + b, 0) / 3;
+    const base = Math.max(media3, fatAtual);
+    const nivel = NIVEIS.findIndex(([a, b]) => base >= a && base < b);
+    // janela de 90 dias (leads criados) e a anterior, para comparar
+    const jan = (ini, fim) => ls.filter(l => { const d = String(l.criado_em || '').slice(0, 10); return d >= ini && d < fim; });
+    const f = arr => { const n = arr.length, resp = arr.filter(l => l.ultima_msg_lead_em || RESP.includes(l.status)).length, ag = arr.filter(l => l.data_diagnostico || AGEND.includes(l.status)).length, re = arr.filter(l => REAL.includes(l.status)).length, ve = arr.filter(l => l.status === 'Fechado').length; return { n, resp, ag, re, ve, tAg: n ? ag / n : 0, tCo: ag ? re / ag : 0, tFe: re ? ve / re : 0, tLv: n ? ve / n : 0 }; };
+    const now = f(jan(diasAtras(90), '9999')), antes = f(jan(diasAtras(180), diasAtras(90)));
+    const v90 = vendas.filter(l => dataVenda(l) >= diasAtras(90) && num(l.valor_oportunidade) > 0);
+    const precoPadrao = (typeof programas !== 'undefined' && programas[0] && programas[0].preco) || 2997;
+    const ticket = v90.length ? v90.reduce((a, l) => a + num(l.valor_oportunidade), 0) / v90.length : precoPadrao;
+    // canais (90 dias)
+    const canais = {};
+    jan(diasAtras(90), '9999').forEach(l => { const k = CANAL(l); const o = canais[k] = canais[k] || { leads: 0, ag: 0, ve: 0, rec: 0 }; o.leads++; if (l.data_diagnostico || AGEND.includes(l.status)) o.ag++; if (l.status === 'Fechado') { o.ve++; o.rec += num(l.valor_oportunidade); } });
+    // produtos (vendas dos últimos 90 dias)
+    const prod = {};
+    vendas.filter(l => dataVenda(l) >= diasAtras(90)).forEach(l => { const k = String(l.programa || l.produto || l.produto_sugerido || 'Não informado').trim() || 'Não informado'; const o = prod[k] = prod[k] || { ve: 0, rec: 0 }; o.ve++; o.rec += num(l.valor_oportunidade); });
+    // LTV e recompra (todas as vendas)
+    const cli = {};
+    vendas.forEach(l => { const t = String(l.telefone || '').replace(/\D/g, '').slice(-11); const k = t.length >= 10 ? 't' + t : (l.email ? 'e' + String(l.email).toLowerCase().trim() : 'i' + l.id); const o = cli[k] = cli[k] || { n: 0, v: 0 }; o.n++; o.v += num(l.valor_oportunidade); });
+    const clis = Object.values(cli), nCli = clis.length, ltv = nCli ? clis.reduce((a, c) => a + c.v, 0) / nCli : 0, recompra = nCli ? clis.filter(c => c.n > 1).length / nCli : 0;
+    // perdas
+    const MAPA = { sem_dinheiro: 'Sem dinheiro', sem_tempo: 'Sem tempo', escolheu_concorrente: 'Escolheu concorrente', nao_respondeu: 'Não respondeu mais', momento_inadequado: 'Momento inadequado' };
+    const perd = {}; ls.filter(l => l.status !== 'Fechado' && (l.status === 'Perdido' || l.motivo_perda) && String(l.criado_em || '').slice(0, 10) >= diasAtras(90)).forEach(l => { const raw = String(l.motivo_perda || '').trim(); const k = raw ? (MAPA[raw] || raw.split(':')[0].trim()) : 'Sem motivo registrado'; if (/^duplicad/i.test(k)) return; perd[k] = (perd[k] || 0) + 1; });
+    // sucesso do aluno: o que a Bia registrou na conversa + o que foi lançado à mão
+    const auto = vendas.filter(l => l.respostas && l.respostas.conquista).map(l => { const q = l.respostas.conquista; return { lead_id: l.id, nome: l.nome, conquista: (q.cargo || (q.tipo === 'promovido' ? 'Promoção' : 'Contratação')), instituicao: q.instituicao || '', data: q.data || String(q.em || '').slice(0, 10), status: q.status || 'pendente', fonte: 'Bia' }; });
+    const sucesso = auto.concat((ES.suc || []).map((x, i) => ({ ...x, fonte: 'Manual', _i: i }))).sort((a, b) => String(b.data || '').localeCompare(String(a.data || '')));
+    // oferta MBA: alunos da Formação (ainda não são do MBA)
+    const mba = vendas.filter(l => !/mba/i.test(String(l.programa || ''))).map(l => { const r = l.respostas || {}; return { id: l.id, nome: l.nome, conq: !!r.conquista, st: (r.mba && r.mba.status) || '', em: r.mba && r.mba.em, ult: l.ultima_msg_lead_em }; })
+      .sort((a, b) => (b.st === 'interesse') - (a.st === 'interesse') || (b.conq - a.conq) || String(b.ult || '').localeCompare(String(a.ult || '')));
+    const alunosMba = vendas.filter(l => /mba/i.test(String(l.programa || ''))).length;
+    // tráfego: gasto do último mês com gasto informado
+    let cpl = 0, gastoMes = 0, mesG = '';
+    for (const m of [mesAt, ...meses]) { const g = Object.values((ES.gastos || {})[m] || {}).reduce((a, x) => a + (Number(x) || 0), 0); if (g > 0) { const lp = ls.filter(l => String(l.criado_em || '').slice(0, 7) === m && PAGO.includes(CANAL(l))).length; if (lp) { cpl = g / lp; gastoMes = g; mesG = m; break; } } }
+    const vendasPagasMesG = mesG ? ls.filter(l => l.status === 'Fechado' && dataVenda(l).slice(0, 7) === mesG && PAGO.includes(CANAL(l))).length : 0;
+    const cac = mesG && vendasPagasMesG ? gastoMes / vendasPagasMesG : 0;
+    const time = { closers: C().filter(c => c.papel === 'closer' && !ehBia(c) && c.suspenso !== true && c.ativo !== false).length, sdrs: C().filter(c => c.papel === 'sdr' && !ehBia(c) && c.suspenso !== true && c.ativo !== false).length };
+    // leads esquecidos: ativos sem contato há 7+ dias
+    const ativos = ls.filter(l => !['Fechado', 'Perdido', 'Nutrição', 'Cancelou (<7 d)'].includes(l.status) && !l.opt_out);
+    const parados = ativos.filter(l => { const u = l.ultimo_contato_em || l.ultima_msg_lead_em || l.atualizado_em || l.criado_em; return u && (Date.now() - new Date(u).getTime()) > 7 * 864e5; }).length;
+    return { fatAtual, fat3, meses, media3, base, nivel, now, antes, ticket, temTicketReal: v90.length > 0, canais, prod, ltv, recompra, nCli, perd, cpl, cac, mesG, gastoMes, time, parados, ativos: ativos.length, sucesso, mba, alunosMba };
+  }
+  function plano(d, meta) {
+    const pr = ES.prem; const t = d.now;
+    const vendas = Math.ceil(meta / Math.max(1, d.ticket));
+    const re = t.tFe > 0 ? Math.ceil(vendas / t.tFe) : null;
+    const ag = re && t.tCo > 0 ? Math.ceil(re / t.tCo) : null;
+    const leadsN = ag && t.tAg > 0 ? Math.ceil(ag / t.tAg) : null;
+    const closers = re ? Math.ceil(re / Math.max(1, pr.cap_closer)) : null;
+    const sdrs = leadsN ? Math.ceil(leadsN / Math.max(1, pr.cap_sdr)) : null;
+    const pagos = leadsN ? Math.ceil(leadsN * (pr.pct_pago / 100)) : null;
+    const invest = pagos && d.cpl ? pagos * d.cpl : null;
+    return { vendas, re, ag, leadsN, closers, sdrs, pagos, invest, porDia: leadsN ? Math.ceil(leadsN / 22) : null, consDia: ag ? Math.ceil(ag / 22) : null };
+  }
+  function acoes(d, p) {
+    const a = [];
+    if (p.closers && p.closers > d.time.closers) a.push('<b>Contratar ' + (p.closers - d.time.closers) + ' closer(s)</b>. Para ' + R(ES.meta) + '/mês são cerca de ' + p.re + ' consultorias realizadas por mês e hoje há ' + d.time.closers + ' closer(s) ativo(s), com ' + ES.prem.cap_closer + ' consultorias por closer no mês. Comece pelo Treino + Scripts para o novo closer atender em até 7 dias.');
+    const quedas = [['agendamento', d.now.tAg, d.antes.tAg], ['comparecimento', d.now.tCo, d.antes.tCo], ['fechamento', d.now.tFe, d.antes.tFe]].filter(([, n, o]) => o > 0 && n < o * 0.9);
+    quedas.forEach(([k, n, o]) => a.push('<b>A taxa de ' + k + ' caiu</b> de ' + P(o) + ' para ' + P(n) + ' (90 dias contra os 90 anteriores). ' + (k === 'comparecimento' ? 'Reforce a confirmação da consultoria (lembrete na véspera e 1 h antes) e ligue para quem faltou no mesmo dia.' : k === 'fechamento' ? 'Revise as consultorias perdidas no Treino e use mais prova social de alunos contratados.' : 'Confira a velocidade da 1ª resposta e as cadências: lead que espera esfria.')));
+    if (d.parados > 0) a.push('<b>' + d.parados + ' lead(s) ativo(s) sem contato há mais de 7 dias.</b> Use o Modo foco no Dashboard ou crie as tarefas em Cadências: é venda que já pagou o custo de aquisição.');
+    if (!d.mesG) a.push('<b>Informe o gasto dos anúncios em Tráfego.</b> Sem ele não dá para calcular custo por lead, CAC e quanto investir para a meta.');
+    else if (ES.prem.teto_cac && d.cac > ES.prem.teto_cac) a.push('<b>CAC acima do teto</b> (' + R(d.cac) + ' contra ' + R(ES.prem.teto_cac) + '). Pause as campanhas marcadas como "Pausar" em Tráfego antes de aumentar a verba.');
+    const interMba = d.mba.filter(x => x.st === 'interesse').length;
+    if (interMba) a.push('<b>' + interMba + ' aluno(s) pediram para conversar sobre o MBA.</b> Abra a lista "Oferta MBA" abaixo e chame hoje: é venda para quem já confia na Academia.');
+    else if (d.mba.length >= 5) a.push('<b>Ofereça o MBA aos alunos da Formação</b>, começando por quem já conquistou a vaga (lista abaixo). A Bia apresenta o MBA na hora certa da conversa e avisa a equipe quando o aluno quer conversar.');
+    if (d.sucesso.length < 10) a.push('<b>Casos de sucesso:</b> ' + d.sucesso.length + ' registrado(s). A Bia pergunta aos alunos como está o processo seletivo e registra sozinha quando contam a conquista; confirme os pendentes no site.');
+    return a.slice(0, 5);
+  }
+
+  // ---------- tela ----------
+  async function render() {
+    const c = document.getElementById('es-corpo'); if (!c) return;
+    if (!ES.carregado) {
+      c.innerHTML = '<div class="mk-sub">Carregando...</div>';
+      ES.prem = Object.assign({ cap_closer: 60, cap_sdr: 400, pct_pago: 60, teto_cac: 900 }, (await cfgLer('escala_premissas')) || {});
+      ES.gastos = (await cfgLer('trafego_gastos')) || {}; ES.suc = (await cfgLer('sucesso_alunos')) || []; ES.ck = (await cfgLer('escala_checklist')) || {};
+      ES.carregado = true;
+    }
+    const d = calcular(), p = plano(d, ES.meta), niv = NIVEIS[Math.max(0, d.nivel)];
+    const prox = ES.meta, pctMeta = Math.min(100, Math.round(100 * d.base / prox));
+    const sem = '<small>Sem dados suficientes nos últimos 90 dias.</small>';
+    const cmp = (n, o) => o > 0 ? (n >= o ? '<span class="mk-tag g">▲ era ' + P(o) + '</span>' : '<span class="mk-tag r">▼ era ' + P(o) + '</span>') : '';
+    const fun = [['Lead → consultoria agendada', d.now.tAg, d.antes.tAg, d.now.ag + ' de ' + d.now.n + ' leads'], ['Agendada → realizada (comparecimento)', d.now.tCo, d.antes.tCo, d.now.re + ' de ' + d.now.ag + ' consultorias'], ['Realizada → venda (fechamento)', d.now.tFe, d.antes.tFe, d.now.ve + ' de ' + d.now.re + ' realizadas'], ['Lead → venda', d.now.tLv, d.antes.tLv, d.now.ve + ' vendas']];
+    const quedaRel = fun.slice(0, 3).map(([, n, o], i) => [i, o > 0 ? n / o : 1]).sort((a, b) => a[1] - b[1]); const pior = quedaRel[0] && quedaRel[0][1] < 0.95 ? quedaRel[0][0] : -1;
+    const ac = acoes(d, p);
+    const canais = Object.entries(d.canais).sort((a, b) => b[1].leads - a[1].leads);
+    const prods = Object.entries(d.prod).sort((a, b) => b[1].rec - a[1].rec);
+    const perd = Object.entries(d.perd).sort((a, b) => b[1] - a[1]).slice(0, 6);
+    const ckTot = CHECK.reduce((a, [, it]) => a + it.length, 0), ckOk = Object.values(ES.ck).filter(Boolean).length;
+    c.innerHTML =
+      '<div class="es-hero"><h2>Nível atual: ' + esc(niv[2]) + ' por mês</h2><p>Desafio deste nível: <b style="color:#fff">' + esc(niv[3]) + '</b>. Faturamento médio dos últimos 3 meses: <b style="color:#fff">' + R(d.media3) + '</b> · mês atual até hoje: <b style="color:#fff">' + R(d.fatAtual) + '</b>.</p>'
+      + '<div class="es-bar"><i style="width:' + pctMeta + '%"></i></div><p style="margin:0">' + pctMeta + '% do caminho até ' + R(prox) + '/mês</p>'
+      + '<div class="es-niv">' + NIVEIS.map((n, i) => '<div class="' + (i === d.nivel ? 'on' : i < d.nivel ? 'ok' : '') + '"><b>' + esc(n[2]) + '</b>' + esc(n[3]) + '</div>').join('') + '</div></div>'
+
+      + '<div class="mk-sec">O que fazer agora</div><div class="mk-sub">Calculado com os números do CRM. Muda sozinho conforme o time avança.</div>'
+      + '<div class="mk-c">' + (ac.length ? '<ol class="es-acoes">' + ac.map(x => '<li>' + x + '</li>').join('') + '</ol>' : '<p>Sem alertas agora. Siga o checklist do nível abaixo.</p>') + '</div>'
+
+      + '<div class="mk-sec">A matemática da meta</div><div class="mk-sub">Quanto precisa entrar no funil para bater a meta, com as taxas reais dos últimos 90 dias e o ticket médio ' + (d.temTicketReal ? 'das vendas recentes' : 'do programa principal (ainda sem vendas recentes com valor)') + ' (' + R(d.ticket) + ').</div>'
+      + '<div class="es-meta">' + [100000, 300000, 1000000].map(m => '<button data-meta="' + m + '" class="' + (ES.meta === m ? 'on' : '') + '">' + R(m) + '/mês</button>').join('') + '</div>'
+      + '<div class="es-k">'
+      + '<div class="mk-c"><span>Vendas por mês</span><b>' + p.vendas + '</b><small>hoje: ' + (d.fat3[0] ? Math.round(d.fat3[0] / d.ticket) : 0) + ' no mês passado</small></div>'
+      + '<div class="mk-c"><span>Consultorias realizadas</span>' + (p.re ? '<b>' + p.re + '</b><small>fechamento atual de ' + P(d.now.tFe) + '</small>' : '<b>—</b>' + sem) + '</div>'
+      + '<div class="mk-c"><span>Consultorias agendadas</span>' + (p.ag ? '<b>' + p.ag + '</b><small>cerca de ' + p.consDia + ' por dia útil</small>' : '<b>—</b>' + sem) + '</div>'
+      + '<div class="mk-c"><span>Leads novos</span>' + (p.leadsN ? '<b>' + p.leadsN.toLocaleString('pt-BR') + '</b><small>cerca de ' + p.porDia + ' por dia útil</small>' : '<b>—</b>' + sem) + '</div>'
+      + '<div class="mk-c"><span>Closers necessários</span>' + (p.closers ? '<b>' + p.closers + '</b><small>hoje: ' + d.time.closers + ' ativo(s)</small>' : '<b>—</b>' + sem) + '</div>'
+      + '<div class="mk-c"><span>SDRs (com a Bia na 1ª abordagem)</span>' + (p.sdrs ? '<b>' + p.sdrs + '</b><small>hoje: ' + d.time.sdrs + ' ativo(s)</small>' : '<b>—</b>' + sem) + '</div>'
+      + '<div class="mk-c"><span>Investimento em anúncios</span>' + (p.invest ? '<b>' + R(p.invest) + '</b><small>' + p.pagos + ' leads pagos × ' + R(d.cpl) + ' por lead</small>' : '<b>—</b><small>Informe o gasto em Tráfego para calcular.</small>') + '</div>'
+      + '</div>'
+      + '<details class="mk-d" style="margin-top:14px"><summary>Premissas do cálculo (ajuste ao seu time)</summary><div class="in"><div class="es-prem">'
+      + '<label>Consultorias por closer no mês<input type="number" min="1" data-p="cap_closer" value="' + ES.prem.cap_closer + '"></label>'
+      + '<label>Leads atendidos por SDR no mês<input type="number" min="1" data-p="cap_sdr" value="' + ES.prem.cap_sdr + '"></label>'
+      + '<label>% dos leads vindos de anúncio<input type="number" min="0" max="100" data-p="pct_pago" value="' + ES.prem.pct_pago + '"></label>'
+      + '<label>Teto de CAC (R$)<input type="number" min="0" data-p="teto_cac" value="' + ES.prem.teto_cac + '"></label>'
+      + '</div><div class="mk-row"><button class="mk-btn p" id="es-prem-salvar">Salvar premissas</button></div></div></details>'
+
+      + '<div class="mk-sec">Funil: onde o dinheiro escapa</div><div class="mk-sub">Leads criados nos últimos 90 dias, comparados com os 90 dias anteriores. Em laranja: a etapa que mais piorou.</div>'
+      + '<div class="es-fun">' + fun.map(([t, n, o, s], i) => '<div class="mk-c' + (i === pior ? ' pior' : '') + '">' + (i === pior ? '<em>GARGALO</em>' : '') + '<span style="display:block;font-size:13px;color:#4A6378;font-weight:700">' + esc(t) + '</span><b style="display:block;font-size:28px;color:#0B2438;margin:6px 0">' + P(n) + '</b><small style="color:#4A6378;font-size:13px">' + esc(s) + '</small><div style="margin-top:6px">' + cmp(n, o) + '</div></div>').join('') + '</div>'
+
+      + '<div class="mk-sec">Indicadores da empresa</div><div class="mk-sub">Os KPIs que decidem a escala: custo para conquistar um aluno, quanto ele deixa ao longo do tempo e de onde vêm as vendas.</div>'
+      + '<div class="es-k">'
+      + '<div class="mk-c"><span>CAC (anúncios)</span><b>' + (d.cac ? R(d.cac) : '—') + '</b><small>' + (d.mesG ? 'gasto de ' + d.mesG.split('-').reverse().join('/') + ' ÷ vendas vindas de anúncio' : 'informe o gasto em Tráfego') + '</small></div>'
+      + '<div class="mk-c"><span>Custo por lead (anúncios)</span><b>' + (d.cpl ? R(d.cpl) : '—') + '</b><small>' + (d.mesG ? R(d.gastoMes) + ' investidos' : 'informe o gasto em Tráfego') + '</small></div>'
+      + '<div class="mk-c"><span>LTV (receita por cliente)</span><b>' + (d.nCli ? R(d.ltv) : '—') + '</b><small>' + d.nCli + ' clientes no CRM</small></div>'
+      + '<div class="mk-c"><span>Clientes que compraram de novo</span><b>' + (d.nCli ? P(d.recompra) : '—') + '</b><small>base para a próxima oferta</small></div>'
+      + '<div class="mk-c"><span>LTV ÷ CAC</span><b>' + (d.cac && d.nCli ? (d.ltv / d.cac).toFixed(1).replace('.', ',') + 'x' : '—') + '</b><small>quanto maior, mais dá para investir em anúncio</small></div>'
+      + '<div class="mk-c"><span>Ticket médio</span><b>' + R(d.ticket) + '</b><small>' + (d.temTicketReal ? 'vendas dos últimos 90 dias' : 'preço do programa principal') + '</small></div>'
+      + '</div>'
+      + '<div class="mk-g es-tabs" style="margin-top:16px">'
+      + '<div class="mk-c"><h3>Conversão por canal (90 dias)</h3><table class="mk-t"><thead><tr><th>Canal</th><th class="n">Leads</th><th class="n">Consult.</th><th class="n">Vendas</th><th class="n">Lead→venda</th></tr></thead><tbody>' + (canais.map(([k, o]) => '<tr><td><span class="mk-tag mk-ch-' + esc(k.toLowerCase().replace(/[^a-z]/g, '')) + '">' + esc(k) + '</span></td><td class="n">' + o.leads + '</td><td class="n">' + o.ag + '</td><td class="n">' + o.ve + '</td><td class="n"><b>' + P(o.leads ? o.ve / o.leads : 0) + '</b></td></tr>').join('') || '<tr><td colspan="5">Sem leads no período.</td></tr>') + '</tbody></table></div>'
+      + '<div class="mk-c"><h3>Receita por produto (90 dias)</h3><table class="mk-t"><thead><tr><th>Produto</th><th class="n">Vendas</th><th class="n">Receita</th></tr></thead><tbody>' + (prods.map(([k, o]) => '<tr><td><b>' + esc(k) + '</b></td><td class="n">' + o.ve + '</td><td class="n">' + R(o.rec) + '</td></tr>').join('') || '<tr><td colspan="3">Sem vendas no período.</td></tr>') + '</tbody></table><p style="font-size:13px;color:#4A6378;margin:10px 0 0">A margem por produto aparece quando o custo das aulas estiver lançado em Financeiro › Professores.</p></div>'
+      + '<div class="mk-c"><h3>Por que perdemos (90 dias)</h3>' + (perd.length ? '<table class="mk-t"><thead><tr><th>Motivo</th><th class="n">Leads</th></tr></thead><tbody>' + perd.map(([k, n]) => '<tr><td>' + esc(k) + '</td><td class="n"><b>' + n + '</b></td></tr>').join('') + '</tbody></table>' : '<p>Nenhuma perda registrada no período.</p>') + '<p style="font-size:13px;color:#4A6378;margin:10px 0 0">Registre sempre o motivo ao marcar Perdido: é o que mostra o que corrigir na oferta e no script.</p></div>'
+      + '</div>'
+
+      + '<div class="mk-sec">Sucesso do aluno</div><div class="mk-sub">A Bia pergunta aos alunos como está o processo seletivo e registra sozinha quando contam a conquista (a equipe confirma no site). Também dá para lançar à mão.</div>'
+      + '<div class="mk-c"><div class="es-k" style="margin-bottom:14px"><div class="mk-c"><span>Conquistas registradas</span><b>' + d.sucesso.length + '</b><small>' + d.sucesso.filter(x => x.fonte === 'Bia').length + ' pela Bia · ' + d.sucesso.filter(x => x.status === 'pendente').length + ' aguardando confirmação</small></div><div class="mk-c"><span>Alunos (vendas no CRM)</span><b>' + d.nCli + '</b><small>' + (d.nCli ? P(d.sucesso.length / d.nCli) + ' com conquista registrada' : '') + '</small></div></div>'
+      + '<details class="mk-d"><summary>Lançar uma conquista à mão</summary><div class="in"><div class="es-suc-f"><input id="es-s-nome" placeholder="Nome do aluno"><input id="es-s-conq" placeholder="Conquista (ex.: Especialista de Investimentos)"><input id="es-s-inst" placeholder="Instituição (ex.: Itaú)"><input id="es-s-link" placeholder="Link do depoimento (opcional)"><button class="mk-btn o" id="es-s-add">Registrar conquista</button></div></div></details>'
+      + (d.sucesso.length ? '<table class="mk-t" style="margin-top:14px"><thead><tr><th>Aluno</th><th>Conquista</th><th>Instituição</th><th>Data</th><th>Origem</th><th></th></tr></thead><tbody>' + d.sucesso.map(s => '<tr><td><b>' + esc(window.aaNomeBonito ? aaNomeBonito(s.nome) : s.nome) + '</b></td><td>' + esc(s.conquista) + '</td><td>' + esc(s.instituicao || '') + '</td><td>' + esc(String(s.data || '').split('-').reverse().join('/')) + '</td><td><span class="mk-tag ' + (s.fonte === 'Bia' ? (s.status === 'pendente' ? 'a' : 'g') : '') + '">' + (s.fonte === 'Bia' ? 'Bia · ' + (s.status === 'pendente' ? 'a confirmar' : esc(s.status)) : 'Manual') + '</span></td><td class="n">' + (s.link && /^https:\/\//.test(s.link) ? '<a class="mk-btn" href="' + esc(s.link) + '" target="_blank" rel="noopener">Depoimento</a> ' : '') + (s.lead_id ? '<button class="mk-btn" data-abrir="' + esc(s.lead_id) + '">Abrir</button>' : '<button class="mk-btn" data-del="' + s._i + '">Remover</button>') + '</td></tr>').join('') + '</tbody></table>' : '<p style="margin:12px 0 0">Nenhuma conquista registrada ainda.</p>') + '</div>'
+
+      + '<div class="mk-sec">Oferta MBA para alunos</div><div class="mk-sub">Próximo passo de quem fez a Formação. A Bia apresenta o MBA nos momentos certos (depois de uma conquista, quando o aluno fala em crescer para Private, Wealth ou liderança) e avisa a equipe quando ele quer conversar.</div>'
+      + '<div class="mk-c"><div class="es-k" style="margin-bottom:14px"><div class="mk-c"><span>Pediram para conversar</span><b>' + d.mba.filter(x => x.st === 'interesse').length + '</b><small>prioridade: chamar hoje</small></div><div class="mk-c"><span>Alunos da Formação elegíveis</span><b>' + d.mba.length + '</b><small>' + d.mba.filter(x => x.conq).length + ' já conquistaram a vaga</small></div><div class="mk-c"><span>Alunos no MBA</span><b>' + d.alunosMba + '</b><small>' + (d.nCli ? P(d.alunosMba / d.nCli) + ' dos clientes' : '') + '</small></div></div>'
+      + (d.mba.length ? '<div class="mk-scroll" style="max-height:420px"><table class="mk-t"><thead><tr><th>Aluno</th><th>Situação</th><th>Última mensagem</th><th></th></tr></thead><tbody>' + d.mba.slice(0, 80).map(x => '<tr><td><b>' + esc(window.aaNomeBonito ? aaNomeBonito(x.nome) : x.nome) + '</b></td><td>' + (x.st === 'interesse' ? '<span class="mk-tag o" style="background:#FFE8D6;color:#B4470B">Quer conversar sobre o MBA</span>' : x.conq ? '<span class="mk-tag g">Conquistou a vaga: momento ideal</span>' : '<span class="mk-tag">Em formação</span>') + '</td><td>' + (x.ult ? esc(new Date(x.ult).toLocaleDateString('pt-BR')) : '—') + '</td><td class="n"><button class="mk-btn' + (x.st === 'interesse' ? ' o' : '') + '" data-conv="' + esc(x.id) + '">Abrir conversa</button></td></tr>').join('') + '</tbody></table></div>' : '<p>Nenhum aluno da Formação no CRM ainda.</p>') + '</div>'
+
+      + '<div class="mk-sec">Checklist dos níveis <span class="mk-tag g" style="vertical-align:4px">' + ckOk + ' de ' + ckTot + '</span></div><div class="mk-sub">O que precisa estar pronto antes de cada salto. Marque quando estiver funcionando de verdade.</div>'
+      + '<div class="mk-g mk-g3">' + CHECK.map(([tit, it], g) => { const ok = it.filter((_, i) => ES.ck[g + '-' + i]).length; return '<div class="mk-c es-ck"><h4>' + esc(tit) + '<span class="pct">' + ok + '/' + it.length + '</span></h4>' + it.map((t, i) => '<label><input type="checkbox" data-ck="' + g + '-' + i + '"' + (ES.ck[g + '-' + i] ? ' checked' : '') + '><span>' + esc(t) + '</span></label>').join('') + '</div>'; }).join('') + '</div>';
+
+    c.querySelectorAll('[data-meta]').forEach(b => b.onclick = () => { ES.meta = Number(b.dataset.meta); render(); });
+    const bp = c.querySelector('#es-prem-salvar'); if (bp) bp.onclick = async () => { c.querySelectorAll('[data-p]').forEach(i => { ES.prem[i.dataset.p] = Math.max(0, Number(i.value) || 0); }); try { await cfgGravar('escala_premissas', ES.prem); aviso('Premissas salvas.'); } catch (e) { aviso('Não consegui salvar: ' + e.message); } render(); };
+    c.querySelectorAll('[data-ck]').forEach(i => i.onchange = async () => { ES.ck[i.dataset.ck] = i.checked; try { await cfgGravar('escala_checklist', ES.ck); } catch (e) { aviso('Não consegui salvar: ' + e.message); } render(); });
+    const ba = c.querySelector('#es-s-add'); if (ba) ba.onclick = async () => {
+      const v = id => (c.querySelector(id).value || '').trim().slice(0, 140);
+      const s = { nome: v('#es-s-nome'), conquista: v('#es-s-conq'), instituicao: v('#es-s-inst'), link: v('#es-s-link'), data: hojeISO() };
+      if (!s.nome || !s.conquista) return aviso('Preencha o nome e a conquista.');
+      if (s.link && !/^https:\/\//.test(s.link)) return aviso('O link precisa começar com https://');
+      ES.suc = [...(ES.suc || []), s]; try { await cfgGravar('sucesso_alunos', ES.suc); aviso('🎉 Conquista registrada.'); } catch (e) { aviso('Não consegui salvar: ' + e.message); } render(); };
+    c.querySelectorAll('[data-abrir]').forEach(b => b.onclick = () => { try { editLead(b.dataset.abrir); } catch (e) {} });
+    c.querySelectorAll('[data-conv]').forEach(b => b.onclick = () => { const id = b.dataset.conv; try { navigateTo('conversas'); } catch (e) {} setTimeout(() => { if (window.aaiAbrir) window.aaiAbrir(String(id)); }, 700); });
+    c.querySelectorAll('[data-del]').forEach(b => b.onclick = async () => { if (!confirm('Remover este caso?')) return; ES.suc.splice(Number(b.dataset.del), 1); try { await cfgGravar('sucesso_alunos', ES.suc); } catch (e) {} render(); });
+  }
+
+  function ciclo() { try { garantir(); embrulharNav(); } catch (e) {} }
+  setInterval(ciclo, 1500); ciclo();
+  window.aaEscala = { render, calcular, plano };
 })();
 </script>
 
@@ -24547,11 +24919,100 @@ body.aa-privado input[type=tel],body.aa-privado input[type=number]{-webkit-text-
   const t = setInterval(() => { if (typeof user !== 'undefined' && user) { clearInterval(t); setTimeout(conferir, 4000); setInterval(conferir, 30 * 60 * 1000); } }, 2000);
 })();
 </script>
-<style id="aa-v63-menu">/* v6.3 · menu lateral com letras maiores */
-#aa-lateral .nav-btn{font-size:17px!important}
-#aa-lateral .nav-btn svg{width:21px!important;height:21px!important}
-#aa-lateral .nav-btn.nav-sub{font-size:16px!important}
-#aa-lateral .nav-grupo{font-size:17.5px!important}
-body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-size:0!important}</style>
+<style id="aa-v64">
+#aa-escolha{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#aa-escolha .aae-box{background:#fff;border-radius:20px;max-width:560px;width:100%;padding:24px;box-shadow:0 30px 60px -20px rgb(0 0 0/.6);color:#0B2438}
+#aa-escolha h3{margin:0 0 4px;font-size:21px}
+#aa-escolha p{margin:0 0 14px;color:#4A6378;font-size:14px}
+#aa-escolha .aae-op{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#aa-escolha .aae-op button{text-align:left;border:1px solid #CBDFEE;background:#F7FBFE;border-radius:12px;padding:11px 14px;font:inherit;font-weight:600;color:#0B2438;cursor:pointer}
+#aa-escolha .aae-op button:hover{background:#0A659F;border-color:#0A659F;color:#fff}
+#aa-escolha .aae-tx{display:block;width:100%;box-sizing:border-box;margin-top:12px;min-height:42px;border:1px solid #CBDFEE;border-radius:12px;padding:8px 12px;font:inherit}
+@media (max-width:600px){#aa-escolha .aae-op{grid-template-columns:1fr}}
+/* v6.4 · acabamento profissional: cartões destacados do fundo, com sombra escura */
+:root{
+  --ceu-sombra-card:0 1px 2px rgb(0 0 0/.10),0 4px 10px -4px rgb(0 0 0/.14),0 18px 36px -16px rgb(0 0 0/.42)!important;
+  --aa-sombra-card:var(--ceu-sombra-card);
+  --aa-sombra-hover:0 2px 4px rgb(0 0 0/.12),0 10px 18px -6px rgb(0 0 0/.20),0 28px 48px -18px rgb(0 0 0/.50);
+}
+/* mesma família de cartão em todo o CRM */
+.mk-c,.mk-step,details.mk-d,.afn-k,.afn-box,.pl-b,.pl-m,.aax .g .k,.aag-sc .g .k,.g > .k,#aa-pma .pma-it,.aa-proj,.ag-item,.aa-r15,.mk-aviso{
+  background:linear-gradient(180deg,#fff,#F8FBFE)!important;border:1px solid rgb(11 59 96/.07)!important;box-shadow:var(--ceu-sombra-card)!important}
+.mk-c,.mk-step,.afn-box,.aa-proj{border-radius:20px!important}
+.mk-step,.pl-b,.aax .g .k,.g > .k,.afn-k{border-radius:18px!important}
+#aa-pma .pma-it,.mk-step,.pl-b,.aax .g .k,.g > .k,.afn-k{transition:transform .18s ease,box-shadow .18s ease}
+#aa-pma .pma-it:hover,.mk-step:hover,.pl-b:hover,.aax .g .k:hover,.g > .k:hover,.afn-k:hover{transform:translateY(-2px);box-shadow:var(--aa-sombra-hover)!important}
+.ag-item{border-left:5px solid #0A6FB8!important}
+
+/* indicadores (Financeiro, Professores, Fila): rótulo legível + número forte */
+.aax .g .k,.g > .k{padding:18px 20px!important}
+.aax .k span,.g > .k > span{font-size:13px!important;color:#4A6378!important;font-weight:700!important;text-transform:none!important;letter-spacing:.1px!important;line-height:1.3}
+.aax .k b,.g > .k > b{display:block;font-size:26px!important;font-weight:800!important;margin-top:6px;font-variant-numeric:tabular-nums;letter-spacing:-.3px}
+
+/* Projeção do mês e pipeline */
+.aa-proj{padding:20px 24px!important}
+.aa-proj > div > div:first-child{font-size:13px!important;letter-spacing:.6px!important;color:#4A6378!important}
+.aa-proj > div > div:nth-child(2){font-size:32px!important;line-height:1.15;margin:4px 0;font-variant-numeric:tabular-nums;letter-spacing:-.5px}
+.aa-proj > div > div:nth-child(3){font-size:15px!important;color:#4A6378!important}
+
+/* Próximas melhores ações */
+#aa-pma .pma-lista{grid-template-columns:repeat(auto-fill,minmax(320px,1fr))!important;gap:14px!important}
+#aa-pma .pma-it{position:relative;padding:16px 44px 16px 16px!important;border-radius:18px!important;align-items:center!important;overflow:hidden}
+#aa-pma .pma-it::before{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#FF8A3D,#F0601A)}
+#aa-pma .pma-it::after{content:"";position:absolute;right:16px;top:50%;width:9px;height:9px;border-right:2.5px solid #7FA3BF;border-top:2.5px solid #7FA3BF;transform:translateY(-50%) rotate(45deg);transition:border-color .18s,right .18s}
+#aa-pma .pma-it:hover::after{border-color:#0A6FB8;right:13px}
+#aa-pma .pma-n{flex:0 0 40px!important;height:40px!important;border-radius:12px!important;font-size:16px!important;background:linear-gradient(180deg,#0A659F,#04304F)!important;box-shadow:0 6px 12px -6px rgb(4 48 79/.6)}
+#aa-pma .pma-it:nth-child(1) .pma-n{background:linear-gradient(180deg,#FFA25C,#F0601A)!important}
+#aa-pma .pma-t b{font-size:16.5px!important;font-weight:750!important;letter-spacing:-.1px}
+#aa-pma .pma-t > span{display:block}
+#aa-pma .pma-t b span{display:inline!important}
+#aa-pma .pma-t > span:not(.pma-mot){font-size:13.5px!important;margin-top:2px!important}
+#aa-pma .pma-mot{margin-top:8px!important;gap:6px!important}
+#aa-pma .pma-mot em{font-size:12px!important;padding:3px 10px!important}
+
+/* Resumo para o Closer */
+.aa-r15{border-radius:18px!important;overflow:hidden}
+.aa-r15-l{grid-template-columns:250px 1fr!important;padding:13px 20px!important;font-size:16px!important;line-height:1.5!important;border-top:1px solid #E6EFF6!important}
+.aa-r15-k{font-size:15.5px!important;font-weight:700!important;color:#16324A!important;letter-spacing:0!important;font-family:inherit!important;display:flex;align-items:center;gap:10px}
+.aa-r15-k svg,.aa-r15-k img{width:20px!important;height:20px!important;flex:0 0 20px}
+.aa-r15-v{color:#0B2438!important}
+.aa-r15-l.destaque{background:linear-gradient(90deg,#EAF4FC,#fff 65%)!important}
+.aa-r15-l.destaque .aa-r15-k{color:#0A5C99!important}
+.aa-rc h3{font-size:22px!important;letter-spacing:-.2px}
+@media (max-width:800px){.aa-r15-l{grid-template-columns:1fr!important;gap:3px!important}}
+
+/* Previsão de receita por etapa e Fila de ligação (Leads › Fila de ligação) */
+#aa-fila-box h2{font-size:21px!important;color:#0B2438;margin:26px 0 10px!important;letter-spacing:-.2px}
+#aa-fila-box .w{background:#FFF8E8!important;border:1px solid #F5DFA8!important;color:#6B4A00!important;border-radius:14px!important;padding:12px 16px!important;font-size:14px!important;line-height:1.5}
+#aa-fila-box table{width:100%;border-collapse:separate!important;border-spacing:0;background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--ceu-sombra-card);border:1px solid rgb(11 59 96/.07);margin-top:10px}
+#aa-fila-box th{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;font-size:12.5px!important;font-weight:700!important;text-transform:uppercase;letter-spacing:.6px;padding:14px 18px!important;text-align:left;white-space:nowrap}
+#aa-fila-box td{padding:14px 18px!important;font-size:15px!important;color:#0B2438;border-top:1px solid #E6EFF6!important;vertical-align:middle!important;font-variant-numeric:tabular-nums}
+#aa-fila-box tr:nth-child(even) td{background:#F7FBFE}
+#aa-fila-box tr:hover td{background:#EAF4FC}
+#aa-fila-box td:first-child{font-weight:700}
+#aa-fila-box td:nth-child(n+2):not(:last-child){white-space:nowrap}
+#aa-fila-box td input[type=number]{width:64px!important;min-height:0!important;height:36px!important;padding:4px 8px!important;text-align:right;border:1px solid #CBDFEE!important;border-radius:10px!important;font:inherit!important;font-weight:700!important;margin-right:4px;vertical-align:middle;background:#fff!important}
+#aa-fila-box td b[style*="16a34a"]{font-size:16px}
+
+/* Tráfego: coluna Campanha organizada */
+.mk-camp{display:flex;flex-direction:column;align-items:flex-start;gap:5px;min-width:180px}
+.mk-camp .mk-tag{margin:0!important;font-size:11.5px!important;letter-spacing:.3px;text-transform:uppercase}
+.mk-camp b{font-size:15px;font-weight:650;color:#0B2438;word-break:break-word}
+.mk-camp i{font-style:normal;font-size:14.5px;color:#6A8296}
+.mk-tag.mk-ch-meta{background:#E8EEFF!important;color:#2A4BD1!important}
+.mk-tag.mk-ch-google{background:#FDECEA!important;color:#B3261E!important}
+.mk-tag.mk-ch-linkedin{background:#E1F1FC!important;color:#075D93!important}
+.mk-tag.mk-ch-orgnicoeoutros,.mk-tag.mk-ch-indicao,.mk-tag.mk-ch-outros{background:#EEF2F5!important;color:#3F5566!important}
+.mk-t td{padding:14px 12px!important}
+.mk-t{border-collapse:separate!important;border-spacing:0;background:#fff;border-radius:18px;overflow:hidden;box-shadow:var(--ceu-sombra-card);border:1px solid rgb(11 59 96/.07)}
+.mk-t th{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;font-size:12.5px!important;text-transform:uppercase;letter-spacing:.5px;padding:13px 12px!important;white-space:nowrap}
+.mk-t tbody tr:nth-child(even) td{background:#F7FBFE}.mk-t tbody tr:hover td{background:#EAF4FC}
+
+/* menu lateral um pouco maior */
+#aa-lateral .nav-btn{font-size:18px!important}
+#aa-lateral .nav-btn.nav-sub{font-size:16.5px!important}
+#aa-lateral .nav-grupo{font-size:18px!important}
+body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-size:0!important}
+</style>
 </body>
 </html>
