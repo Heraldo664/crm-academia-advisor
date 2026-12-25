@@ -477,6 +477,50 @@ table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:18px;back
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;650;700;800&display=swap" rel="stylesheet">
 </head>
 <body>
+<script>
+/* v5.9 · Proteção contra código escondido em textos (XSS): nome, mensagem ou campo vindo de formulário/WhatsApp
+   nunca vira código na tela. Troca < > " por sinais parecidos e bloqueia links "javascript:". */
+(function(){
+  const TAB = new Set(['leads','whatsapp_conversas','whatsapp_interacoes','interacoes_lead','tarefas','historico_status','colaboradores','aa_indicacoes','solicitacoes_senha','audit_log','distribuicao_log','distribuicao_fila','aa_pagamentos','aa_agendamentos','aa_clube_ingressos','aa_chamadas']);
+  const URLC = /^(foto_url|linkedin|linkedin_url|instagram_url|link_meet|link_calendly|link_reagendamento|url|midia_url)$/;
+  function limpaStr(v, k){
+    if (k && URLC.test(k)) {
+      const t = v.trim();
+      if (k === 'foto_url') return /^data:image\/(png|jpe?g|webp|gif);base64,[A-Za-z0-9+/=]+$/.test(t) || /^https:\/\/[^"'<>\s]+$/.test(t) ? t : '';
+      if (/^\s*(javascript|data|vbscript):/i.test(t)) return '';
+    }
+    if (v.indexOf('<') < 0 && v.indexOf('>') < 0 && v.indexOf('"') < 0) return v;
+    let r = v.replace(/</g, '\u2039').replace(/>/g, '\u203A');
+    const j = r.trim()[0];
+    if (j !== '{' && j !== '[') r = r.replace(/"/g, '\u201D');
+    return r;
+  }
+  function limpa(o, k, d){
+    if (d > 6 || o == null) return o;
+    if (typeof o === 'string') return limpaStr(o, k);
+    if (Array.isArray(o)) { for (let i = 0; i < o.length; i++) o[i] = limpa(o[i], k, d + 1); return o; }
+    if (typeof o === 'object') { for (const kk of Object.keys(o)) { if (kk === 'preferencias') continue; o[kk] = limpa(o[kk], kk, d + 1); } return o; }
+    return o;
+  }
+  window.aaLimpar = o => limpa(o, '', 0);
+  const of = window.fetch.bind(window);
+  window.fetch = async function(input, init){
+    const r = await of(input, init);
+    try {
+      const url = typeof input === 'string' ? input : (input && input.url) || '';
+      const m = url.match(/\/rest\/v1\/([a-z_0-9]+)/);
+      if (!m || !TAB.has(m[1]) || !r.ok || r.status === 204) return r;
+      const ct = r.headers.get('content-type') || ''; if (ct.indexOf('json') < 0) return r;
+      const txt = await r.clone().text(); if (!txt) return r;
+      const dados = limpa(JSON.parse(txt), '', 0);
+      return new Response(JSON.stringify(dados), { status: r.status, statusText: r.statusText, headers: r.headers });
+    } catch (e) { return r; }
+  };
+  // dados que já estavam guardados no navegador (cache) também passam pela limpeza
+  setInterval(function(){ try { if (typeof leads !== 'undefined' && Array.isArray(leads)) limpa(leads, '', 0); if (typeof tarefas !== 'undefined' && Array.isArray(tarefas)) limpa(tarefas, '', 0); if (typeof colaboradores !== 'undefined' && Array.isArray(colaboradores)) limpa(colaboradores, '', 0); } catch (e) {} }, 1500);
+})();
+</script>
+
 <!-- BLOQUEIO MOBILE -->
 <div id="mobile-block">
   <div class="mb-box">
@@ -729,6 +773,10 @@ async function enviarPedidoEsqueciSenha() {
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="2" y="2" width="20" height="20" rx="5" ry="5"/><path d="M16 11.37A4 4 0 1 1 12.63 8 4 4 0 0 1 16 11.37z"/><line x1="17.5" y1="6.5" x2="17.51" y2="6.5"/></svg>
       </button>
       <span id="linkedin-btn" style="display:none"></span>
+      <div class="topbar-icon-btn" id="aa-olho-btn" onclick="aaAlternarPrivado()" title="Ocultar números (para gravar a tela)" role="button" aria-pressed="false">
+        <svg class="olho-aberto" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12Z"/><circle cx="12" cy="12" r="3"/></svg>
+        <svg class="olho-fechado" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9.9 4.24A9.1 9.1 0 0 1 12 4c6.4 0 10 8 10 8a17.6 17.6 0 0 1-2.16 3.19"/><path d="M6.6 6.6C3.9 8.3 2 12 2 12s3.6 8 10 8a9.7 9.7 0 0 0 5.4-1.6"/><path d="M14.1 14.1a3 3 0 1 1-4.2-4.2"/><path d="m2 2 20 20"/></svg>
+      </div>
       <div class="topbar-icon-btn" id="notif-bell-btn" onclick="toggleNotifPanel()" title="Notificações">
         <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" style="display:inline-block;vertical-align:-2px;flex-shrink:0"><path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"/><path d="M13.73 21a2 2 0 0 1-3.46 0"/></svg>
         <span class="topbar-icon-badge" id="notif-badge" style="display:none">0</span>
@@ -6200,8 +6248,10 @@ let stLastError = null;
 async function stGet(key){
   stLastError = null;
   try{
+    const tk = (typeof authSession !== 'undefined' && authSession && authSession.access_token) || null;
+    if (!tk) { stLastError = 'sem login'; return null; }   // v5.9: só com login (a tabela não é mais pública)
     const r = await fetch(`${SUPA_URL}/rest/v1/mentor_storage?key=eq.${encodeURIComponent(key)}&select=value`, {
-      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY }
+      headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + tk }
     });
     if(!r.ok) { stLastError = `HTTP ${r.status}: ${(await r.text().catch(()=>'')).slice(0,300)}`; return null; }
     const rows = await r.json();
@@ -6215,7 +6265,7 @@ async function stSet(key, val){
       method: 'POST',
       headers: {
         apikey: SUPA_KEY,
-        Authorization: 'Bearer ' + SUPA_KEY,
+        Authorization: 'Bearer ' + ((typeof authSession !== 'undefined' && authSession && authSession.access_token) || SUPA_KEY),
         'Content-Type': 'application/json',
         'Prefer': 'resolution=merge-duplicates'
       },
@@ -7666,7 +7716,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '5.6'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '6.2'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -7772,8 +7822,45 @@ async function garantirSessaoValida() {
 // linha gravada ("return=minimal") — o registro é salvo do mesmo jeito.
 const TABELAS_SO_REGISTRO = { audit_log: true, historico_status: true, interacoes_lead: true };
 
+// v5.9: a tabela colaboradores não entrega mais a senha antiga nem o token de sessão de ninguém.
+// A própria sessão é conferida por uma função segura (minha_sessao) e o admin vê só "sessão ativa: sim/não".
+const COLAB_COLS = 'id,nome,papel,iniciais,criado_em,foto_url,linkedin_url,ultima_atividade,instagram_url,ultimo_login,ultimo_device,suspenso,auth_user_id,cota_leads,ativo,ve_todos_leads,preferencias,email';
+async function aaRpc(fn, args) {
+  const tk = (authSession && authSession.access_token) ? authSession.access_token : SUPA_KEY;
+  const r = await fetch(`${SUPA_URL}/rest/v1/rpc/${fn}`, { method: 'POST', headers: { apikey: SUPA_KEY, Authorization: 'Bearer ' + tk, 'Content-Type': 'application/json' }, body: JSON.stringify(args || {}) });
+  if (!r.ok) { const e = await r.json().catch(() => ({ message: r.status })); throw new Error(e.message || r.status); }
+  return r.json();
+}
 async function supa(path, method = 'GET', body = null, extra = '', opcoes = null) {
   await garantirSessaoValida();
+  if (path.split('?')[0] === 'colaboradores' && !(opcoes && opcoes._colab)) {
+    let full = path + (extra || '');
+    const so = { ...(opcoes || {}), _colab: true };
+    if (method === 'GET' && /select=[^&]*session_token/.test(full)) {
+      try { const rows = await aaRpc('minha_sessao'); return Array.isArray(rows) ? rows : (rows ? [rows] : []); }
+      catch (e) { return supa(full, 'GET', null, '', so); }   // antes de rodar o SQL 60: leitura direta, como antes
+    }
+    if (method !== 'GET') {
+      if (body && body.session_token === 'ativa') { body = { ...body }; delete body.session_token; }
+      const semSel = full.replace(/([?&])select=[^&]*&?/, '$1').replace(/[?&]$/, '');
+      const r0 = await supa(semSel, method, body, '', { ...so, minimal: true });
+      if (method === 'PATCH' && !(opcoes && opcoes.minimal)) {
+        const filtro = semSel.split('?')[1] || '';
+        const rows = await supa('colaboradores?' + filtro + (filtro ? '&' : '') + 'select=' + COLAB_COLS, 'GET', null, '', so) || [];
+        rows.forEach(c => { if (typeof user !== 'undefined' && user && String(c.id) === String(user.id)) c.session_token = user.session_token; });
+        return rows;
+      }
+      return r0;
+    }
+    if (/select=\*/.test(full)) full = full.replace(/select=\*/, 'select=' + COLAB_COLS);
+    else if (!/[?&]select=/.test(full)) full += (full.includes('?') ? '&' : '?') + 'select=' + COLAB_COLS;
+    const lista = await supa(full, 'GET', null, '', so);
+    if (typeof user !== 'undefined' && user && user.papel === 'admin' && !/auth_user_id=eq|[?&]id=eq/.test(full)) {
+      try { const ativas = await aaRpc('sessoes_ativas'); const on = new Set((ativas || []).filter(x => x.ativa).map(x => String(x.id))); (lista || []).forEach(c => { c.session_token = on.has(String(c.id)) ? 'ativa' : null; }); } catch (e) {}
+    }
+    (lista || []).forEach(c => { if (typeof user !== 'undefined' && user && String(c.id) === String(user.id) && user.session_token) c.session_token = user.session_token; });
+    return lista;
+  }
   const url = `${SUPA_URL}/rest/v1/${path}${extra}`;
   const tokenAtivo = (authSession && authSession.access_token) ? authSession.access_token : SUPA_KEY;
   const tabelaReq = path.split('?')[0];
@@ -17274,7 +17361,7 @@ async function idbGet(key) {
     return new Promise(function(resolve) {
       var tx   = db.transaction(IDB_STORE, 'readonly');
       var req  = tx.objectStore(IDB_STORE).get(key);
-      req.onsuccess = function() { resolve(req.result || null); };
+      req.onsuccess = function() { var v = req.result || null; try { if (v && v.value && window.aaLimpar) window.aaLimpar(v.value); } catch (e) {} resolve(v); };
       req.onerror   = function() { resolve(null); };
     });
   } catch(e) { return null; }
@@ -23608,5 +23695,829 @@ body:has(#login-screen:not([style*="none"])) #aa-lateral,body:has(#login-screen:
 })();
 </script>
 
+<style id="aa-ficha58">
+/* ===== v5.8 · Ficha do lead em painel lateral + Resumo + Linha do tempo + Próximas melhores ações ===== */
+:root{--fx-w:min(820px,52vw)}
+@media (min-width:1100px){
+  #modal-lead.open{background:transparent!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;pointer-events:none;align-items:stretch!important;justify-content:flex-end!important;padding:0!important}
+  #modal-lead.open .modal{pointer-events:auto;position:fixed!important;top:0;right:0;bottom:0;width:var(--fx-w)!important;max-width:none!important;height:100vh!important;max-height:none!important;margin:0!important;border-radius:22px 0 0 22px!important;
+    display:flex!important;flex-direction:column;padding:0!important;overflow:hidden!important;box-shadow:-24px 0 60px -20px rgb(4 48 79/.45)!important;animation:fxEntra .22s ease-out}
+  body.ficha-aberta main.content{margin-right:var(--fx-w)!important;transition:margin-right .2s}
+  body.ficha-aberta #page-leads .table-wrap{max-width:100%}
+}
+@media (max-width:1099px){
+  #modal-lead.open.fx-on{padding:0!important;align-items:stretch!important}
+  #modal-lead.open.fx-on .modal{display:flex!important;flex-direction:column;width:100%!important;max-width:none!important;height:100dvh!important;max-height:100dvh!important;margin:0!important;border-radius:0!important;padding:0!important;overflow:hidden!important}
+  #modal-lead .fx-topo{padding:12px 14px 0}
+  #modal-lead .fx-corpo{padding:14px}
+  #modal-lead .fx-acoes{gap:6px;flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}
+  #modal-lead .fx-ac{flex:0 0 auto;min-height:36px;padding:0 10px;font-size:13px}
+  #modal-lead .fx-abas button{padding:9px 10px;font-size:13.5px;white-space:nowrap}
+  #modal-lead .modal-actions{padding:10px 14px!important}
+}
+@keyframes fxEntra{from{transform:translateX(40px);opacity:.4}to{transform:none;opacity:1}}
+#modal-lead .fx-corpo{flex:1;overflow:auto;padding:18px 24px 24px}
+#modal-lead .modal-actions{position:sticky;bottom:0;z-index:3;margin:0!important;padding:12px 24px!important;background:#fff!important;border-top:1px solid #DCEAF4!important}
+#modal-lead.fx-on .modal-title{display:none!important}
+#modal-lead.fx-on .modal-lead-cols{display:grid!important;grid-template-columns:1fr!important;gap:16px!important}
+#modal-lead.fx-on .modal-lead-col{width:auto!important;max-width:none!important}
+.fx-topo{padding:16px 24px 0;background:linear-gradient(180deg,#F3F9FE,#fff);border-bottom:1px solid #DCEAF4}
+.fx-l1{display:flex;align-items:center;gap:10px}
+.fx-nome{flex:1;min-width:0;font-size:21px;font-weight:750;color:#0B2438;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.fx-modo{font-size:12px;font-weight:700;color:#075D93;background:#E1F1FC;border:1px solid #BBDDF3;border-radius:999px;padding:2px 10px;white-space:nowrap}
+.fx-ib{width:38px;height:38px;border-radius:11px;border:1px solid #CBDFEE;background:#fff;color:#0B3B60;display:grid;place-items:center;cursor:pointer;font-size:18px;line-height:1;box-shadow:0 1px 2px rgb(4 48 79/.08)}
+.fx-ib:hover:not(:disabled){border-color:#7DB9E2;color:#0B7CC2}
+.fx-ib:disabled{opacity:.35;cursor:default}
+.fx-l2{display:flex;flex-wrap:wrap;gap:6px;margin:8px 0 12px;align-items:center}
+.fx-chip{font-size:12.5px;font-weight:650;border-radius:999px;padding:2px 10px;background:#EEF6FC;color:#0B3B60;border:1px solid #D7E8F3}
+.fx-chip.q{background:#E7F7EE;color:#15803D;border-color:#BFE6CF}.fx-chip.m{background:#FEF3E2;color:#B45309;border-color:#F6D9AE}.fx-chip.f{background:#EEF2F7;color:#475569}
+.fx-acoes{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.fx-ac{display:inline-flex;align-items:center;gap:7px;min-height:38px;padding:0 13px;border-radius:11px;border:1px solid #CBDFEE;background:linear-gradient(180deg,#fff,#F4F9FD);color:#0B3B60;font-weight:650;font-size:14px;cursor:pointer;box-shadow:0 1px 2px rgb(4 48 79/.08)}
+.fx-ac:hover{border-color:#7DB9E2;color:#0B7CC2}
+.fx-ac svg{width:16px;height:16px}
+.fx-ac.wa{background:linear-gradient(180deg,#22C55E,#15803D);border-color:#15803D;color:#fff}
+.fx-abas{display:flex;gap:4px}
+.fx-abas button{border:0;background:transparent;padding:10px 14px;font-weight:650;font-size:14.5px;color:#4A6378;border-bottom:3px solid transparent;cursor:pointer}
+.fx-abas button:hover{color:#0B7CC2}
+.fx-abas button.on{color:#0B2438;border-bottom-color:#FF8A3D}
+#modal-lead[data-aba="resumo"] .modal-lead-cols,#modal-lead[data-aba="tempo"] .modal-lead-cols{display:none!important}
+#modal-lead:not([data-aba="resumo"]) .fx-resumo,#modal-lead:not([data-aba="tempo"]) .fx-tempo{display:none}
+#modal-lead:not(.fx-on) .fx-resumo,#modal-lead:not(.fx-on) .fx-tempo{display:none}
+.fx-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media (max-width:1300px){.fx-grid{grid-template-columns:1fr}}
+.fx-card{background:#fff;border:1px solid #DCEAF4;border-radius:16px;padding:16px;box-shadow:0 1px 2px rgb(4 48 79/.06)}
+.fx-card h4{margin:0 0 10px;font-size:13px;font-weight:750;color:#4A6378;letter-spacing:.02em}
+.fx-alerta{border-color:#F5C2BD;background:#FFF5F4}
+.fx-alerta h4{color:#C2261C}
+.fx-big{font-size:26px;font-weight:800;color:#0B2438}
+.fx-sub{font-size:13px;color:#4A6378;margin-top:2px}
+.fx-ck{list-style:none;margin:0;padding:0;display:grid;gap:7px}
+.fx-ck li{display:flex;gap:9px;align-items:flex-start;font-size:14px;color:#0B2438}
+.fx-ck li i{flex:0 0 20px;height:20px;border-radius:50%;display:grid;place-items:center;font-style:normal;font-size:12px;font-weight:800;background:#EEF2F7;color:#94A3B8}
+.fx-ck li.ok i{background:#15803D;color:#fff}
+.fx-ck li small{display:block;color:#4A6378;font-size:12.5px}
+.fx-por{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.fx-btn{margin-top:10px;min-height:38px;padding:0 14px;border-radius:11px;border:0;background:linear-gradient(180deg,#0A659F,#04304F);color:#fff;font-weight:650;cursor:pointer}
+.fx-tl{position:relative;margin:0;padding:0 0 0 22px;list-style:none}
+.fx-tl:before{content:"";position:absolute;left:7px;top:4px;bottom:4px;width:2px;background:#DCEAF4}
+.fx-tl li{position:relative;margin:0 0 12px}
+.fx-tl li:before{content:"";position:absolute;left:-20px;top:5px;width:12px;height:12px;border-radius:50%;background:#fff;border:3px solid var(--c,#0B7CC2)}
+.fx-tl .q{font-size:12px;color:#4A6378;font-weight:600}
+.fx-tl .t{font-size:14px;color:#0B2438;line-height:1.45;white-space:pre-wrap;word-break:break-word}
+.fx-tl .tag{font-size:11px;font-weight:700;border-radius:999px;padding:1px 8px;margin-right:6px;background:#EEF6FC;color:#075D93}
+.fx-filtros{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:12px}
+.fx-filtros button{border:1px solid #CBDFEE;background:#fff;border-radius:999px;padding:4px 12px;font-size:13px;font-weight:650;color:#0B3B60;cursor:pointer}
+.fx-filtros button.on{background:#0B3B60;color:#fff;border-color:#0B3B60}
+/* Próximas melhores ações (Dashboard) */
+#aa-pma{margin:0 0 22px}
+#aa-pma .pma-cab{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:10px}
+#aa-pma h2{margin:0;font-size:22px;color:#0B2438}
+#aa-pma .pma-cab p{margin:2px 0 0;color:#4A6378;font-size:14px}
+#aa-pma .pma-foco{min-height:42px;padding:0 18px;border-radius:12px;border:0;background:linear-gradient(180deg,#FFA25C,#FF7A2F);color:#3A1005;font-weight:750;cursor:pointer;box-shadow:0 6px 14px -6px rgb(255 122 47/.6)}
+#aa-pma .pma-lista{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}
+#aa-pma .pma-it{display:flex;gap:12px;align-items:flex-start;text-align:left;background:#fff;border:1px solid #DCEAF4;border-radius:16px;padding:12px 14px;cursor:pointer;box-shadow:0 1px 2px rgb(4 48 79/.06);font:inherit}
+#aa-pma .pma-it:hover{border-color:#7DB9E2;box-shadow:0 6px 16px -8px rgb(11 124 194/.4)}
+#aa-pma .pma-n{flex:0 0 30px;height:30px;border-radius:10px;display:grid;place-items:center;background:#0B3B60;color:#fff;font-weight:800;font-size:14px}
+#aa-pma .pma-t{flex:1;min-width:0}
+#aa-pma .pma-t b{display:block;font-size:15px;color:#0B2438;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aa-pma .pma-t span{display:block;font-size:12.5px;color:#4A6378;margin-top:1px}
+#aa-pma .pma-mot{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#aa-pma .pma-mot em{font-style:normal;font-size:11.5px;font-weight:700;border-radius:999px;padding:1px 8px;background:#EEF6FC;color:#075D93}
+#aa-pma .pma-mot em.r{background:#FDECEA;color:#C2261C}#aa-pma .pma-mot em.g{background:#E7F7EE;color:#15803D}#aa-pma .pma-mot em.a{background:#FEF3E2;color:#B45309}
+#aa-pma .pma-vazio{padding:16px;border:1px dashed #BBDDF3;border-radius:14px;color:#4A6378;background:#F7FBFE}
+.fx-semprox{display:inline-block;margin-left:6px;font-size:11px;font-weight:750;color:#C2261C;background:#FDECEA;border:1px solid #F5C2BD;border-radius:999px;padding:1px 7px;vertical-align:2px}
+</style>
+<script>
+/* v5.8 · Ficha lateral, Resumo, Linha do tempo e Próximas melhores ações (camada visual: usa as mesmas funções e dados do CRM) */
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[c]));
+  const L = () => (typeof leads !== 'undefined' && Array.isArray(leads)) ? leads : [];
+  const T = () => (typeof tarefas !== 'undefined' && Array.isArray(tarefas)) ? tarefas : [];
+  const FECHADOS = ['Fechado', 'Perdido', 'Cancelou (<7 d)'];
+  const ic = {
+    wa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M7.9 20A9 9 0 1 0 4 16.1L2 22Z"/></svg>',
+    tel: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.9v3a2 2 0 0 1-2.2 2 19.8 19.8 0 0 1-8.6-3.1 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.1 4.2 2 2 0 0 1 4.1 2h3a2 2 0 0 1 2 1.7c.1.9.4 1.8.7 2.7a2 2 0 0 1-.5 2.1L8 9.8a16 16 0 0 0 6 6l1.3-1.3a2 2 0 0 1 2.1-.4c.9.3 1.8.6 2.7.7a2 2 0 0 1 1.7 2Z"/></svg>',
+    cal: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="18" rx="2"/><path d="M16 2v4M8 2v4M3 10h18"/></svg>',
+    etapa: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg>',
+    tar: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3L22 4"/><path d="M21 12v7a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11"/></svg>'
+  };
+  const hoje = () => { const d = new Date(); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
+  const dias = iso => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : null;
+  const ha = iso => { if (!iso) return '—'; const m = Math.round((Date.now() - new Date(iso).getTime()) / 6e4); if (m < 60) return 'há ' + Math.max(1, m) + ' min'; const h = Math.round(m / 60); if (h < 48) return 'há ' + h + ' h'; return 'há ' + Math.round(h / 24) + ' dias'; };
+  const dataBR = iso => { try { return new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
+
+  // ---------- próxima tarefa e prioridade ----------
+  function proxTarefa(id) {
+    return T().filter(t => String(t.lead_id) === String(id) && !t.concluida && t.data)
+      .sort((a, b) => (a.data + (a.hora || '')).localeCompare(b.data + (b.hora || '')))[0] || null;
+  }
+  function aberto(l) { return l && !FECHADOS.includes(l.status) && !l.opt_out; }
+  function prioridade(l) {
+    const mot = []; let p = 0; const hj = hoje();
+    const sc = Number(l.score) || 0; p += sc * 0.4;
+    if (l.faixa === 'A') mot.push(['Quente', 'g']);
+    if (l.data_diagnostico && String(l.data_diagnostico).slice(0, 10) === hj) { p += 40; mot.push(['Consultoria hoje', 'g']); }
+    const msg = l.ultima_msg_lead_em; const hMsg = msg ? (Date.now() - new Date(msg).getTime()) / 36e5 : null;
+    const ultInt = l.ultima_interacao ? new Date(l.ultima_interacao).getTime() : 0;
+    if (hMsg != null && hMsg < 24 && new Date(msg).getTime() > ultInt) { p += 30; mot.push(['Esperando resposta', 'r']); }
+    else if (hMsg != null && hMsg < 24) { p += 12; mot.push(['Escreveu nas últimas 24 h', '']); }
+    const t = proxTarefa(l.id);
+    if (t && t.data < hj) { p += 22; mot.push(['Tarefa vencida', 'r']); }
+    else if (t && t.data === hj) { p += 12; mot.push(['Tarefa hoje', 'a']); }
+    if (!t && !(l.data_diagnostico && String(l.data_diagnostico).slice(0, 10) >= hj)) { p += 8; mot.push(['Sem próximo passo', 'r']); }
+    if (Number(l.valor_oportunidade) >= 10000) { p += 5; mot.push(['Valor alto', '']); }
+    return { p, mot };
+  }
+  function fila() {
+    return L().filter(aberto).map(l => ({ l, ...prioridade(l) })).filter(o => o.p >= 12).sort((a, b) => b.p - a.p);
+  }
+  window.aaFilaPrioridade = fila;
+
+  // ---------- ficha lateral ----------
+  let lista = [], modoFoco = false, listaFixa = false, cacheTempo = {}, filtroTempo = 'tudo';
+  function modal() { return document.getElementById('modal-lead'); }
+  function leadAtual() { const id = ($('#l-id') || {}).value; return id ? L().find(l => String(l.id) === String(id)) : null; }
+  function montar() {
+    const m = modal(); if (!m || m.dataset.fx) return; m.dataset.fx = 1;
+    const box = $('.modal', m); if (!box) return;
+    const topo = document.createElement('div'); topo.className = 'fx-topo';
+    topo.innerHTML = '<div class="fx-l1"><button type="button" class="fx-ib" data-fx="ant" title="Lead anterior (Alt + ↑)">‹</button><button type="button" class="fx-ib" data-fx="prox" title="Próximo lead (Alt + ↓)">›</button><div class="fx-nome"></div><span class="fx-modo" style="display:none"></span><button type="button" class="fx-ib" data-fx="fechar" title="Fechar (Esc)">✕</button></div>'
+      + '<div class="fx-l2"></div>'
+      + '<div class="fx-acoes"><button type="button" class="fx-ac wa" data-fx="wa">' + ic.wa + 'WhatsApp</button><button type="button" class="fx-ac" data-fx="tel">' + ic.tel + 'Ligar</button><button type="button" class="fx-ac" data-fx="agendar">' + ic.cal + 'Agendar</button><button type="button" class="fx-ac" data-fx="etapa">' + ic.etapa + 'Mudar etapa</button><button type="button" class="fx-ac" data-fx="tarefa">' + ic.tar + 'Próxima tarefa</button></div>'
+      + '<div class="fx-abas"><button type="button" data-aba="resumo">Resumo</button><button type="button" data-aba="ficha">Ficha completa</button><button type="button" data-aba="tempo">Linha do tempo</button></div>';
+    const corpo = document.createElement('div'); corpo.className = 'fx-corpo';
+    const acoes = $('.modal-actions', box);
+    [...box.children].forEach(ch => { if (ch !== acoes) corpo.appendChild(ch); });
+    corpo.insertAdjacentHTML('afterbegin', '<div class="fx-resumo"></div><div class="fx-tempo"></div>');
+    box.insertBefore(topo, acoes); box.insertBefore(corpo, acoes);
+    topo.addEventListener('click', e => { const b = e.target.closest('[data-fx],[data-aba]'); if (!b) return; if (b.dataset.aba) return aba(b.dataset.aba); acao(b.dataset.fx); });
+    new MutationObserver(() => { const on = m.classList.contains('open'); document.body.classList.toggle('ficha-aberta', on && m.classList.contains('fx-on')); if (!on) { modoFoco = false; listaFixa = false; } }).observe(m, { attributes: true, attributeFilter: ['class'] });
+  }
+  function aba(k) {
+    const m = modal(); m.dataset.aba = k;
+    m.querySelectorAll('.fx-abas button').forEach(b => b.classList.toggle('on', b.dataset.aba === k));
+    const c = $('.fx-corpo', m); if (c) c.scrollTop = 0;
+    const l = leadAtual(); if (!l) return;
+    if (k === 'resumo') resumo(l); if (k === 'tempo') tempo(l);
+  }
+  function acao(k) {
+    const l = leadAtual();
+    if (k === 'fechar') return fechar();
+    if (k === 'ant' || k === 'prox') return navegar(k === 'prox' ? 1 : -1);
+    if (!l) return;
+    if (k === 'wa') { const id = String(l.id); fecharDireto(); try { navigateTo('conversas'); } catch (e) {} setTimeout(() => { if (window.aaiAbrir) window.aaiAbrir(id); }, 700); return; }
+    if (k === 'tel') { const t = String(l.telefone || '').replace(/\D/g, ''); if (!t) return aviso('Este lead não tem telefone.'); window.location.href = 'tel:+' + (t.length <= 11 ? '55' + t : t); return; }
+    if (k === 'agendar') { aba('ficha'); setTimeout(() => { const d = $('#l-data-diag'); if (d) { d.scrollIntoView({ block: 'center', behavior: 'smooth' }); d.focus(); } }, 60); return; }
+    if (k === 'etapa') { aba('ficha'); setTimeout(() => { const s = $('#l-status'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.focus(); } }, 60); return; }
+    if (k === 'tarefa') { if (typeof openTarefaModal === 'function') openTarefaModal(l.id, l.nome || ''); }
+  }
+  function aviso(t) { if (typeof showToast === 'function') showToast(t); else alert(t); }
+  function sujo() { return !!window._leadModalSujo; }
+  function podeSair() { return !sujo() || confirm('Há alterações não salvas nesta ficha. Sair sem salvar?'); }
+  function fecharDireto() { const m = modal(); if (m) m.classList.remove('open'); }
+  function fechar() { if (!podeSair()) return; window._leadModalSujo = false; fecharDireto(); }
+  function navegar(dir) {
+    const l = leadAtual(); if (!l || !lista.length) return;
+    const i = lista.indexOf(String(l.id)); const j = i + dir; if (i < 0 || j < 0 || j >= lista.length) return;
+    if (!podeSair()) return;
+    const prox = L().find(x => String(x.id) === lista[j]); if (!prox) return;
+    window._leadModalSujo = false;
+    if (typeof editLead === 'function') editLead(prox.id); else openLeadModal(prox);
+  }
+  function chips(l) {
+    const fx = { A: ['q', 'Quente'], B: ['m', 'Morno'], C: ['f', 'Nutrição'] }[l.faixa];
+    const t = proxTarefa(l.id);
+    return [
+      l.status ? '<span class="fx-chip">' + esc(l.status) + '</span>' : '',
+      fx ? '<span class="fx-chip ' + fx[0] + '">' + fx[1] + (l.score != null ? ' · nota ' + esc(l.score) : '') + '</span>' : '',
+      l.origem ? '<span class="fx-chip">' + esc(l.origem) + '</span>' : '',
+      l.valor_oportunidade ? '<span class="fx-chip">' + esc(typeof formatBRL === 'function' ? formatBRL(l.valor_oportunidade) : 'R$ ' + l.valor_oportunidade) + '</span>' : '',
+      (!t && aberto(l)) ? '<span class="fx-chip" style="background:#FDECEA;color:#C2261C;border-color:#F5C2BD">Sem próximo passo</span>' : ''
+    ].join('');
+  }
+  function atualizarTopo(l) {
+    const m = modal(); const nome = $('.fx-nome', m), l2 = $('.fx-l2', m), modo = $('.fx-modo', m);
+    nome.textContent = l ? (l.nome || 'Lead') : 'Novo lead';
+    l2.innerHTML = l ? chips(l) : '<span class="fx-chip">Preencha os dados e salve</span>';
+    m.querySelectorAll('.fx-acoes, .fx-abas').forEach(e => e.style.display = l ? '' : 'none');
+    const i = l ? lista.indexOf(String(l.id)) : -1;
+    $('[data-fx="ant"]', m).disabled = !(i > 0); $('[data-fx="prox"]', m).disabled = !(i >= 0 && i < lista.length - 1);
+    if (modoFoco && i >= 0) { modo.style.display = ''; modo.textContent = 'Modo foco · ' + (i + 1) + ' de ' + lista.length; } else modo.style.display = 'none';
+  }
+  function resumo(l) {
+    const c = $('#modal-lead .fx-resumo'); if (!c) return;
+    const r = l.respostas || {}; const q = r._qualif || {}; const cp = r._compromisso || {};
+    const PRZ = { ate_3_meses: 'até 3 meses', '3_a_6_meses': '3 a 6 meses', mais_de_6_meses: 'mais de 6 meses', sem_prazo: 'sem prazo' };
+    const itens = [
+      ['Objetivo (cargo ou oportunidade)', q.oportunidade || l.principal_objetivo || l.objetivo],
+      ['Certificação', q.certificacao || l.certificacoes],
+      ['Já trabalha em banco ou investimentos', q.ja_trabalha_banco === true ? 'sim' : q.ja_trabalha_banco === false ? 'não' : (q.bancaria === true ? 'sim' : '')],
+      ['Entendeu o objetivo da consultoria', cp.explicou ? 'sim' : ''],
+      ['Conquista é prioridade', cp.resposta ? String(cp.resposta) : ''],
+      ['Prazo para conquistar', PRZ[cp.prazo] || cp.prazo || ''],
+      ['Consultoria agendada', l.data_diagnostico ? dataBR(l.data_diagnostico) : '']
+    ];
+    const feitos = itens.filter(x => x[1]).length;
+    const t = proxTarefa(l.id); const pr = prioridade(l);
+    const semPasso = !t && aberto(l);
+    c.innerHTML = '<div class="fx-grid">'
+      + '<div class="fx-card ' + (semPasso ? 'fx-alerta' : '') + '"><h4>PRÓXIMO PASSO</h4>' + (t
+          ? '<div class="fx-big" style="font-size:18px">' + esc(t.titulo || t.tipo) + '</div><div class="fx-sub">' + esc(t.data.split('-').reverse().join('/')) + (t.hora ? ' às ' + esc(String(t.hora).slice(0, 5)) : '') + (t.data < hoje() ? ' · <b style="color:#C2261C">vencida</b>' : '') + '</div>'
+          : (aberto(l) ? '<div class="fx-sub" style="color:#C2261C;font-weight:650">Este lead está sem próximo passo com data.</div>' : '<div class="fx-sub">Lead encerrado.</div>'))
+        + (aberto(l) ? '<button type="button" class="fx-btn" data-fxr="tarefa">' + (t ? 'Nova tarefa' : 'Criar próxima tarefa') + '</button>' : '') + '</div>'
+      + '<div class="fx-card"><h4>PRIORIDADE AGORA</h4><div class="fx-big">' + Math.round(pr.p) + '</div><div class="fx-sub">quanto maior, mais urgente</div><div class="fx-por">' + (pr.mot.length ? pr.mot.map(([t2, k]) => '<span class="fx-chip ' + (k === 'r' ? '' : k === 'g' ? 'q' : k === 'a' ? 'm' : '') + '"' + (k === 'r' ? ' style="background:#FDECEA;color:#C2261C;border-color:#F5C2BD"' : '') + '>' + esc(t2) + '</span>').join('') : '<span class="fx-sub">sem urgência</span>') + '</div></div>'
+      + '<div class="fx-card"><h4>QUALIFICAÇÃO · ' + feitos + ' de ' + itens.length + '</h4><ul class="fx-ck">' + itens.map(([k, v]) => '<li class="' + (v ? 'ok' : '') + '"><i>' + (v ? '✓' : '') + '</i><span>' + esc(k) + (v ? '<small>' + esc(v) + '</small>' : '<small>a confirmar</small>') + '</span></li>').join('') + '</ul></div>'
+      + '<div class="fx-card"><h4>SITUAÇÃO</h4><ul class="fx-ck">'
+        + '<li class="ok"><i>•</i><span>Etapa<small>' + esc(l.status || '—') + '</small></span></li>'
+        + '<li class="ok"><i>•</i><span>Última mensagem do lead<small>' + ha(l.ultima_msg_lead_em) + '</small></span></li>'
+        + '<li class="ok"><i>•</i><span>Último contato registrado<small>' + ha(l.ultima_interacao) + '</small></span></li>'
+        + '<li class="ok"><i>•</i><span>Na base desde<small>' + (l.criado_em ? esc(new Date(l.criado_em).toLocaleDateString('pt-BR')) + ' (' + dias(l.criado_em) + ' dias)' : '—') + '</small></span></li>'
+        + '<li class="ok"><i>•</i><span>Responsáveis<small>' + esc([l.sdr_nome && 'SDR: ' + l.sdr_nome, l.closer_nome && 'Closer: ' + l.closer_nome].filter(Boolean).join(' · ') || '—') + '</small></span></li>'
+      + '</ul></div></div>';
+    c.querySelectorAll('[data-fxr="tarefa"]').forEach(b => b.onclick = () => acao('tarefa'));
+  }
+  const COR = { lead: '#15803D', bia: '#0B7CC2', equipe: '#B45309', sistema: '#64748B', status_change: '#7C3AED', tarefa: '#FF7A2F', nota: '#0B3B60' };
+  async function tempo(l) {
+    const c = $('#modal-lead .fx-tempo'); if (!c) return;
+    const id = String(l.id);
+    const pintar = itens => {
+      const fil = filtroTempo === 'tudo' ? itens : itens.filter(x => x.g === filtroTempo);
+      c.innerHTML = '<div class="fx-filtros">' + [['tudo', 'Tudo'], ['msg', 'Mensagens'], ['int', 'Registros e etapas'], ['tar', 'Tarefas']].map(([k, t]) => '<button type="button" data-f="' + k + '" class="' + (filtroTempo === k ? 'on' : '') + '">' + t + '</button>').join('') + '</div>'
+        + (fil.length ? '<ul class="fx-tl">' + fil.slice(0, 120).map(x => '<li style="--c:' + x.cor + '"><div class="q"><span class="tag">' + esc(x.tag) + '</span>' + esc(dataBR(x.em)) + (x.quem ? ' · ' + esc(x.quem) : '') + '</div><div class="t">' + esc(x.txt) + '</div></li>').join('') + '</ul>' : '<div class="fx-sub">Nada registrado ainda.</div>');
+      c.querySelectorAll('.fx-filtros button').forEach(b => b.onclick = () => { filtroTempo = b.dataset.f; pintar(itens); });
+    };
+    if (cacheTempo[id] && Date.now() - cacheTempo[id].t < 60000) return pintar(cacheTempo[id].itens);
+    c.innerHTML = '<div class="fx-sub">Carregando a linha do tempo…</div>';
+    let ints = [], msgs = [];
+    try { ints = await get('interacoes_lead', '?lead_id=eq.' + id + '&select=tipo,descricao,colaborador_nome,criado_em&order=criado_em.desc&limit=80') || []; } catch (e) {}
+    try { msgs = await get('whatsapp_conversas', '?lead_id=eq.' + id + '&select=remetente,texto,enviada_em&order=enviada_em.desc&limit=60') || []; } catch (e) {}
+    const itens = [];
+    ints.forEach(i => itens.push({ g: 'int', em: i.criado_em, tag: i.tipo === 'status_change' ? 'Etapa' : 'Registro', txt: String(i.descricao || '').replace(/<[^>]+>/g, ''), quem: i.colaborador_nome || 'Sistema', cor: COR[i.tipo] || COR.nota }));
+    msgs.forEach(m => { const r = m.remetente; itens.push({ g: 'msg', em: m.enviada_em, tag: r === 'lead' ? 'Lead' : r === 'humano' ? 'Equipe' : r === 'sistema' ? 'Sistema' : 'Bia', txt: String(m.texto || '').slice(0, 600) || '(mídia)', quem: '', cor: COR[r === 'lead' ? 'lead' : r === 'humano' ? 'equipe' : r === 'sistema' ? 'sistema' : 'bia'] }); });
+    T().filter(t => String(t.lead_id) === id).forEach(t => itens.push({ g: 'tar', em: (t.data || '') + 'T' + (t.hora ? String(t.hora).slice(0, 5) : '09:00') + ':00', tag: t.concluida ? 'Tarefa feita' : 'Tarefa', txt: t.titulo || t.tipo || '', quem: t.colaborador_nome || '', cor: COR.tarefa }));
+    itens.sort((a, b) => String(b.em).localeCompare(String(a.em)));
+    cacheTempo[id] = { t: Date.now(), itens };
+    if (String(($('#l-id') || {}).value) === id) pintar(itens);
+  }
+  function aoAbrir(lead) {
+    montar(); const m = modal(); if (!m) return;
+    m.classList.add('fx-on');
+    if (lead && !lista.includes(String(lead.id)) && !listaFixa) {
+      try { lista = (typeof getFilteredLeads === 'function' ? getFilteredLeads() : L()).map(x => String(x.id)); } catch (e) { lista = []; }
+      if (!lista.includes(String(lead.id))) lista = [String(lead.id)];
+    }
+    if (!lead) { modoFoco = false; listaFixa = false; }
+    atualizarTopo(lead);
+    aba(lead ? 'resumo' : 'ficha');
+    document.body.classList.toggle('ficha-aberta', m.classList.contains('open'));
+  }
+  function embrulhar() {
+    if (typeof window.openLeadModal !== 'function' || window.openLeadModal._fx) return;
+    const orig = window.openLeadModal;
+    window.openLeadModal = function (lead) {
+      const m = modal();
+      if (m && m.classList.contains('open') && sujo()) {
+        const atual = ($('#l-id') || {}).value;
+        if (!lead || String(lead.id) !== String(atual)) { if (!confirm('Há alterações não salvas nesta ficha. Abrir outro lead sem salvar?')) return; }
+      }
+      if (!listaFixa && lead) lista = [];
+      const r = orig.apply(this, arguments);
+      try { aoAbrir(lead || null); } catch (e) { console.warn('ficha lateral', e); }
+      return r;
+    };
+    window.openLeadModal._fx = 1;
+    try { openLeadModal = window.openLeadModal; } catch (e) {}
+  }
+  window.aaModoFoco = function () {
+    const f = fila(); if (!f.length) return aviso('Nenhum lead precisa de ação agora. 🎉');
+    lista = f.map(o => String(o.l.id)); modoFoco = true; listaFixa = true;
+    if (typeof editLead === 'function') editLead(f[0].l.id); else openLeadModal(f[0].l);
+    modoFoco = true; atualizarTopo(f[0].l);
+  };
+  document.addEventListener('keydown', e => {
+    const m = modal(); if (!m || !m.classList.contains('open') || !m.classList.contains('fx-on')) return;
+    if (document.querySelector('#modal-tarefa.open')) return;
+    if (e.key === 'Escape') { e.preventDefault(); fechar(); return; }
+    if (e.altKey && (e.key === 'ArrowDown' || e.key === 'ArrowUp')) { e.preventDefault(); navegar(e.key === 'ArrowDown' ? 1 : -1); }
+  });
+
+  // ---------- Próximas melhores ações no Dashboard ----------
+  function painel() {
+    const pg = document.getElementById('page-dashboard'); if (!pg) return;
+    const hojeBox = document.getElementById('dash-hoje'); if (!hojeBox) return;
+    let box = document.getElementById('aa-pma');
+    if (!box) { box = document.createElement('section'); box.id = 'aa-pma'; }
+    if (box.parentElement !== hojeBox || hojeBox.firstElementChild !== box) hojeBox.prepend(box);
+    const f = fila(); const top = f.slice(0, 6);
+    box.innerHTML = '<div class="pma-cab"><div><h2>Próximas melhores ações</h2><p>Quem atender primeiro, e por quê. ' + (f.length ? f.length + ' leads precisam de ação.' : '') + '</p></div>' + (f.length ? '<button type="button" class="pma-foco" onclick="aaModoFoco()">Começar modo foco</button>' : '') + '</div>'
+      + (top.length ? '<div class="pma-lista">' + top.map((o, i) => '<button type="button" class="pma-it" data-id="' + esc(o.l.id) + '"><span class="pma-n">' + (i + 1) + '</span><span class="pma-t"><b>' + esc(o.l.nome || 'Lead') + '</b><span>' + esc(o.l.status || '') + (o.l.closer_nome ? ' · ' + esc(o.l.closer_nome) : '') + '</span><span class="pma-mot">' + o.mot.slice(0, 3).map(([t, k]) => '<em class="' + k + '">' + esc(t) + '</em>').join('') + '</span></span></button>').join('') + '</div>'
+      : '<div class="pma-vazio">Tudo em dia: nenhum lead com resposta pendente, tarefa vencida ou sem próximo passo.</div>');
+    box.querySelectorAll('.pma-it').forEach(b => b.onclick = () => { lista = top.map(o => String(o.l.id)); modoFoco = false; listaFixa = true; if (typeof editLead === 'function') editLead(b.dataset.id); });
+  }
+  // marca "sem próximo passo" na tabela de Leads
+  function marcarTabela() {
+    const tb = document.getElementById('leads-tbody'); if (!tb || tb.dataset.fxv === String(tb.childElementCount) + ':' + T().length + ':' + L().length) return;
+    tb.dataset.fxv = String(tb.childElementCount) + ':' + T().length + ':' + L().length;
+    tb.querySelectorAll('tr').forEach(tr => {
+      const b = tr.querySelector('button[onclick^="editLead("]'); if (!b) return;
+      const id = (b.getAttribute('onclick').match(/editLead\('([^']+)'/) || [])[1]; const l = L().find(x => String(x.id) === id);
+      const forte = tr.querySelector('td strong'); if (!forte || !l) return;
+      const tem = forte.parentElement.querySelector('.fx-semprox');
+      const sem = aberto(l) && !proxTarefa(l.id) && !(l.data_diagnostico && String(l.data_diagnostico).slice(0, 10) >= hoje());
+      if (sem && !tem) forte.insertAdjacentHTML('afterend', '<span class="fx-semprox" title="Lead aberto sem tarefa com data">sem próximo passo</span>');
+      if (!sem && tem) tem.remove();
+    });
+  }
+  let pmaSig = '';
+  function embrulharCentral() {
+    if (typeof window.renderCentralDoDia !== 'function' || window.renderCentralDoDia._fx) return;
+    const o = window.renderCentralDoDia;
+    window.renderCentralDoDia = function () { const r = o.apply(this, arguments); try { painel(); } catch (e) {} return r; };
+    window.renderCentralDoDia._fx = 1; try { renderCentralDoDia = window.renderCentralDoDia; } catch (e) {}
+  }
+  function ciclo() {
+    embrulhar(); montar(); embrulharCentral();
+    const pg = document.getElementById('page-dashboard');
+    if (pg && pg.classList.contains('active')) { const sig = L().length + ':' + T().length + ':' + (L()[0] && L()[0].ultima_msg_lead_em) + ':' + new Date().getMinutes(); if (sig !== pmaSig || !document.querySelector('#dash-hoje > #aa-pma')) { pmaSig = sig; try { painel(); } catch (e) { console.warn('pma', e); } } }
+    try { marcarTabela(); } catch (e) {}
+  }
+  setInterval(ciclo, 1500);
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ciclo); else ciclo();
+})();
+</script>
+
+<style id="aa-mk60">
+/* ===== v6.0 · Tráfego, Cadências, Placar e Ligar ===== */
+#nav-trafego{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M3 3v18h18'/%3E%3Cpath d='m7 15 4-4 3 3 6-6'/%3E%3C/svg%3E")}
+#nav-cadencias{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Ccircle cx='5' cy='6' r='2'/%3E%3Ccircle cx='12' cy='12' r='2'/%3E%3Ccircle cx='19' cy='18' r='2'/%3E%3Cpath d='M7 7.5 10 10.5M14 13.5l3 3'/%3E%3C/svg%3E")}
+#nav-placar{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z'/%3E%3Cpath d='M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3'/%3E%3C/svg%3E")}
+.mk{max-width:1400px}
+#page-trafego .page-title::before,#page-cadencias .page-title::before{content:"CRM · Prospecção e marketing"!important}
+#page-placar .page-title::before{content:"CRM · Time e método"!important}
+.mk-g{display:grid;gap:16px}
+.mk-g3{grid-template-columns:repeat(auto-fit,minmax(300px,1fr))}
+.mk-g4{grid-template-columns:repeat(auto-fit,minmax(200px,1fr))}
+.mk-c{background:#fff;border:1px solid #DCEAF4;border-radius:20px;padding:20px;box-shadow:0 1px 2px rgb(4 48 79/.06),0 8px 24px -16px rgb(4 48 79/.25)}
+.mk-c h3{margin:0 0 6px;font-size:18px;color:#0B2438}
+.mk-c h4{margin:14px 0 6px;font-size:13px;color:#4A6378;letter-spacing:.02em}
+.mk-c p,.mk-c li{font-size:14.5px;line-height:1.55;color:#24384A}
+.mk-c ul{margin:6px 0 0;padding-left:18px}
+.mk-tag{display:inline-block;font-size:12px;font-weight:700;border-radius:999px;padding:2px 10px;background:#E1F1FC;color:#075D93;margin:0 6px 6px 0}
+.mk-tag.r{background:#FDECEA;color:#C2261C}.mk-tag.g{background:#E7F7EE;color:#15803D}.mk-tag.a{background:#FEF3E2;color:#B45309}
+.mk-sec{margin:26px 0 12px;font-size:21px;color:#0B2438;font-weight:750}
+.mk-sub{margin:-6px 0 14px;color:#4A6378;font-size:14.5px}
+.mk-hero{background:linear-gradient(135deg,#04304F,#0A659F);color:#fff;border-radius:22px;padding:22px 24px;display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:14px;box-shadow:0 18px 40px -22px rgb(4 48 79/.7)}
+.mk-hero div{background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.16);border-radius:16px;padding:14px}
+.mk-hero span{display:block;font-size:13px;opacity:.85}
+.mk-hero b{display:block;font-size:26px;margin-top:4px;color:#fff!important}
+.mk-t{width:100%;border-collapse:collapse;font-size:14px}
+.mk-t th{background:#EEF6FC;color:#0B3B60;text-align:left;padding:10px;font-size:12.5px;position:sticky;top:0}
+.mk-t .mk-tag{white-space:nowrap;margin-bottom:2px}
+.mk-t td{padding:10px;border-top:1px solid #E6EFF6;color:#0B2438;vertical-align:middle}
+.mk-t td.n,.mk-t th.n{text-align:right;white-space:nowrap}
+.mk-t input{width:110px;min-height:34px;border:1px solid #CBDFEE;border-radius:9px;padding:4px 8px;text-align:right;font:inherit}
+.mk-scroll{overflow:auto;max-height:560px;border:1px solid #DCEAF4;border-radius:16px}
+.mk-btn{min-height:40px;padding:0 16px;border-radius:12px;border:1px solid #CBDFEE;background:linear-gradient(180deg,#fff,#F4F9FD);color:#0B3B60;font-weight:650;cursor:pointer}
+.mk-btn:hover{border-color:#7DB9E2;color:#0B7CC2}
+.mk-btn.p{background:linear-gradient(180deg,#0A659F,#04304F);color:#fff;border-color:#04304F}
+.mk-btn.o{background:linear-gradient(180deg,#FFA25C,#FF7A2F);color:#3A1005;border:0}
+.mk-row{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin:10px 0}
+.mk-row select{min-height:40px;border:1px solid #CBDFEE;border-radius:12px;padding:0 10px;font:inherit;background:#fff}
+details.mk-d{border:1px solid #DCEAF4;border-radius:16px;background:#fff;margin:0 0 10px}
+details.mk-d summary{cursor:pointer;padding:14px 18px;font-weight:700;color:#0B2438;list-style:none;display:flex;justify-content:space-between;gap:10px}
+details.mk-d summary::after{content:"▾";color:#0B7CC2}
+details.mk-d[open] summary::after{content:"▴"}
+details.mk-d .in{padding:0 18px 16px}
+.mk-pass{counter-reset:p;list-style:none;padding:0!important;margin:0}
+.mk-pass li{counter-increment:p;position:relative;padding:6px 0 6px 40px}
+.mk-pass li::before{content:counter(p);position:absolute;left:0;top:6px;width:26px;height:26px;border-radius:9px;background:#0B3B60;color:#fff;font-weight:800;font-size:13px;display:grid;place-items:center}
+.mk-pass label{display:flex;gap:8px;align-items:flex-start;cursor:pointer}
+.mk-pass input{margin-top:4px}
+code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:1px 6px;font-size:13px;color:#075D93}
+.mk-aviso{border-radius:16px;padding:14px 16px;font-size:14.5px;line-height:1.5;margin:0 0 14px}
+.mk-aviso.r{background:#FFF5F4;border:1px solid #F5C2BD;color:#8F1D15}
+.mk-aviso.b{background:#F3F9FE;border:1px solid #D7E8F3;color:#0B3B60}
+/* cadência */
+.mk-flow{display:grid;grid-template-columns:repeat(6,minmax(150px,1fr));gap:12px;overflow-x:auto}
+.mk-step{position:relative;background:#fff;border:1px solid #DCEAF4;border-radius:18px;padding:16px}
+.mk-step .d{font-size:12px;font-weight:800;color:#FF7A2F;letter-spacing:.04em}
+.mk-step b{display:block;font-size:16px;color:#0B2438;margin:4px 0}
+.mk-step small{display:block;font-size:13px;color:#4A6378;line-height:1.4}
+.mk-step .k{display:inline-block;margin-top:8px;font-size:11.5px;font-weight:700;border-radius:999px;padding:2px 9px;background:#E7F7EE;color:#15803D}
+.mk-step .k.t{background:#FEF3E2;color:#B45309}
+/* placar */
+.pl-mis{display:grid;gap:10px}
+.pl-m{display:grid;grid-template-columns:34px 1fr auto;gap:12px;align-items:center;background:#F7FBFE;border:1px solid #DCEAF4;border-radius:14px;padding:12px 14px}
+.pl-m i{width:34px;height:34px;border-radius:11px;display:grid;place-items:center;font-style:normal;background:#E1F1FC;color:#075D93;font-weight:800}
+.pl-m.ok i{background:#15803D;color:#fff}
+.pl-bar{height:8px;border-radius:99px;background:#E3EEF6;overflow:hidden;margin-top:6px}
+.pl-bar span{display:block;height:100%;background:linear-gradient(90deg,#5FB4E8,#0B7CC2)}
+.pl-m.ok .pl-bar span{background:linear-gradient(90deg,#34D399,#15803D)}
+.pl-nivel{display:flex;align-items:center;gap:14px}
+.pl-nivel .med{width:64px;height:64px;border-radius:20px;display:grid;place-items:center;font-size:30px;background:linear-gradient(135deg,#FFE3C2,#FFA25C);box-shadow:inset 0 1px rgb(255 255 255/.6)}
+.pl-rank{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.pl-rank li{display:grid;grid-template-columns:36px 1fr auto;gap:10px;align-items:center;padding:10px 12px;border-radius:14px;background:#F7FBFE;border:1px solid #DCEAF4}
+.pl-rank li.eu{border-color:#FFA25C;background:#FFF7EF}
+.pl-rank .pos{font-weight:800;color:#0B3B60;text-align:center}
+.pl-badges{display:flex;flex-wrap:wrap;gap:10px}
+.pl-b{width:132px;text-align:center;padding:12px 8px;border-radius:16px;border:1px solid #DCEAF4;background:#fff}
+.pl-b .e{font-size:28px;filter:grayscale(1);opacity:.35}
+.pl-b.on .e{filter:none;opacity:1}
+.pl-b b{display:block;font-size:13px;color:#0B2438;margin-top:4px}
+.pl-b small{font-size:11.5px;color:#4A6378}
+#pl-tv{position:fixed;inset:0;z-index:99990;background:radial-gradient(circle at 20% 10%,#0A659F,#021B2E 70%);color:#fff;padding:36px 48px;display:none;overflow:auto;font-family:Onest,system-ui,sans-serif}
+#pl-tv.on{display:block}
+#pl-tv h1{font-size:44px;margin:0 0 6px}
+#pl-tv .tv-g{display:grid;grid-template-columns:1.3fr 1fr;gap:28px;margin-top:24px}
+#pl-tv .tv-c{background:rgb(255 255 255/.07);border:1px solid rgb(255 255 255/.16);border-radius:26px;padding:26px}
+#pl-tv .tv-r{display:grid;grid-template-columns:60px 1fr auto;gap:16px;align-items:center;font-size:28px;padding:14px 0;border-bottom:1px solid rgb(255 255 255/.1)}
+#pl-tv .tv-r b{font-size:34px;color:#FFB27A}
+#pl-tv .tv-k{font-size:20px;opacity:.85}#pl-tv .tv-v{font-size:56px;font-weight:800}
+#pl-tv .tv-x{position:absolute;top:22px;right:28px;background:rgb(255 255 255/.14);border:0;color:#fff;border-radius:12px;padding:10px 16px;font-size:16px;cursor:pointer}
+/* menu ligar */
+.fx-menu{position:absolute;z-index:20;margin-top:6px;background:#fff;border:1px solid #CBDFEE;border-radius:14px;box-shadow:0 18px 40px -16px rgb(4 48 79/.45);padding:6px;min-width:330px}
+.fx-menu button{display:block;width:100%;text-align:left;border:0;background:transparent;border-radius:10px;padding:10px 12px;cursor:pointer;font:inherit}
+.fx-menu button:hover{background:#EEF6FC}
+.fx-menu b{display:block;color:#0B2438;font-size:14.5px}
+.fx-menu small{display:block;color:#4A6378;font-size:12.5px;margin-top:1px}
+.fxm-ok,.fxm-ped{font-style:normal;font-size:11px;font-weight:700;padding:2px 8px;border-radius:99px;margin-left:6px;vertical-align:2px}
+.fxm-ok{background:#DDF5E6;color:#11713A}
+.fx-menu .fxm-sempre{background:#E7F8EE;border:2px solid #1E9E55;margin-bottom:4px}.fx-menu .fxm-sempre:hover{background:#D6F3E2}
+.fxm-top{font-style:normal;display:inline-block;background:#1E9E55;color:#fff;font-size:11.5px;font-weight:800;letter-spacing:.4px;padding:3px 9px;border-radius:99px;margin:0 6px 4px 0}.fxm-ped{background:#FFF1D6;color:#8A5A00}
+#aa-lig-modal{position:fixed;inset:0;z-index:9999;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px}
+#aa-lig-modal .alm-box{position:relative;background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:24px 24px 20px;box-shadow:0 30px 60px -20px rgb(4 48 79/.6);color:#0B2438}
+#aa-lig-modal h3{margin:0 0 4px;font-size:20px}
+#aa-lig-modal .alm-x{position:absolute;top:10px;right:12px;border:0;background:transparent;font-size:26px;line-height:1;cursor:pointer;color:#4A6378}
+#aa-lig-modal .alm-sub,#aa-lig-modal .alm-dica{color:#4A6378;font-size:13.5px;margin:4px 0 12px}
+#aa-lig-modal .alm-ok{color:#11713A;font-weight:600;margin:6px 0 12px}
+#aa-lig-modal .alm-num{font-size:30px;font-weight:800;letter-spacing:.5px;margin:8px 0 14px;font-variant-numeric:tabular-nums}
+#aa-lig-modal .alm-acoes{display:flex;gap:8px;flex-wrap:wrap;margin:10px 0}
+#aa-lig-modal .alm-b{border:1px solid #CBDFEE;background:#F4F9FD;color:#0B2438;border-radius:10px;padding:10px 14px;font:inherit;font-weight:600;cursor:pointer;text-decoration:none}
+#aa-lig-modal .alm-b:hover{background:#E6F1FA}
+#aa-lig-modal .alm-pri{background:#0A6FB8;border-color:#0A6FB8;color:#fff}
+#aa-lig-modal .alm-pri:hover{background:#085C99}
+#aa-lig-modal .alm-qr{width:190px;height:190px;margin:8px auto;display:flex;align-items:center;justify-content:center;color:#4A6378}
+#aa-lig-modal .alm-qr svg{width:100%;height:100%}
+#aa-lig-modal .alm-passos{padding-left:20px;margin:6px 0 12px;font-size:14px;line-height:1.5}
+#aa-lig-modal label{display:block;font-size:13px;font-weight:600;margin:10px 0 0}
+#aa-lig-modal input{display:block;width:100%;box-sizing:border-box;margin-top:4px;padding:10px 12px;border:1px solid #CBDFEE;border-radius:10px;font:inherit;color:#0B2438;background:#fff}
+#aa-lig-modal .alm-form{border:1px solid #E1ECF5;border-radius:12px;padding:10px 12px;margin:10px 0}
+#aa-lig-modal .alm-form summary{cursor:pointer;font-weight:700}
+#aa-lig-modal .alm-meu{border-top:1px solid #E1ECF5;margin-top:12px;padding-top:6px}
+#aa-lig-modal #tw-msg{display:block;color:#8A1F1F;margin-top:4px}
+</style>
+<script>
+/* v6.0 · Marketing: Tráfego (estratégia + passo a passo + painel por campanha), Cadências, Placar (gamificação) e Ligar (WhatsApp ou número comum) */
+(function(){
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const L = () => (typeof leads !== 'undefined' && Array.isArray(leads)) ? leads : [];
+  const T = () => (typeof tarefas !== 'undefined' && Array.isArray(tarefas)) ? tarefas : [];
+  const D = () => (typeof dailyReports !== 'undefined' && Array.isArray(dailyReports)) ? dailyReports : [];
+  const U = () => (typeof user !== 'undefined' && user) ? user : null;
+  const R = n => (typeof formatBRL === 'function') ? formatBRL(n || 0) : 'R$ ' + Math.round(n || 0).toLocaleString('pt-BR');
+  const hoje = () => new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+  const dias = iso => iso ? Math.floor((Date.now() - new Date(iso).getTime()) / 864e5) : 999;
+  const aviso = t => { if (typeof showToast === 'function') showToast(t); else alert(t); };
+  async function cfgLer(ch) { try { const r = await get('config', '?select=chave,valor&chave=eq.' + ch); if (r && r[0]) { try { return JSON.parse(r[0].valor); } catch (e) { return r[0].valor; } } } catch (e) {} return null; }
+  async function cfgGravar(ch, v) { const valor = typeof v === 'string' ? v : JSON.stringify(v); const r = await get('config', '?select=chave&chave=eq.' + ch).catch(() => []); if (r && r.length) await patch('config', { valor }, 'chave=eq.' + ch); else await post('config', { chave: ch, valor }); }
+
+  // ---------- páginas e menu ----------
+  const PG = { trafego: ['Tráfego', 'Prospecção e marketing', 203, u => u.papel === 'admin'], cadencias: ['Cadências', 'Prospecção e marketing', 204, u => ['admin', 'sdr'].includes(u.papel)], placar: ['Placar', 'Time e método', 304, u => u.papel !== 'mentor'] };
+  function garantir() {
+    const u = U(); const nav = document.getElementById('topbar-nav'); const ref = document.getElementById('page-dashboard');
+    if (!u || !nav || !ref) return;
+    Object.entries(PG).forEach(([id, [tit, grupo, ord, pode]]) => {
+      if (!pode(u)) { const b0 = document.getElementById('nav-' + id); if (b0) b0.remove(); return; }
+      if (!document.getElementById('page-' + id)) { const p = document.createElement('div'); p.className = 'page'; p.id = 'page-' + id; p.innerHTML = '<div class="page-header"><div><h1 class="page-title" data-kicker="CRM · ' + grupo + '">' + tit + '</h1></div></div><div class="mk" id="mk-' + id + '"></div>'; ref.parentElement.appendChild(p); }
+      let b = document.getElementById('nav-' + id);
+      if (!b) { b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-' + id; b.setAttribute('onclick', "navigateTo('" + id + "')"); b.textContent = tit; b.dataset.rotulo = tit; nav.appendChild(b); }
+      if (b.style.order !== String(ord)) b.style.order = ord;
+    });
+  }
+  function embrulharNav() {
+    if (typeof window.navigateTo !== 'function' || window.navigateTo._mk) return;
+    const o = window.navigateTo;
+    window.navigateTo = function (id) { const r = o.apply(this, arguments); try { if (id === 'trafego') trafego(); if (id === 'cadencias') cadencias(); if (id === 'placar') placar(); if (PG[id]) [60, 500, 1000].forEach(ms => setTimeout(() => { const t = document.querySelector('#page-' + id + ' .page-title'); if (t) t.setAttribute('data-kicker', 'CRM · ' + PG[id][1]); }, ms)); } catch (e) { console.warn('mk', e); } return r; };
+    window.navigateTo._mk = 1; try { navigateTo = window.navigateTo; } catch (e) {}
+  }
+
+  // ---------- TRÁFEGO ----------
+  const CANAL = l => { const s = String(l.utm_source || l.origem || '').toLowerCase(); if (/insta|^ig$|facebook|^fb$|meta/.test(s)) return 'Meta'; if (/google|gads|adwords|cpc/.test(s)) return 'Google'; if (/linkedin/.test(s)) return 'LinkedIn'; if (/mailerfind|e-?mail/.test(s)) return 'E-mail frio'; if (/indica/.test(s)) return 'Indicação'; return 'Orgânico e outros'; };
+  const CONSULT = ['Diagnóstico Agendado', 'Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada', 'Fechado'];
+  let TR = { mes: hoje().slice(0, 7), gastos: null, regras: null, ck: null };
+  async function trafego() {
+    const c = document.getElementById('mk-trafego'); if (!c) return;
+    if (TR.gastos === null) { TR.gastos = (await cfgLer('trafego_gastos')) || {}; TR.regras = (await cfgLer('trafego_regras')) || { teto_cpl: 25, teto_cac: 900, min_leads: 15, teto_diario: 100 }; TR.ck = (await cfgLer('trafego_checklist')) || {}; }
+    const meses = [0, 1, 2].map(k => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - k); return d.toLocaleDateString('en-CA').slice(0, 7); });
+    const doMes = L().filter(l => String(l.criado_em || '').slice(0, 7) === TR.mes);
+    const camp = {};
+    doMes.forEach(l => { const k = CANAL(l) + '|' + (l.utm_campaign || '(sem campanha)'); const o = camp[k] = camp[k] || { canal: CANAL(l), nome: l.utm_campaign || '(sem campanha)', leads: 0, cons: 0, vend: 0, rec: 0 }; o.leads++; if (l.data_diagnostico || CONSULT.includes(l.status)) o.cons++; if (l.status === 'Fechado') { o.vend++; o.rec += Number(l.valor_oportunidade) || 0; } });
+    const lista = Object.entries(camp).sort((a, b) => b[1].leads - a[1].leads);
+    const g = k => Number((TR.gastos[TR.mes] || {})[k]) || 0;
+    let tg = 0, tl = 0, tc = 0, tv = 0, trc = 0; lista.forEach(([k, o]) => { tg += g(k); tl += o.leads; tc += o.cons; tv += o.vend; trc += o.rec; });
+    const rg = TR.regras;
+    const status = (k, o) => { const gasto = g(k); if (!gasto) return ['Informe o gasto', '']; const cpl = gasto / Math.max(1, o.leads); if (o.vend && gasto / o.vend <= rg.teto_cac) return ['Escalar', 'g']; if (o.leads >= rg.min_leads && !o.cons) return ['Pausar (sugestão)', 'r']; if (cpl > rg.teto_cpl) return ['Revisar criativo', 'a']; return ['Manter', '']; };
+    const linhas = lista.map(([k, o]) => { const gasto = g(k); const [st, cl] = status(k, o); return '<tr><td><span class="mk-tag">' + esc(o.canal) + '</span>' + esc(o.nome) + '</td><td class="n"><input type="number" min="0" step="1" data-k="' + esc(k) + '" value="' + (gasto || '') + '" placeholder="R$"></td><td class="n">' + o.leads + '</td><td class="n">' + o.cons + '</td><td class="n">' + o.vend + '</td><td class="n">' + (gasto ? R(gasto / Math.max(1, o.leads)) : '—') + '</td><td class="n">' + (gasto && o.cons ? R(gasto / o.cons) : '—') + '</td><td class="n">' + (gasto && o.vend ? R(gasto / o.vend) : '—') + '</td><td class="n">' + (gasto ? (o.rec / gasto).toFixed(1) + 'x' : '—') + '</td><td><span class="mk-tag ' + cl + '">' + st + '</span></td></tr>'; }).join('');
+    const ck = (id, txt) => '<li><label><input type="checkbox" data-ck="' + id + '"' + (TR.ck[id] ? ' checked' : '') + '><span>' + txt + '</span></label></li>';
+    c.innerHTML = '<div class="mk-aviso r"><b>Google Ads da Academia Advisor (369-875-7282): conta suspensa</b> por "verificação do anunciante". A contestação de 25/12 está em análise (o Google fala em 1 a 3 dias úteis). Até a resposta, não dá para criar campanhas nem outra contestação. Os passos do Google abaixo ficam prontos para quando a conta voltar.</div>'
+      + '<div class="mk-row"><b>Mês</b><select id="tr-mes">' + meses.map(m => '<option value="' + m + '"' + (m === TR.mes ? ' selected' : '') + '>' + m.split('-').reverse().join('/') + '</option>').join('') + '</select><span class="mk-sub" style="margin:0">Leads e vendas vêm do CRM. O gasto você informa por campanha até as APIs serem conectadas; depois ele entra sozinho.</span></div>'
+      + '<div class="mk-hero"><div><span>Investimento</span><b>' + R(tg) + '</b></div><div><span>Leads</span><b>' + tl + '</b></div><div><span>Custo por lead</span><b>' + (tg ? R(tg / Math.max(1, tl)) : '—') + '</b></div><div><span>Consultorias</span><b>' + tc + '</b></div><div><span>Matrículas</span><b>' + tv + '</b></div><div><span>Custo por matrícula</span><b>' + (tg && tv ? R(tg / tv) : '—') + '</b></div><div><span>Retorno (receita ÷ gasto)</span><b>' + (tg ? (trc / tg).toFixed(1) + 'x' : '—') + '</b></div></div>'
+      + '<div class="mk-sec">Resultado por campanha</div><div class="mk-sub">Regras: pausar quando passar de ' + rg.min_leads + ' leads sem nenhuma consultoria; revisar criativo com custo por lead acima de ' + R(rg.teto_cpl) + '; escalar quando o custo por matrícula ficar até ' + R(rg.teto_cac) + '. Pausar, lançar ou aumentar verba só com a sua autorização. Teto diário: ' + R(rg.teto_diario) + '.</div>'
+      + '<div class="mk-row"><button class="mk-btn" id="tr-regras">Ajustar regras e teto diário</button></div>'
+      + (lista.length ? '<div class="mk-scroll"><table class="mk-t"><thead><tr><th>Campanha</th><th class="n">Gasto no mês</th><th class="n">Leads</th><th class="n">Consultorias</th><th class="n">Matrículas</th><th class="n">Custo/lead</th><th class="n">Custo/consultoria</th><th class="n">Custo/matrícula</th><th class="n">Retorno</th><th>Ação sugerida</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<div class="mk-aviso b">Nenhum lead neste mês ainda.</div>')
+      + '<div class="mk-sec">Estratégia dos 3 canais</div><div class="mk-sub">Público: quem quer entrar no banco, agentes de negócios e gerentes que buscam promoção ou migrar para Gerente Alta Renda e Especialista de Investimentos.</div>'
+      + '<div class="mk-g mk-g3">'
+      + '<div class="mk-c"><span class="mk-tag g">Prioridade 1</span><h3>Meta (Instagram e Facebook)</h3><p><b>Formato:</b> anúncio que abre conversa no WhatsApp (clique para WhatsApp). A Bia responde em minutos e o CRM registra de qual anúncio o lead veio.</p><h4>PÚBLICOS</h4><ul><li>Interesses: mercado financeiro, investimentos, CPA-20, CPA-10, C-PRO, bancos (Itaú, Bradesco, Santander, BB, Caixa, XP, BTG).</li><li>Semelhantes (1%) a quem agendou consultoria e a quem se matriculou.</li><li>Remarketing: quem assistiu 50% dos vídeos e quem visitou o site nos últimos 30 dias.</li></ul><h4>ÂNGULOS DE CRIATIVO</h4><ul><li>Prova: depoimento de aluno contratado ou promovido (vídeo curto).</li><li>Dor: "faz entrevista e não passa" ou "tem CPA e ninguém chama".</li><li>Caminho: de Agente de Negócios a Especialista de Investimentos.</li></ul><h4>META</h4><p>Custo por conversa iniciada e custo por consultoria agendada.</p></div>'
+      + '<div class="mk-c"><span class="mk-tag a">Prioridade 2 · aguardando a conta</span><h3>Google (pesquisa)</h3><p><b>Formato:</b> anúncio de pesquisa → página → chat de diagnóstico → Bia. Pega quem já está procurando.</p><h4>PALAVRAS-CHAVE (exemplos)</h4><ul><li>como ser especialista de investimentos · vaga gerente alta renda</li><li>como ser gerente de banco · entrevista banco perguntas</li><li>CPA-20 vaga banco · curso para trabalhar em banco</li></ul><h4>EVITAR (negativas)</h4><ul><li>grátis, concurso, apostila, pdf, estágio, salário (quando não for o foco)</li></ul><h4>META</h4><p>Custo por diagnóstico concluído e por consultoria.</p></div>'
+      + '<div class="mk-c"><span class="mk-tag">Prioridade 3</span><h3>LinkedIn</h3><p><b>Formato:</b> formulário de cadastro do próprio LinkedIn (Lead Gen) → CRM → Bia chama no WhatsApp.</p><h4>SEGMENTAÇÃO</h4><ul><li>Cargos: Agente de Negócios, Assistente de Negócios, Gerente PF, Gerente de Relacionamento, Caixa, Escriturário.</li><li>Empresas: bancos e cooperativas (Itaú, Bradesco, Santander, BB, Caixa, Sicredi, Sicoob).</li><li>Brasil, 22 a 40 anos.</li></ul><h4>META</h4><p>Custo por lead qualificado e por consultoria. É o canal mais caro: use para o público de promoção.</p></div>'
+      + '</div>'
+      + '<div class="mk-sec">Passo a passo das integrações</div><div class="mk-sub">Marque o que já foi feito. Chaves e tokens são cadastrados <b>só nos Secrets do Supabase</b> (Edge Functions → Secrets), nunca no chat.</div>'
+      + '<details class="mk-d" open><summary>1 · Meta: anúncios para WhatsApp + painel automático</summary><div class="in"><ol class="mk-pass">'
+      + ck('m1', 'No Gerenciador de Negócios da Meta, confira se a empresa está <b>verificada</b> (Configurações do negócio → Central de segurança).')
+      + ck('m2', 'Crie um <b>usuário do sistema</b> (Configurações do negócio → Usuários → Usuários do sistema) com acesso de administrador à conta de anúncios e ao app do WhatsApp.')
+      + ck('m3', 'Gere o token desse usuário com as permissões <code class="mk-k">ads_read</code>, <code class="mk-k">ads_management</code> e <code class="mk-k">business_management</code>, sem validade.')
+      + ck('m4', 'No Supabase, cadastre <code class="mk-k">META_ADS_TOKEN</code> e <code class="mk-k">META_AD_ACCOUNT_ID</code> (formato act_123…). O <code class="mk-k">META_PIXEL_ID</code> e o <code class="mk-k">META_CAPI_TOKEN</code> já existem e devolvem as vendas para a Meta.')
+      + ck('m5', 'Crie a 1ª campanha de <b>Engajamento → WhatsApp</b> apontando para o número da Bia, com orçamento diário dentro do teto. Use o nome da campanha no padrão <code class="mk-k">canal_publico_angulo_mes</code> para o painel separar certinho.')
+      + ck('m6', 'Me avise: eu ligo a leitura automática do gasto e dos resultados por campanha neste painel e a sugestão semanal de criativos.')
+      + '</ol></div></details>'
+      + '<details class="mk-d"><summary>2 · Google Ads: pesquisa + retorno das vendas (após a conta voltar)</summary><div class="in"><ol class="mk-pass">'
+      + ck('g1', 'Aguardar a resposta da contestação da suspensão. Não criar outra conta enquanto isso, porque o Google trata como tentativa de contornar a suspensão.')
+      + ck('g2', 'Em Metas → Conversões, crie a ação <b>"Importação → Cliques"</b> chamada "Matrícula (CRM)" e outra "Consultoria agendada (CRM)".')
+      + ck('g3', 'Em Ferramentas → Centro de API, peça o <b>developer token</b> (acesso básico). A aprovação leva alguns dias.')
+      + ck('g4', 'No Google Cloud, crie as credenciais OAuth (ID e chave do cliente) e gere o token de atualização da conta 369-875-7282.')
+      + ck('g5', 'No Supabase, cadastre <code class="mk-k">GOOGLE_ADS_DEVELOPER_TOKEN</code>, <code class="mk-k">GOOGLE_ADS_CUSTOMER_ID</code>, <code class="mk-k">GOOGLE_ADS_CLIENT_ID</code>, <code class="mk-k">GOOGLE_ADS_CLIENT_SECRET</code> e <code class="mk-k">GOOGLE_ADS_REFRESH_TOKEN</code>.')
+      + ck('g6', 'Na página de destino, mantenha o <b>gclid</b> do anúncio até o chat de diagnóstico (o chat já guarda a origem do lead). Assim cada matrícula volta para o Google.')
+      + '</ol></div></details>'
+      + '<details class="mk-d"><summary>3 · LinkedIn: formulário de cadastro direto no CRM</summary><div class="in"><ol class="mk-pass">'
+      + ck('l1', 'No Campaign Manager, crie a conta de anúncios da Academia Advisor e um formulário de cadastro (nome, WhatsApp, cargo, banco).')
+      + ck('l2', 'Peça acesso à <b>Lead Sync API</b> e à <b>Advertising API</b> no portal de desenvolvedores do LinkedIn (aprovação do LinkedIn como parceiro de marketing).')
+      + ck('l3', 'Enquanto a aprovação não sai, use a ligação pelo Zapier que já existe: formulário do LinkedIn → CRM → Bia.')
+      + ck('l4', 'Depois da aprovação, cadastre <code class="mk-k">LINKEDIN_ADS_TOKEN</code> e <code class="mk-k">LINKEDIN_AD_ACCOUNT_ID</code> no Supabase; o gasto e os leads entram sozinhos aqui.')
+      + '</ol></div></details>'
+      + '<details class="mk-d"><summary>4 · Rotina semanal (15 minutos)</summary><div class="in"><ol class="mk-pass"><li>Segunda: confira a coluna "Ação sugerida" e autorize pausas e aumentos.</li><li>Troque os 2 criativos com maior custo por lead por 2 novos (depoimento + dor).</li><li>Leve as campanhas "Escalar" a até 20% a mais de verba por semana, dentro do teto diário.</li><li>Leia 5 conversas da Bia vindas de anúncio: o que o lead perguntou vira o próximo criativo.</li></ol></div></details>';
+    $('#tr-mes', c).onchange = e => { TR.mes = e.target.value; trafego(); };
+    c.querySelectorAll('input[data-k]').forEach(i => i.onchange = async () => { TR.gastos[TR.mes] = TR.gastos[TR.mes] || {}; TR.gastos[TR.mes][i.dataset.k] = Number(i.value) || 0; try { await cfgGravar('trafego_gastos', TR.gastos); } catch (e) { aviso('Não salvou: ' + e.message); } trafego(); });
+    c.querySelectorAll('input[data-ck]').forEach(i => i.onchange = async () => { TR.ck[i.dataset.ck] = i.checked; try { await cfgGravar('trafego_checklist', TR.ck); } catch (e) {} });
+    $('#tr-regras', c).onclick = async () => { const a = prompt('Custo máximo por lead (R$):', rg.teto_cpl); if (a === null) return; const b = prompt('Custo máximo por matrícula (R$):', rg.teto_cac); if (b === null) return; const d = prompt('Leads mínimos para avaliar uma campanha:', rg.min_leads); if (d === null) return; const t = prompt('Teto diário de verba (R$):', rg.teto_diario); if (t === null) return; TR.regras = { teto_cpl: Number(a) || rg.teto_cpl, teto_cac: Number(b) || rg.teto_cac, min_leads: Number(d) || rg.min_leads, teto_diario: Number(t) || rg.teto_diario }; try { await cfgGravar('trafego_regras', TR.regras); } catch (e) {} trafego(); };
+  }
+
+  // ---------- CADÊNCIAS ----------
+  const PASSOS = [
+    { d: 0, canal: 'WhatsApp', t: 'Bia faz a abordagem', s: 'Primeira mensagem e qualificação, em minutos.', auto: true },
+    { d: 1, canal: 'Ligação', t: 'Ligar para o lead', s: 'Se ainda não respondeu: 1 ligação (WhatsApp ou número comum).', auto: false },
+    { d: 2, canal: 'WhatsApp', t: 'Depoimento parecido', s: 'Se leu a 1ª mensagem: história de um aluno com o mesmo objetivo.', auto: true },
+    { d: 3, canal: 'E-mail', t: 'E-mail com o convite', s: 'Resumo do caminho até a vaga e o convite para o diagnóstico.', auto: false },
+    { d: 4, canal: 'LinkedIn', t: 'Convite no LinkedIn', s: 'Conectar com uma nota curta citando o objetivo dele.', auto: false },
+    { d: 7, canal: 'WhatsApp', t: 'Última retomada', s: 'Modelo aprovado da Meta; depois vai para nutrição.', auto: true },
+  ];
+  function naCadencia(l) { return ['Contatar', 'Contatado'].includes(l.status) && !l.ultima_msg_lead_em && !l.opt_out && !l.data_diagnostico && dias(l.criado_em) <= 10; }
+  const tituloDe = (p, l) => '[Cadência D' + p.d + '] ' + p.t + ' · ' + (l.nome || 'lead');
+  function jaTem(p, l) { return T().some(t => String(t.lead_id) === String(l.id) && String(t.titulo || '').startsWith('[Cadência D' + p.d + ']')); }
+  function cadencias() {
+    const c = document.getElementById('mk-cadencias'); if (!c) return;
+    const ls = L().filter(naCadencia);
+    const hojeP = PASSOS.filter(p => !p.auto).map(p => ({ p, ls: ls.filter(l => dias(l.criado_em) === p.d) }));
+    const pend = hojeP.reduce((a, x) => a + x.ls.filter(l => !jaTem(x.p, l)).length, 0);
+    c.innerHTML = '<div class="mk-aviso b">Cadência para lead que <b>ainda não respondeu</b>. Para sozinha quando ele responde, agenda ou pede para sair. No máximo 1 contato por dia, das 8h às 20h. Os passos de WhatsApp já rodam sozinhos pela Bia; os de ligação, e-mail e LinkedIn viram tarefas para o SDR.</div>'
+      + '<div class="mk-flow">' + PASSOS.map(p => '<div class="mk-step"><span class="d">DIA ' + p.d + '</span><b>' + esc(p.t) + '</b><small>' + esc(p.canal) + ' · ' + esc(p.s) + '</small><span class="k' + (p.auto ? '' : ' t') + '">' + (p.auto ? 'Automático' : 'Vira tarefa') + '</span></div>').join('') + '</div>'
+      + '<div class="mk-sec">Hoje</div><div class="mk-sub">' + ls.length + ' leads estão na cadência. ' + (pend ? pend + ' tarefas de hoje ainda não foram criadas.' : 'Todas as tarefas de hoje já existem.') + '</div>'
+      + (pend ? '<div class="mk-row"><button class="mk-btn o" id="cad-criar">Criar as ' + pend + ' tarefas de hoje</button></div>' : '')
+      + '<div class="mk-g mk-g3">' + hojeP.map(x => '<div class="mk-c"><h3>Dia ' + x.p.d + ' · ' + esc(x.p.canal) + '</h3>' + (x.ls.length ? '<ul>' + x.ls.slice(0, 30).map(l => '<li>' + esc(l.nome || 'Lead') + (jaTem(x.p, l) ? ' <span class="mk-tag g">tarefa criada</span>' : '') + '</li>').join('') + '</ul>' : '<p>Ninguém neste passo hoje.</p>') + '</div>').join('') + '</div>';
+    const b = $('#cad-criar', c);
+    if (b) b.onclick = async () => {
+      b.disabled = true; let n = 0; const u = U();
+      for (const x of hojeP) for (const l of x.ls) { if (jaTem(x.p, l)) continue; try { const r = await post('tarefas', { lead_id: l.id, lead_nome: l.nome || '', tipo: 'aquecer', titulo: tituloDe(x.p, l), data: hoje(), colaborador_id: u.id, colaborador_nome: u.nome }); T().push(r && r[0] ? r[0] : { lead_id: l.id, lead_nome: l.nome || '', titulo: tituloDe(x.p, l), data: hoje(), concluida: false }); n++; } catch (e) {} }
+      aviso(n + ' tarefas criadas.'); cadencias();
+    };
+  }
+
+  // ---------- PLACAR ----------
+  const PONTOS = { respostas: 1, diagnosticos: 5, diag_realizados: 8, propostas: 5, vendas: 30 };
+  const pts = r => Object.entries(PONTOS).reduce((a, [k, v]) => a + (Number(r[k]) || 0) * v, 0);
+  function semana() { const d = new Date(); const dow = (d.getDay() + 6) % 7; d.setDate(d.getDate() - dow); return d.toLocaleDateString('en-CA'); }
+  const NIVEIS = [['Bronze', 0, '🥉'], ['Prata', 200, '🥈'], ['Ouro', 600, '🥇'], ['Diamante', 1500, '💎']];
+  function dadosPlacar() {
+    const u = U(); const ini = semana(); const hj = hoje();
+    const sem = D().filter(r => r.data >= ini);
+    const por = {}; sem.forEach(r => { const k = r.colaborador_nome || '—'; if (/\bbia\b|\(ia\)/i.test(k)) return; por[k] = (por[k] || 0) + pts(r); });   // a Bia (IA) não entra no ranking da equipe
+    const rank = Object.entries(por).sort((a, b) => b[1] - a[1]);
+    const meus = D().filter(r => r.colaborador_id === u.id);
+    const total = meus.reduce((a, r) => a + pts(r), 0);
+    const nivel = NIVEIS.filter(n => total >= n[1]).pop(); const prox = NIVEIS.find(n => n[1] > total);
+    let seq = 0; const comRes = new Set(meus.filter(r => (r.diagnosticos || 0) + (r.diag_realizados || 0) + (r.propostas || 0) + (r.vendas || 0) > 0).map(r => r.data));
+    const d = new Date(); for (let i = 0; i < 60; i++) { const s = d.toLocaleDateString('en-CA'); const dw = d.getDay(); if (dw !== 0 && dw !== 6) { if (comRes.has(s)) seq++; else if (s !== hj) break; } d.setDate(d.getDate() - 1); }
+    const hojeR = meus.find(r => r.data === hj) || {};
+    const meuLead = l => u.papel === 'admin' || String(l.sdr_id) === String(u.id) || l.closer_nome === u.nome;
+    const venc = T().filter(t => !t.concluida && t.data && t.data < hj && (u.papel === 'admin' || t.colaborador_id === u.id)).length;
+    const esperando = (window.aaFilaPrioridade ? window.aaFilaPrioridade() : []).filter(o => meuLead(o.l) && o.mot.some(m => m[0] === 'Esperando resposta')).length;
+    const semEu = sem.filter(r => r.colaborador_id === u.id);
+    const s = k => semEu.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    const time = k => sem.reduce((a, r) => a + (Number(r[k]) || 0), 0);
+    return { u, rank, total, nivel, prox, seq, hojeR, venc, esperando, s, time, semEu };
+  }
+  function placar() {
+    const c = document.getElementById('mk-placar'); if (!c) return;
+    const P = dadosPlacar(); const u = P.u;
+    const mis = [
+      ['Zerar as tarefas vencidas', P.venc === 0, P.venc === 0 ? 'Feito' : P.venc + ' vencidas', P.venc === 0 ? 100 : 0],
+      ['Responder quem está esperando', P.esperando === 0, P.esperando === 0 ? 'Ninguém esperando' : P.esperando + ' esperando', P.esperando === 0 ? 100 : 0],
+      ['Agendar 10 consultorias hoje', (P.hojeR.diagnosticos || 0) >= 10, (P.hojeR.diagnosticos || 0) + ' de 10', Math.min(100, (P.hojeR.diagnosticos || 0) * 10)],
+    ];
+    const badges = [
+      ['🎯', 'Primeira venda', 'fechar 1 matrícula', D().some(r => r.colaborador_id === u.id && r.vendas > 0)],
+      ['📅', '5 consultorias', 'na mesma semana', P.s('diagnosticos') >= 5],
+      ['🔥', 'Sequência de 5', '5 dias úteis com resultado', P.seq >= 5],
+      ['✅', 'Agenda limpa', 'zero tarefa vencida', P.venc === 0],
+      ['🤝', 'Comparecimento', '3 consultorias realizadas na semana', P.s('diag_realizados') >= 3],
+      ['🏆', 'Semana de ouro', '3 vendas na semana', P.s('vendas') >= 3],
+    ];
+    const pos = P.rank.findIndex(([n]) => n === u.nome);
+    const mostrar = u.papel === 'admin' ? P.rank : P.rank.slice(0, 3);
+    const metaTime = 10, feitoTime = P.time('diag_realizados');
+    c.innerHTML = '<div class="mk-row"><button class="mk-btn p" id="pl-tvb">Abrir modo TV</button><span class="mk-sub" style="margin:0">Pontos premiam o que gera venda: resposta 1, consultoria agendada 5, consultoria realizada 8, proposta 5, matrícula 30. Mensagens e conexões não contam ponto.</span></div>'
+      + '<div class="mk-g mk-g3">'
+      + '<div class="mk-c"><h3>Missão do dia</h3><div class="pl-mis">' + mis.map(([t, ok, sub, p], i) => '<div class="pl-m' + (ok ? ' ok' : '') + '"><i>' + (ok ? '✓' : i + 1) + '</i><div><b>' + esc(t) + '</b><div class="pl-bar"><span style="width:' + p + '%"></span></div></div><small>' + esc(sub) + '</small></div>').join('') + '</div></div>'
+      + '<div class="mk-c"><h3>Seu nível</h3><div class="pl-nivel"><div class="med">' + P.nivel[2] + '</div><div><b style="font-size:22px;color:#0B2438">' + P.nivel[0] + '</b><div class="mk-sub" style="margin:2px 0 0">' + P.total + ' pontos no total' + (P.prox ? ' · faltam ' + (P.prox[1] - P.total) + ' para ' + P.prox[0] : '') + '</div></div></div><h4>SEQUÊNCIA</h4><p><b style="font-size:22px">🔥 ' + P.seq + '</b> dia(s) úteis seguidos com resultado</p><h4>ESTA SEMANA</h4><p>' + P.s('diagnosticos') + ' consultorias agendadas · ' + P.s('diag_realizados') + ' realizadas · ' + P.s('vendas') + ' matrículas</p></div>'
+      + '<div class="mk-c"><h3>Desafio da semana (time)</h3><p>' + metaTime + ' consultorias realizadas</p><div class="pl-bar" style="height:14px"><span style="width:' + Math.min(100, feitoTime / metaTime * 100) + '%"></span></div><p style="margin-top:8px"><b>' + feitoTime + ' de ' + metaTime + '</b></p><h4>' + (u.papel === 'admin' ? 'RANKING DA SEMANA' : 'TOP 3 DA SEMANA') + '</h4>' + (mostrar.length ? '<ol class="pl-rank">' + mostrar.map(([n, v], i) => '<li class="' + (n === u.nome ? 'eu' : '') + '"><span class="pos">' + (i + 1) + 'º</span><span>' + esc(n) + '</span><b>' + v + '</b></li>').join('') + '</ol>' : '<p>Sem pontos nesta semana ainda.</p>') + (u.papel !== 'admin' && pos >= 3 ? '<p class="mk-sub" style="margin-top:8px">Você está em ' + (pos + 1) + 'º.</p>' : '') + '</div>'
+      + '</div><div class="mk-sec">Conquistas</div><div class="pl-badges">' + badges.map(([e, t, s, on]) => '<div class="pl-b' + (on ? ' on' : '') + '"><div class="e">' + e + '</div><b>' + esc(t) + '</b><small>' + esc(s) + '</small></div>').join('') + '</div>';
+    $('#pl-tvb', c).onclick = tv;
+  }
+  function tv() {
+    let o = document.getElementById('pl-tv'); if (!o) { o = document.createElement('div'); o.id = 'pl-tv'; document.body.appendChild(o); }
+    const pintar = () => { const P = dadosPlacar(); const top = P.rank.slice(0, 5);
+      o.innerHTML = '<button class="tv-x" onclick="document.getElementById(\'pl-tv\').classList.remove(\'on\')">Sair (Esc)</button><h1>Placar da semana</h1><div style="opacity:.8;font-size:20px">Academia Advisor · atualiza sozinho</div><div class="tv-g"><div class="tv-c">' + (top.length ? top.map(([n, v], i) => '<div class="tv-r"><span>' + ['🥇', '🥈', '🥉', '4º', '5º'][i] + '</span><span>' + esc(n) + '</span><b>' + v + '</b></div>').join('') : '<div class="tv-k">Sem pontos ainda nesta semana.</div>') + '</div><div class="tv-c"><div class="tv-k">Consultorias realizadas</div><div class="tv-v">' + P.time('diag_realizados') + ' / 10</div><div class="tv-k" style="margin-top:18px">Consultorias agendadas</div><div class="tv-v">' + P.time('diagnosticos') + '</div><div class="tv-k" style="margin-top:18px">Matrículas</div><div class="tv-v">' + P.time('vendas') + '</div></div></div>'; };
+    pintar(); o.classList.add('on'); try { o.requestFullscreen && o.requestFullscreen().catch(() => {}); } catch (e) {}
+    clearInterval(o._t); o._t = setInterval(() => { if (!o.classList.contains('on')) { clearInterval(o._t); return; } pintar(); }, 60000);
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('pl-tv'); if (o && o.classList.contains('on')) o.classList.remove('on'); } });
+
+  // ---------- LIGAR: WhatsApp, número comum (Twilio) ou o próprio celular ----------
+  const escL = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const telLead = l => { const t = String((l && l.telefone) || '').replace(/\D/g, ''); return t ? (t.length <= 11 ? '55' + t : t) : ''; };
+  const telBonito = t => { const m = String(t).match(/^55(\d{2})(\d{4,5})(\d{4})$/); return m ? '+55 (' + m[1] + ') ' + m[2] + '-' + m[3] : '+' + t; };
+  const naJanela = l => l && l.ultima_msg_lead_em && (Date.now() - Date.parse(l.ultima_msg_lead_em)) < 23 * 3600e3;
+  const autorizou = l => l && ['temporaria', 'permanente'].includes(l.wa_ligar_status) && (!l.wa_ligar_ate || new Date(l.wa_ligar_ate) > new Date());
+  let twCache = null;
+  async function twStatus(forcar) { if (twCache && !forcar && Date.now() - twCache.t < 60000) return twCache.v; try { const v = await chamarWa('twilio_status', {}); twCache = { t: Date.now(), v }; return v; } catch (e) { return { configurado: false, erro: e.message }; } }
+  function carregarQR() { return window.qrcode ? Promise.resolve(true) : new Promise(ok => { const s = document.createElement('script'); s.src = 'https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js'; s.onload = () => ok(true); s.onerror = () => ok(false); document.head.appendChild(s); }); }
+  function janela(html) {
+    let o = document.getElementById('aa-lig-modal'); if (o) o.remove();
+    o = document.createElement('div'); o.id = 'aa-lig-modal';
+    o.innerHTML = '<div class="alm-box" role="dialog" aria-modal="true"><button class="alm-x" title="Fechar (Esc)">×</button>' + html + '</div>';
+    document.body.appendChild(o); o.addEventListener('click', e => { if (e.target === o || e.target.closest('.alm-x')) o.remove(); });
+    return o;
+  }
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('aa-lig-modal'); if (o) { o.remove(); e.stopPropagation(); } } }, true);
+
+  async function doMeuCelular(l) {
+    const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
+    const o = janela('<h3>Ligar do seu celular</h3><p class="alm-sub">' + escL(l.nome || 'Lead') + ' · número puxado do cadastro</p><div class="alm-num">' + escL(telBonito(t)) + '</div><div class="alm-acoes"><a class="alm-b alm-pri" href="tel:+' + t + '">Ligar agora</a><button class="alm-b" data-c>Copiar número</button><button class="alm-b" data-r>Registrar ligação</button></div><div class="alm-qr" id="alm-qr"><small>Carregando QR code…</small></div><p class="alm-dica">No computador: aponte a câmera do celular para o QR code e ele abre o discador com o número pronto. Sem custo no sistema.</p>');
+    o.querySelector('[data-c]').onclick = async ev => { try { await navigator.clipboard.writeText('+' + t); ev.target.textContent = 'Copiado ✓'; } catch (e) { prompt('Copie o número:', '+' + t); } };
+    o.querySelector('[data-r]').onclick = async ev => { try { await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: 'Ligação pelo celular de ' + ((typeof user !== 'undefined' && user && user.nome) || 'colaborador'), colaborador_nome: (typeof user !== 'undefined' && user && user.nome) || null, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null }); ev.target.textContent = 'Registrado ✓'; ev.target.disabled = true; } catch (e) { aviso('Não consegui registrar: ' + e.message); } };
+    const ok = await carregarQR(); const q = o.querySelector('#alm-qr'); if (!q) return;
+    if (!ok || !window.qrcode) { q.innerHTML = '<small>QR code indisponível. Use “Copiar número”.</small>'; return; }
+    const qr = window.qrcode(0, 'M'); qr.addData('tel:+' + t); qr.make(); q.innerHTML = qr.createSvgTag({ cellSize: 5, margin: 2, scalable: true });
+  }
+
+  async function painelTwilio(l, st) {
+    st = st || await twStatus(true);
+    const admin = st.admin || (typeof user !== 'undefined' && user && user.papel === 'admin');
+    const meu = st.meu_celular ? telBonito(st.meu_celular) : '';
+    const conectado = !!st.configurado;
+    const o = janela('<h3>' + (conectado ? 'Ligação por número comum' : 'Conectar a Twilio') + '</h3>' +
+      (conectado ? '<p class="alm-ok">● Twilio conectada' + (st.numero_fim ? ' · número final ' + escL(st.numero_fim) : '') + (st.origem === 'secrets' ? ' (pelos Secrets do Supabase)' : ' (salva pelo CRM)') + '</p>' :
+      '<p class="alm-sub">A ligação por número comum usa a Twilio. Seu celular toca primeiro; ao atender, o CRM liga para o lead e registra tudo na ficha.</p>' +
+      '<ol class="alm-passos"><li>Crie a conta em <b>twilio.com</b> (você faz no navegador; o pagamento é seu).</li><li>Compre um número brasileiro (cerca de US$ 4,25/mês) ou verifique o seu celular como identificador de chamada.</li><li>No painel da Twilio, em <b>Account Info</b>, copie o <b>Account SID</b> e o <b>Auth Token</b>.</li><li>' + (admin ? 'Cole abaixo. O CRM confere com a Twilio e guarda só no servidor: o token nunca volta para a tela.' : 'Peça ao admin para conectar aqui no CRM.') + '</li></ol>') +
+      (admin ? '<details class="alm-form"' + (conectado ? '' : ' open') + '><summary>' + (conectado ? 'Trocar credenciais' : 'Cadastrar credenciais') + '</summary><label>Account SID<input id="tw-sid" autocomplete="off" placeholder="AC…"></label><label>Auth Token<input id="tw-tok" type="password" autocomplete="new-password"></label><label>Número da Twilio<input id="tw-num" placeholder="+55 11 9xxxx-xxxx"></label><div class="alm-acoes"><button class="alm-b alm-pri" data-salvar>Conferir e salvar</button>' + (conectado && st.origem === 'crm' ? '<button class="alm-b" data-rem>Desconectar</button>' : '') + '</div><small id="tw-msg"></small></details>' : '') +
+      '<div class="alm-meu"><label>Seu celular (é ele que toca primeiro)<input id="tw-meu" value="' + escL(meu) + '" placeholder="(11) 9xxxx-xxxx"></label><button class="alm-b" data-meu>Salvar no meu cadastro</button></div>' +
+      (conectado && l ? '<div class="alm-acoes"><button class="alm-b alm-pri" data-ligar>Ligar para ' + escL(l.nome || 'o lead') + '</button></div><p class="alm-dica">Custo estimado: cerca de US$ 0,13 por minuto (duas pernas de ligação).</p>' : ''));
+    const msg = t => { const m = o.querySelector('#tw-msg'); if (m) m.textContent = t; };
+    const bs = o.querySelector('[data-salvar]'); if (bs) bs.onclick = async () => { msg('Conferindo com a Twilio…'); try { const r = await chamarWa('twilio_salvar', { sid: o.querySelector('#tw-sid').value, token: o.querySelector('#tw-tok').value, numero: o.querySelector('#tw-num').value }); o.querySelector('#tw-tok').value = ''; twCache = null; aviso('✅ Twilio conectada (número final ' + r.numero_fim + ').'); painelTwilio(l); } catch (e) { msg('❌ ' + e.message); } };
+    const br = o.querySelector('[data-rem]'); if (br) br.onclick = async () => { if (!confirm('Desconectar a Twilio do CRM?')) return; try { await chamarWa('twilio_remover', {}); twCache = null; painelTwilio(l); } catch (e) { msg('❌ ' + e.message); } };
+    o.querySelector('[data-meu]').onclick = async ev => { try { await chamarWa('meu_celular_ligacao', { celular: o.querySelector('#tw-meu').value }); twCache = null; ev.target.textContent = 'Salvo ✓'; } catch (e) { aviso('❌ ' + e.message); } };
+    const bl = o.querySelector('[data-ligar]'); if (bl) bl.onclick = () => ligarNumero(l, o);
+  }
+
+  async function ligarNumero(l, o) {
+    const st = await twStatus(); if (!st.configurado) return painelTwilio(l, st);
+    let meu = o ? o.querySelector('#tw-meu').value : '';
+    if (!String(meu).replace(/\D/g, '') && !st.meu_celular) return painelTwilio(l, st);
+    try { await chamarWa('ligar_numero', { lead_id: l.id, meu_telefone: meu || '' }); if (o) o.remove(); aviso('📞 Seu celular vai tocar agora. Atenda para conectar com ' + (l.nome || 'o lead') + '.'); }
+    catch (e) { if (/TWILIO_NAO_CONFIGURADO/.test(e.message)) { twCache = null; return painelTwilio(l); } alert(e.message); }
+  }
+
+  function irConversas(l, depois) { const lid = String(l.id); const md = document.getElementById('modal-lead'); if (md) md.classList.remove('open'); try { navigateTo('conversas'); } catch (er) {} setTimeout(() => { if (window.aaiAbrir) window.aaiAbrir(lid); setTimeout(() => { if (depois && window.aaiLigar) window.aaiLigar(); }, 900); }, 700); }
+
+  async function menuLigar(btn) {
+    const ant = document.querySelector('.fx-menu'); if (ant) { ant.remove(); return; }
+    const id = ($('#l-id') || {}).value; const l = L().find(x => String(x.id) === String(id)); if (!l) return;
+    const ok = autorizou(l), ped = l.wa_ligar_status === 'pedido', jan = naJanela(l);
+    const perm = ok && !l.wa_ligar_ate;
+    const waTxt = perm ? 'Sempre permitido: o lead autorizou para sempre. Ligação grátis.' : ok ? 'Autorizado por 7 dias, até ' + new Date(l.wa_ligar_ate).toLocaleDateString('pt-BR') + '. Ligação grátis.' : ped ? 'Pedido de permissão enviado. Aguardando o lead tocar em Permitir.' : jan ? 'Ele está conversando agora: pedir a permissão é grátis e vale 7 dias.' : 'Ainda sem permissão. Só dá para pedir quando ele mandar mensagem (janela de 24 h).';
+    const t = telLead(l);
+    const m = document.createElement('div'); m.className = 'fx-menu';
+    m.innerHTML = '<button data-v="wa"' + (perm ? ' class="fxm-sempre"' : '') + '><b>' + (perm ? '<i class="fxm-top">★ SEMPRE PERMITIDO</i> ' : '') + 'Pelo WhatsApp ' + (perm ? '' : ok ? '<i class="fxm-ok">7 dias</i>' : ped ? '<i class="fxm-ped">aguardando</i>' : '') + '</b><small>' + escL(waTxt) + '</small></button>' +
+      (!ok && !ped && jan && !l.opt_out ? '<button data-v="pedir"><b>Pedir permissão para ligar</b><small>Envia agora o botão de permissão, pedindo para ele tocar em <b style="display:inline;font-size:inherit">Sempre permitir</b>. Grátis dentro das 24 h.</small></button>' : '') +
+      '<button data-v="num"><b>Número comum</b><small>Seu celular toca primeiro e conecta com o lead. Cerca de US$ 0,13/min.</small></button>' +
+      '<button data-v="cel"><b>Do meu celular</b><small>' + (t ? escL(telBonito(t)) + ' · abre o discador ou mostra o QR code. Sem custo.' : 'Este lead não tem telefone no cadastro.') + '</small></button>';
+    btn.parentElement.style.position = 'relative'; btn.parentElement.appendChild(m);
+    m.style.left = btn.offsetLeft + 'px'; m.style.top = (btn.offsetTop + btn.offsetHeight) + 'px';
+    m.onclick = async e => { const b = e.target.closest('button[data-v]'); if (!b) return; m.remove();
+      const v = b.dataset.v;
+      if (v === 'wa') return irConversas(l, true);
+      if (v === 'pedir') { try { await chamarWa('ligar_permissao', { lead_id: l.id }); l.wa_ligar_status = 'pedido'; aviso('📞 Pedido enviado, pedindo para ele tocar em Sempre permitir (se escolher só uma vez, vale 7 dias).'); } catch (er) { aviso('❌ ' + er.message); } return; }
+      if (v === 'cel') return doMeuCelular(l);
+      const st = await twStatus(); if (!st.configurado || !st.meu_celular) return painelTwilio(l, st);
+      return ligarNumero(l, null);
+    };
+    setTimeout(() => document.addEventListener('click', function f(ev) { if (!m.contains(ev.target) && ev.target !== btn) { m.remove(); document.removeEventListener('click', f); } }), 0);
+  }
+  document.addEventListener('click', e => { const b = e.target.closest('#modal-lead [data-fx="tel"]'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault(); menuLigar(b); }, true);
+  window.aaTwilio = painelTwilio;
+
+  // ---------- ciclo ----------
+  function ciclo() { try { garantir(); embrulharNav(); } catch (e) {} const pg = document.querySelector('.page.active'); if (pg && pg.id === 'page-placar' && !document.hidden && Date.now() - (ciclo._p || 0) > 60000) { ciclo._p = Date.now(); try { placar(); } catch (e) {} } }
+  setInterval(ciclo, 1500); ciclo();
+  window.aaMk = { trafego, cadencias, placar, tv, naCadencia, dadosPlacar };
+})();
+</script>
+
+<script>
+/* v5.6 · Olhinho: oculta os números do painel para gravar a tela */
+(function(){
+  const TEM_NUM = /\d/;
+  const PULAR = new Set(['SCRIPT','STYLE','INPUT','TEXTAREA','SELECT','OPTION','KBD','SVG','PATH','NOSCRIPT']);
+  let obs = null, agendado = false;
+  function marcar(raiz){
+    const w = document.createTreeWalker(raiz || document.body, NodeFilter.SHOW_TEXT, null);
+    let n;
+    while ((n = w.nextNode())) {
+      if (!TEM_NUM.test(n.nodeValue)) continue;
+      const el = n.parentElement; if (!el || el.classList.contains('aa-px')) continue;
+      if (PULAR.has(el.tagName.toUpperCase()) || el.closest('#login-screen,#aa-olho-btn,kbd,.ceu-busca')) continue;
+      const soTexto = [...el.childNodes].every(c => c.nodeType === 3);
+      if (soTexto) { el.classList.add('aa-px'); continue; }
+      // texto misturado com outros elementos (ex.: nome + hora): borra só o trecho com número
+      const s = document.createElement('span'); s.className = 'aa-px aa-pxw';
+      n.parentNode.insertBefore(s, n); s.appendChild(n);
+    }
+  }
+  function limpar(){ document.querySelectorAll('.aa-px').forEach(e => e.classList.remove('aa-px')); }
+  function aplicar(on){
+    document.body.classList.toggle('aa-privado', on);
+    const b = document.getElementById('aa-olho-btn');
+    if (b) { b.setAttribute('aria-pressed', on ? 'true' : 'false'); b.title = on ? 'Mostrar números' : 'Ocultar números (para gravar a tela)'; }
+    if (on) {
+      marcar();
+      if (!obs) { obs = new MutationObserver(() => { if (agendado) return; agendado = true; requestAnimationFrame(() => { agendado = false; marcar(); }); }); }
+      obs.observe(document.body, { childList: true, subtree: true, characterData: true });
+    } else { if (obs) obs.disconnect(); limpar(); }
+  }
+  window.aaAlternarPrivado = function(){
+    const on = !document.body.classList.contains('aa-privado');
+    try { localStorage.setItem('aa_privado', on ? '1' : '0'); } catch(e){}
+    aplicar(on);
+  };
+  const ini = () => { let on = false; try { on = localStorage.getItem('aa_privado') === '1'; } catch(e){} if (on) aplicar(true); };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ini); else ini();
+})();
+</script>
+<style id="aa-olho">
+#aa-olho-btn .olho-fechado{display:none}
+body.aa-privado #aa-olho-btn .olho-aberto{display:none}
+body.aa-privado #aa-olho-btn .olho-fechado{display:inline-block}
+body.aa-privado #aa-olho-btn{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;border-color:#04304F!important}
+body.aa-privado #aa-olho-btn svg,body.aa-privado #aa-olho-btn svg *{color:#fff!important;stroke:#fff!important}
+body.aa-privado .aa-px{filter:blur(7px)!important;-webkit-user-select:none;user-select:none}
+body.aa-privado #app canvas,body.aa-privado .page canvas{filter:blur(9px)!important}
+body.aa-privado input[type=tel],body.aa-privado input[type=number]{-webkit-text-security:disc}
+</style>
+<script>
+/* v5.9 · Regra do ARQUIVO OFICIAL: o CRM guarda a maior versão que já esteve no ar.
+   Se alguém publicar um arquivo mais antigo por cima, o admin vê um aviso vermelho na hora. */
+(function(){
+  const cmp = (a, b) => { const x = String(a).split('.').map(Number), y = String(b).split('.').map(Number); for (let i = 0; i < Math.max(x.length, y.length); i++) { const d = (x[i] || 0) - (y[i] || 0); if (d) return d; } return 0; };
+  async function conferir(){
+    if (typeof user === 'undefined' || !user || typeof get !== 'function') return;
+    try {
+      const rows = await get('config', '?select=chave,valor&chave=eq.versao_maior') || [];
+      const maior = rows[0] && rows[0].valor;
+      if (!maior || cmp(APP_VERSION, maior) > 0) {
+        try { if (rows.length) await patch('config', { valor: APP_VERSION }, 'chave=eq.versao_maior'); else await post('config', { chave: 'versao_maior', valor: APP_VERSION }); } catch (e) {}
+        return;
+      }
+      if (cmp(APP_VERSION, maior) < 0 && user.papel === 'admin' && !document.getElementById('aa-versao-antiga')) {
+        const d = document.createElement('div'); d.id = 'aa-versao-antiga';
+        d.style.cssText = 'position:fixed;left:50%;top:14px;transform:translateX(-50%);z-index:99999;max-width:720px;background:#C2261C;color:#fff;padding:14px 18px;border-radius:14px;box-shadow:0 10px 30px rgba(0,0,0,.3);font:600 15px/1.45 Onest,system-ui,sans-serif';
+        d.innerHTML = '⚠️ Este CRM está na versão ' + APP_VERSION + ', mas a versão ' + maior + ' já esteve no ar. Provavelmente um arquivo antigo foi publicado por cima. Publique o arquivo oficial (o mais recente desta conversa) no GitHub crm-academia-advisor. <button style="margin-left:10px;background:#fff;color:#C2261C;border:0;border-radius:8px;padding:4px 10px;font-weight:700;cursor:pointer" onclick="this.parentElement.remove()">Entendi</button>';
+        document.body.appendChild(d);
+      }
+    } catch (e) {}
+  }
+  const t = setInterval(() => { if (typeof user !== 'undefined' && user) { clearInterval(t); setTimeout(conferir, 4000); setInterval(conferir, 30 * 60 * 1000); } }, 2000);
+})();
+</script>
 </body>
 </html>
