@@ -20402,7 +20402,9 @@ function limparErrosLocais() {
       const c = (r || []).find(x => x.chave === 'credito_ia')?.valor || {}, g = (r || []).find(x => x.chave === 'geral')?.valor || {};
       const lim = Number(g.alerta_credito_ia ?? 8), adiado = Number(localStorage.getItem('aa_cred_adiado') || 0);
       const link = '<a href="https://platform.claude.com/settings/billing" target="_blank" rel="noopener">Recarregar agora</a>';
-      if (c.sem_credito) { f.className = 'verm'; f.innerHTML = `🔴 A Bia parou: a IA está sem crédito. ${link}<span style="font-weight:500;font-size:14.5px">Depois, informe o novo saldo em Admin › WhatsApp.</span>`; }
+      const fechado = localStorage.getItem('aa_cred_fechado') || '';
+      if (c.sem_credito && fechado === String(c.sem_credito_em || 'x').replace(/[^0-9A-Za-z:.\-]/g, '')) { f.className = ''; f.innerHTML = ''; }
+      else if (c.sem_credito) { f.className = 'verm'; f.innerHTML = `🔴 A Bia parou: a IA está sem crédito. ${link}<span style="font-weight:500;font-size:14.5px">Já recarregou? <a href="#" style="background:transparent;color:#fff;text-decoration:underline;padding:0" onclick="event.preventDefault(); try { navigateTo('admin'); } catch (e) {}">Informe o novo saldo em Admin › WhatsApp</a> para a faixa sumir de vez.</span><button title="Fechar" aria-label="Fechar aviso" style="margin-left:6px;width:34px;height:34px;border-radius:50%;background:rgb(255 255 255/.18);font-size:18px;line-height:1" onclick="localStorage.setItem('aa_cred_fechado', '${String(c.sem_credito_em || 'x').replace(/[^0-9A-Za-z:.\-]/g, '')}'); aaCreditoChecar()">✕</button>`; }
       else if (c.estimado != null && Number(c.estimado) < lim && Date.now() > adiado) { f.className = 'amar'; f.innerHTML = `⚠️ Crédito da IA acabando: cerca de US$ ${Number(c.estimado).toFixed(2)}. ${link}<button title="Lembrar em 2 horas" onclick="localStorage.setItem('aa_cred_adiado', Date.now() + 7200000); aaCreditoChecar()">✕</button>`; }
       else { f.className = ''; f.innerHTML = ''; }
     } catch (_) {}
