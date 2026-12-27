@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '6.9'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.1'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -9011,7 +9011,8 @@ function mostrarErrosAdmin(falhas) {
 // negativo -(scrollWidth - clientWidth). Por isso não dá pra tratar tudo
 // igual: precisa checar a direção de cada elemento.
 function resetHorizontalScrollBars() {
-  document.querySelectorAll('*').forEach(el => {
+  const raiz = document.querySelector('.page.active') || document.body;
+  raiz.querySelectorAll('*').forEach(el => {
     if (el.scrollWidth <= el.clientWidth) return; // sem overflow horizontal
     const cs = getComputedStyle(el);
     if (cs.overflowX !== 'auto' && cs.overflowX !== 'scroll') return;
@@ -9023,6 +9024,7 @@ function resetHorizontalScrollBars() {
     }
   });
 }
+function _aposPintar(fn, atraso) { requestAnimationFrame(() => setTimeout(fn, atraso || 0)); }
 window.addEventListener('load', resetHorizontalScrollBars);
 window.addEventListener('pageshow', resetHorizontalScrollBars);
 
@@ -9086,7 +9088,7 @@ function navigateTo(pageId) {
   if (targetPageId === 'admin') { renderAdminSeguro(); }
   // Garante que nenhuma tabela/painel fique com scroll horizontal "preso"
   // de uma visita anterior à mesma aba.
-  setTimeout(resetHorizontalScrollBars, 0);
+  _aposPintar(resetHorizontalScrollBars, 250);
 }
 
 
@@ -9486,7 +9488,7 @@ function renderCarenciaContratos() {
     <div id="carencia-sentinel" style="height:1px"></div></div></div>`;
 
   _carenciaAppendRows(CARENCIA_PRIMEIRA_LEVA);
-  _carenciaTravarAlturaCaixa();
+  _aposPintar(_carenciaTravarAlturaCaixa, 120);
   _carenciaSetupScrollObserver();
 }
 
@@ -9694,7 +9696,8 @@ function getMeta(colabId) {
 }
 
 function formatBRL(v) {
-  return (v || 0).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 });
+  const F = formatBRL._f || (formatBRL._f = new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: 0 }));
+  return F.format(Number(v) || 0);
 }
 
 // ============================================================
@@ -11208,17 +11211,29 @@ function renderLeadsEmRisco() {
     el.innerHTML = '<p style="font-size:18px;color:var(--green)">✓ Nenhum lead em risco no momento.</p>';
     return;
   }
-  el.innerHTML = '<div class="table-wrap"><div style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Lead</th><th>SDR</th><th>Parado há</th><th>Situação</th><th></th></tr></thead><tbody>' +
-    emRisco.map(({ lead, alerta }) => {
-      const cor = alerta.nivel === '7d' ? 'var(--red)' : 'var(--yellow)';
-      return `<tr>
-        <td style="font-weight:600">${lead.nome}</td>
-        <td>${lead.sdr_nome || '—'}</td>
+  // Desenha 40 linhas por vez: com centenas de leads parados, desenhar tudo
+  // deixava a troca de aba lenta. O resto entra no botão "Mostrar mais".
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const linha = ({ lead, alerta }) => {
+    const cor = alerta.nivel === '7d' ? 'var(--red)' : 'var(--yellow)';
+    return `<tr>
+        <td style="font-weight:600">${esc(lead.nome)}</td>
+        <td>${esc(lead.sdr_nome || '—')}</td>
         <td><span style="color:${cor};font-weight:700">${alerta.dias}d</span></td>
-        <td style="font-size:18px;color:var(--muted)">${alerta.label}</td>
-        <td><button class="btn btn-primary btn-sm" onclick="editLead('${lead.id}')">Cadastro</button></td>
+        <td style="font-size:18px;color:var(--muted)">${esc(alerta.label)}</td>
+        <td><button class="btn btn-primary btn-sm" onclick="editLead('${esc(lead.id)}')">Cadastro</button></td>
       </tr>`;
-    }).join('') + '</tbody></table></div></div>';
+  };
+  const LOTE = 40;
+  el.innerHTML = '<div class="table-wrap"><div style="max-height:300px;overflow-y:auto"><table><thead><tr><th>Lead</th><th>SDR</th><th>Parado há</th><th>Situação</th><th></th></tr></thead><tbody id="dash-risco-tb">' +
+    emRisco.slice(0, LOTE).map(linha).join('') + '</tbody></table></div></div>' +
+    (emRisco.length > LOTE ? '<div style="margin-top:10px;display:flex;gap:10px;align-items:center"><button type="button" class="btn btn-sm" id="dash-risco-mais">Mostrar mais</button><span id="dash-risco-cont" style="color:var(--muted)"></span></div>' : '');
+  let mostrados = Math.min(LOTE, emRisco.length);
+  const cont = document.getElementById('dash-risco-cont');
+  const atualiza = () => { if (cont) cont.textContent = mostrados + ' de ' + emRisco.length + ' leads em risco'; const bt = document.getElementById('dash-risco-mais'); if (bt && mostrados >= emRisco.length) bt.remove(); };
+  atualiza();
+  const bt = document.getElementById('dash-risco-mais');
+  if (bt) bt.onclick = () => { const tb = document.getElementById('dash-risco-tb'); if (!tb) return; tb.insertAdjacentHTML('beforeend', emRisco.slice(mostrados, mostrados + LOTE * 3).map(linha).join('')); mostrados = Math.min(emRisco.length, mostrados + LOTE * 3); atualiza(); };
 }
 
 function abrirWAPlaybook(leadId, dias) {
@@ -11327,13 +11342,8 @@ function renderFollowupPanel() {
     ${friosHTML}`;
 }
 
-function renderLeadsTable() {
-  const filtered = getFilteredLeads();
-  const tbody = document.getElementById('leads-tbody');
-  if (filtered.length === 0) {
-    tbody.innerHTML = '<tr><td colspan="9" class="empty">Nenhum lead encontrado.</td></tr>';
-  } else {
-    tbody.innerHTML = filtered.map(l => `
+function _leadsLinhaHtml(l) {
+  return `
       <tr>
         <td><strong>${l.nome}</strong> ${origemBadge(l)} ${slaBadge(l)} ${followupBadgeHtml(l)} ${typeof aaFaixaBadge === 'function' ? aaFaixaBadge(l) : ''}
           <div style="margin-top:2px">${faixaSalarialBadgeHtml(l)}</div>
@@ -11354,7 +11364,31 @@ function renderLeadsTable() {
           </div>
         </td>
       </tr>
-    `).join('');
+    `;
+}
+
+// Desenha as primeiras 60 linhas na hora (a aba abre rápido) e completa o
+// resto da lista em lotes, no tempo livre do navegador. Se a lista for
+// redesenhada no meio (busca, filtro, troca de aba), os lotes antigos param.
+function renderLeadsTable() {
+  const filtered = getFilteredLeads();
+  const tbody = document.getElementById('leads-tbody');
+  const ger = (renderLeadsTable._ger = (renderLeadsTable._ger || 0) + 1);
+  if (!tbody) { if (currentView === 'kanban') renderKanban(); return; }
+  if (filtered.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="9" class="empty">Nenhum lead encontrado.</td></tr>';
+  } else {
+    const PRIMEIRO = 60, LOTE = 150;
+    tbody.innerHTML = filtered.slice(0, PRIMEIRO).map(_leadsLinhaHtml).join('');
+    let feito = PRIMEIRO;
+    const prox = () => {
+      if (renderLeadsTable._ger !== ger || feito >= filtered.length) return;
+      tbody.insertAdjacentHTML('beforeend', filtered.slice(feito, feito + LOTE).map(_leadsLinhaHtml).join(''));
+      feito += LOTE;
+      agenda();
+    };
+    const agenda = () => { if (feito < filtered.length) (window.requestIdleCallback ? requestIdleCallback(prox, { timeout: 1500 }) : setTimeout(prox, 30)); };
+    requestAnimationFrame(() => setTimeout(agenda, 300));
   }
   if (currentView === 'kanban') renderKanban();
 }
@@ -14920,9 +14954,10 @@ function formatDateTime(d) {
   if (!d) return '—';
   const dt = new Date(d);
   if (isNaN(dt.getTime())) return '—';
-  const data = dt.toLocaleDateString('pt-BR');
-  const hora = dt.toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' });
-  return `${data} ${hora}`;
+  // Formatadores criados uma vez só (toLocale* recria a cada chamada e pesava
+  // muito ao desenhar milhares de linhas).
+  const F = formatDateTime._f || (formatDateTime._f = [new Intl.DateTimeFormat('pt-BR'), new Intl.DateTimeFormat('pt-BR', { hour: '2-digit', minute: '2-digit' })]);
+  return `${F[0].format(dt)} ${F[1].format(dt)}`;
 }
 
 document.querySelectorAll('.modal-bg').forEach(bg => {
@@ -22190,21 +22225,21 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
  const QF={A:['Q','Quente: alta prontidão e intenção, priorize'],B:['M','Morno: tem potencial, precisa de condução'],C:['F','Frio: baixa prontidão, nutrir']};
  function faixas(){ $$('.aa-badge:not([data-q])').forEach(e=>{ const m=e.textContent.trim().match(/^([ABC])(\s*[·\-].*)?$/); if(!m)return; e.dataset.q=1; e.firstChild&&e.childNodes.length===1?e.textContent=QF[m[1]][0]+(m[2]||''):0; e.title=QF[m[1]][1]+' (Q = Quente · M = Morno · F = Frio)'; const i=document.createElement('span'); i.className='aa-qi'; i.textContent='ⓘ'; i.title=e.title; e.appendChild(i); }); }
  // dinheiro em verde e sem corte
- function dinheiro(){ $$('.stat-value:not([data-m])').forEach(e=>{ if(!/^\s*R\$/.test(e.textContent))return; e.dataset.m=1; e.classList.add('aa-money'); fit(e); }); }
- function fit(e){ let s=parseFloat(getComputedStyle(e).fontSize); while(e.scrollWidth>e.clientWidth+1&&s>14){s-=2;e.style.fontSize=s+'px'} }
+ function dinheiro(){ $$('.page.active .stat-value:not([data-m])').forEach(e=>{ if(!/^\s*R\$/.test(e.textContent))return; e.dataset.m=1; e.classList.add('aa-money'); fit(e); }); }
+ function fit(e){ if(!e.offsetParent)return; const s=parseFloat(getComputedStyle(e).fontSize),sw=e.scrollWidth,cw=e.clientWidth; if(sw>cw+1&&s>14)e.style.fontSize=Math.max(14,Math.floor(s*cw/sw))+'px' }
  // ranking ao clicar no topo das colunas
  document.addEventListener('click',ev=>{ const th=ev.target.closest('thead th'); if(!th)return; const t=th.closest('table'),i=th.cellIndex,tb=t.tBodies[0]; if(!tb||!th.textContent.trim())return;
   const rows=Array.from(tb.rows).filter(r=>r.cells.length>i&&r.cells[0].colSpan<2); if(rows.length<2)return;
   const num=x=>{const n=parseFloat(x.replace(/[^\d,.-]/g,'').replace(/\.(?=\d{3})/g,'').replace(',','.'));return isNaN(n)?null:n};
   const dir=th.dataset.d==='a'?-1:1; $$('th',t).forEach(h=>delete h.dataset.d); th.dataset.d=dir===1?'a':'d';
   rows.sort((a,b)=>{const x=a.cells[i].textContent.trim(),y=b.cells[i].textContent.trim(),nx=num(x),ny=num(y); return dir*((nx!==null&&ny!==null)?nx-ny:x.localeCompare(y,'pt-BR',{numeric:true}))}); rows.forEach(r=>tb.appendChild(r)); });
- function ordenar(){ $$('table thead th:not(.aa-ord)').forEach(h=>{if(h.textContent.trim()){h.classList.add('aa-ord');h.title='Clique para ranquear (clique de novo para inverter)'}}); }
+ function ordenar(){ $$('.page.active table thead th:not(.aa-ord)').forEach(h=>{if(h.textContent.trim()){h.classList.add('aa-ord');h.title='Clique para ranquear (clique de novo para inverter)'}}); }
  // Expandir / Recolher em um botão só
- function expandir(){ $$('button:not([data-ex])').forEach(b=>{ const o=b.getAttribute('onclick')||''; const m=o.match(/^(\w+)\(true\)/); if(!m||!/Expandir/.test(b.textContent))return; b.dataset.ex=1;
+ function expandir(){ $$('button[onclick*="(true)"]:not([data-ex])').forEach(b=>{ const o=b.getAttribute('onclick')||''; const m=o.match(/^(\w+)\(true\)/); if(!m||!/Expandir/.test(b.textContent))return; b.dataset.ex=1;
   const par=b.parentElement; $$('button',par).forEach(x=>{ if(x!==b&&(x.getAttribute('onclick')||'').indexOf(m[1]+'(false)')===0)x.style.display='none'; });
   let ab=false; const rot=b.textContent.replace(/[▾▴]/g,'').trim(); b.onclick=()=>{ab=!ab; window[m[1]](ab); b.textContent=(ab?'▴ ':'▾ ')+(ab?'Recolher tudo':'Expandir tudo')}; }); }
  // conversa: remove Cobrar e põe Pausar logo depois de Ligar
- function conversa(){ $$('.aai-bt[onclick*="aaiCobrar"]').forEach(b=>b.remove());
+ function conversa(){ if(!document.querySelector('.aai,.aai-acts'))return; $$('.aai-bt[onclick*="aaiCobrar"]').forEach(b=>b.remove());
   const pa=$$('.aai button,.aai-acts button').find(b=>(/Pausar|Liberar/.test(b.textContent)||b.classList.contains('aai-liberar'))&&!b.dataset.mv&&!b.closest('.aai-comp')); const li=$$('.aai button').find(b=>/^\s*(📞\s*)?Ligar\s*$/.test(b.textContent)||b.id==='aai-ligar'||/Ligar/.test(b.title||'')&&b.textContent.trim()==='Ligar');
   if(pa&&li){pa.dataset.mv=1;li.insertAdjacentElement('afterend',pa)} }
  window.aaContagem=()=>{};
@@ -22214,7 +22249,8 @@ thead th.aa-ord{cursor:pointer;user-select:none}thead th.aa-ord:hover{color:#003
  document.addEventListener('keydown',e=>{ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();k.style.display='flex';ki.value='';ks.innerHTML='';ki.focus()} if(e.key==='Escape')k.style.display='none'});
  ki.oninput=()=>{ const q=ki.value.toLowerCase().trim(); ks.innerHTML=''; if(q.length<2||typeof leads==='undefined')return;
   leads.filter(l=>[l.nome,l.telefone,l.email].join(' ').toLowerCase().includes(q)).slice(0,8).forEach(l=>{const b=document.createElement('button'); b.innerHTML='<span></span><em></em>'; b.firstChild.textContent=l.nome||'Sem nome'; b.lastChild.textContent=l.status||''; b.onclick=()=>{k.style.display='none';editLead(l.id)}; ks.appendChild(b)}) };
- setInterval(()=>{if(!document.hidden){faixas();dinheiro();ordenar();expandir();conversa()}},2000);
+ let clq=0; document.addEventListener('pointerdown',()=>{clq=Date.now()},true);
+ setInterval(()=>{ if(document.hidden||Date.now()-clq<1500)return; const f=()=>{faixas();dinheiro();ordenar();expandir();conversa()}; window.requestIdleCallback?requestIdleCallback(f,{timeout:1500}):f() },2000);
 })();
 </script>
 
@@ -23006,10 +23042,14 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  // avatar perto do Sair: fundo branco e logo inteira (com os pés)
  function avatar(){ $$('.topbar img:not(#topbar-brand-logo)').forEach(i=>{ if(i.dataset.a2)return; i.dataset.a2=1; i.src=AV; i.style.objectFit='contain'; i.style.background='#fff'; }); }
  // valores em R$: verdes e sempre inteiros dentro do card
- function dinheiro(){ const pg=$('.page.active'); if(!pg)return; Array.from(pg.querySelectorAll('*')).forEach(e=>{ if(e.children.length||e.dataset.sk||!/^\s*R\$\s*[\d.]/.test(e.textContent))return; const par=e.parentElement; if(!par)return;
-   if(!e.dataset.fs0){ const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<22&&!e.classList.contains('stat-value')){e.dataset.sk=1;return} e.dataset.fs0=fs; e.style.color='#16a34a'; e.style.whiteSpace='nowrap'; }
-   const cs=getComputedStyle(par),av=par.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); if(av<=0)return; const key=e.textContent+'|'+av; if(e.dataset.fk===key)return; e.dataset.fk=key;
-   const fs0=parseFloat(e.dataset.fs0); e.style.setProperty('font-size',fs0+'px','important'); const rg=document.createRange(); rg.selectNodeContents(e); const w=rg.getBoundingClientRect().width; if(w>av)e.style.setProperty('font-size',Math.max(12,Math.floor(fs0*av/w)-1)+'px','important'); }); }
+ function dinheiro(){ const pg=$('.page.active'); if(!pg)return; const cand=[]; const tw=document.createTreeWalker(pg,NodeFilter.SHOW_TEXT,{acceptNode:n=>n.nodeValue.indexOf('R$')>-1?1:3}); let n; while((n=tw.nextNode())){ const e=n.parentElement; if(e&&!e.dataset.sk&&!e.children.length&&cand.indexOf(e)<0&&/^\s*R\$\s*[\d.]/.test(e.textContent))cand.push(e); if(cand.length>300)break; }
+  // 1ª fase: só leitura (uma única medição de layout); 2ª fase: só escrita
+  const med=[]; cand.forEach(e=>{ const par=e.parentElement; if(!par||!e.offsetParent)return; let fs0=parseFloat(e.dataset.fs0);
+   if(!fs0){ const fs=parseFloat(getComputedStyle(e).fontSize); if(fs<22&&!e.classList.contains('stat-value')){med.push([e,'sk']);return} fs0=fs; med.push([e,'novo',fs]); }
+   const cs=getComputedStyle(par),av=par.clientWidth-parseFloat(cs.paddingLeft)-parseFloat(cs.paddingRight); if(av<=0)return; const key=e.textContent+'|'+av; if(e.dataset.fk===key)return;
+   const fsAt=parseFloat(getComputedStyle(e).fontSize)||fs0; const rg=document.createRange(); rg.selectNodeContents(e); const w=rg.getBoundingClientRect().width*fs0/fsAt; med.push([e,'fit',fs0,av,w,key]); });
+  med.forEach(([e,t,a1,av,w,key])=>{ if(t==='sk'){e.dataset.sk=1;return} if(t==='novo'){e.dataset.fs0=a1;e.style.color='#16a34a';e.style.whiteSpace='nowrap';return}
+   e.dataset.fk=key; e.style.setProperty('font-size',(w>av?Math.max(12,Math.floor(a1*av/w)-1):a1)+'px','important'); }); }
  function protocolo(){ $$('p').filter(p=>/Protocolo Sem Agenda/.test(p.textContent)&&!p.dataset.p).forEach(p=>{p.dataset.p=1;const c=p.parentElement;c.style.background='#f0fdf4';c.style.color='#0f172a';c.style.borderColor='#86efac'}); }
  // contagem de 30 min a partir do clique em entrar na reunião
  let fim=0; window.aaIniciarReuniao=()=>{fim=Date.now()+30*60e3;SV('aa_fim',fim)}; fim=LS('aa_fim',0);
@@ -23041,7 +23081,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
    if(via&&via==='nav-'+id&&GRP[id]&&document.body.dataset.sub===id&&antes===id)document.body.dataset.sub=''; else document.body.dataset.sub=g||'';
    const r=o.apply(this,arguments);
    if(SUBATIVO[id]){const s=$('#'+SUBATIVO[id]);s&&s.classList.add('active')} if(PAI[id]){const s=$('#'+PAI[id]);s&&s.classList.add('active')}
-   if(antes&&antes!==id)setTimeout(resetar,60); if(PAGS[id])setTimeout(()=>render(id),0); if(id==='leads')setTimeout(filaMostrar,200); setTimeout(dinheiro,80); return r}; for(const k of Object.keys(o)){try{window.navigateTo[k]=o[k]}catch(e){}} window.navigateTo._w=1}
+   if(antes&&antes!==id)setTimeout(resetar,60); if(PAGS[id])setTimeout(()=>render(id),0); if(id==='leads')setTimeout(filaMostrar,200); setTimeout(dinheiro,400); return r}; for(const k of Object.keys(o)){try{window.navigateTo[k]=o[k]}catch(e){}} window.navigateTo._w=1}
   if(window.logout&&!window.logout._w){const l=window.logout; window.logout=async function(){try{await l.apply(this,arguments)}finally{location.reload()}}; window.logout._w=1} }
  const ETAPAS=[['Contatar',2],['Contatado',4],['Respondeu',8],['Diagnóstico Agendado',25],['Diagnóstico Realizado',35],['Proposta Enviada',50],['Compra Agendada',80]];
  function fila(c){ const L=(typeof leads!=='undefined'?leads:[]); const ov=LS('aa_taxas',{}); const fech=L.filter(l=>l.status==='Fechado').length; const ativos=L.filter(l=>!['Fechado','Perdido','Cancelou (<7 d)'].includes(l.status));
@@ -23058,7 +23098,8 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  window.AAScriptMba=()=>scriptMbaHtml();
  function scriptMba(c){ if(c.dataset.ok)return; c.dataset.ok=1; c.innerHTML=scriptMbaHtml(); }
  function render(id){ criarPaginas(); const c=$('#page-'+id+' .aax'); if(!c)return; if(id==='script-mba')scriptMba(c); else if(id==='contab'&&window.AAC)window.AAC.abrir(); else if(id==='professores'&&window.AAP)window.AAP.abrir(); }
- function tick(){ if(document.hidden)return; arrow();avatar();dinheiro();protocolo();wrapEntrou();wrapNav();menu(); }
+ let ocupado=0; document.addEventListener('pointerdown',()=>{ocupado=Date.now()},true);
+ function tick(){ if(document.hidden)return; wrapEntrou();wrapNav(); if(Date.now()-ocupado<1200)return; const f=()=>{arrow();avatar();dinheiro();protocolo();menu()}; (window.requestIdleCallback?requestIdleCallback(f,{timeout:1000}):setTimeout(f,0)); }
  // seta acompanha o menu na hora: observa a largura do menu e a classe do body (sem esperar o ciclo de 1,5 s)
  (function(){ let ro,nav0; const liga=()=>{ const n=$('#topbar-nav'); if(n&&n!==nav0&&window.ResizeObserver){ nav0=n; if(ro)ro.disconnect(); ro=new ResizeObserver(()=>arrow()); ro.observe(n) } };
   new MutationObserver(()=>{arrow();liga()}).observe(document.body,{attributes:true,attributeFilter:['class']}); setTimeout(liga,300); setInterval(liga,3000); })();
@@ -23188,8 +23229,12 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
   const fr=document.createDocumentFragment(); let i=0,m; while((m=RE.exec(t))){ if(m.index>i)fr.appendChild(document.createTextNode(t.slice(i,m.index))); const e=m[1],[n,c]=M[e]; const s=document.createElement('span'); s.className='aa-i'; s.dataset.i=n; if(c)s.style.setProperty('--aic',c); s.textContent=e; fr.appendChild(s); i=m.index+m[0].length }
   if(i<t.length)fr.appendChild(document.createTextNode(t.slice(i))); tn.replaceWith(fr) }
  function varre(n){ if(n.nodeType===3){ troca(n); return } if(n.nodeType!==1||n.closest&&n.closest(SKIP))return; const w=document.createTreeWalker(n,NodeFilter.SHOW_TEXT,{acceptNode:x=>{RE.lastIndex=0;return RE.test(x.nodeValue)?1:3}}); const L=[]; while(w.nextNode())L.push(w.currentNode); L.forEach(troca) }
- let fila=new Set(),agenda=0; function roda(){ agenda=0; const L=Array.from(fila); fila.clear(); L.forEach(n=>{ if(n.isConnected)varre(n) }) }
- new MutationObserver(ms=>{ ms.forEach(m=>{ if(m.type==='characterData')fila.add(m.target); else m.addedNodes.forEach(n=>fila.add(n)) }); if(!agenda)agenda=requestAnimationFrame(roda) }).observe(document.body,{childList:true,subtree:true,characterData:true});
+ // troca em pedaços de no máximo ~10 ms, para não segurar a pintura da tela
+ let fila=new Set(),agenda=0; function roda(dl){ agenda=0; const t0=performance.now(); const it=fila.values(); let x;
+  while(!(x=it.next()).done){ const n=x.value; fila.delete(n); if(n.isConnected)varre(n); if(performance.now()-t0>10)break; }
+  if(fila.size)prog(); }
+ function prog(){ if(agenda)return; agenda=1; if(fila.size<40)requestAnimationFrame(()=>roda()); else (window.requestIdleCallback?requestIdleCallback(()=>roda(),{timeout:400}):setTimeout(roda,16)); }
+ new MutationObserver(ms=>{ ms.forEach(m=>{ if(m.type==='characterData')fila.add(m.target); else m.addedNodes.forEach(n=>fila.add(n)) }); prog() }).observe(document.body,{childList:true,subtree:true,characterData:true});
  varre(document.body);
  window.aaIcones=()=>varre(document.body);
 })();
@@ -25310,7 +25355,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const lim = bp.canal === 'google' ? [30, 90] : bp.canal === 'youtube' ? [40, 90] : [40, 600];
       h += '<div class="ad-prev"><div class="ad-f">'
         + (bp.canal === 'meta' ? bp.textos.map((t, i) => '<label class="full">Texto principal ' + (i + 1) + (i ? ' (variação para teste A/B)' : '') + ' <span class="ad-cnt' + (t.length > 600 ? ' x' : '') + '">' + t.length + '/600</span><textarea data-bp-i="textos:' + i + '">' + esc(t) + '</textarea></label>').join('') + bp.titulos.map((t, i) => '<label>Título ' + (i + 1) + ' <span class="ad-cnt' + (t.length > 40 ? ' x' : '') + '">' + t.length + '/40</span><input data-bp-i="titulos:' + i + '" value="' + esc(t) + '"></label>').join('')
-          + '<label class="full">Imagem do anúncio (1080×1080 ou 1080×1350, JPG/PNG, até 4 MB)<input type="file" accept="image/png,image/jpeg" id="ad-img"></label>' + (bp.formato === 'formulario' ? '<label class="full">ID do formulário de cadastro (Página › Ferramentas de publicação › Formulários)<input data-bp="form_id" value="' + esc(bp.form_id) + '"></label>' : '') : '')
+          + '<label class="full">Imagem do anúncio (1080×1080 ou 1080×1350, JPG/PNG, até 4 MB)<input type="file" accept="image/png,image/jpeg" id="ad-img"></label><label class="full">Ou vídeo (MP4, até 15 MB; vertical funciona melhor)<input type="file" accept="video/mp4" id="ad-vid"></label><div class="full">' + (bp.video_id ? '<b>Vídeo pronto na conta da Meta.</b> <button type="button" class="ad-b sm" id="ad-vid-x">Retirar vídeo</button>' : '<button type="button" class="ad-b sm" id="ad-muse">Criar vídeo ou imagem com o Muse</button>') + ' <span id="ad-vid-st" role="status"></span></div>' + (bp.formato === 'formulario' ? '<label class="full">ID do formulário de cadastro (Página › Ferramentas de publicação › Formulários)<input data-bp="form_id" value="' + esc(bp.form_id) + '"></label>' : '') : '')
         + (bp.canal === 'google' || bp.canal === 'youtube' ? bp.titulos.map((t, i) => '<label>Título ' + (i + 1) + ' <span class="ad-cnt' + (t.length > lim[0] ? ' x' : '') + '">' + t.length + '/' + lim[0] + '</span><input data-bp-i="titulos:' + i + '" value="' + esc(t) + '"></label>').join('') + bp.descricoes.map((t, i) => '<label class="full">Descrição ' + (i + 1) + ' <span class="ad-cnt' + (t.length > lim[1] ? ' x' : '') + '">' + t.length + '/' + lim[1] + '</span><input data-bp-i="descricoes:' + i + '" value="' + esc(t) + '"></label>').join('') + '<label class="full">Página de destino<input data-bp="url" value="' + esc(bp.url) + '"></label>' : '')
         + (bp.canal === 'youtube' ? '<label class="full">Link do vídeo no YouTube<input data-bp="youtube_url" value="' + esc(bp.youtube_url) + '" placeholder="https://youtu.be/..."></label><label class="full">Logo quadrada (só na primeira campanha do YouTube; PNG, mínimo 128×128)<input type="file" accept="image/png,image/jpeg" id="ad-logo"></label>' : '')
         + ((bp.canal === 'meta' || bp.canal === 'youtube') ? '<div class="full"><b style="font-size:14.5px;color:#2F4A60">Roteiros para gravar (' + esc(MODELOS[bp.trilha].nome) + ')</b>' + ROTEIROS[bp.trilha].map((r, i) => '<details class="ad-c" style="padding:12px 14px;margin-top:8px;box-shadow:none"><summary style="cursor:pointer;font-weight:800">' + esc(r.t) + '</summary><p style="font-size:15px;line-height:1.5;margin:8px 0"><b>0 a 3 s (gancho):</b> ' + esc(r.g) + '<br><b>3 a 35 s:</b> ' + esc(r.c) + '<br><b>Final (chamada):</b> ' + esc(r.a) + '</p>' + (bp.canal === 'meta' ? '<button type="button" class="ad-b sm" data-usar-rot="' + i + '">Usar o texto deste roteiro no anúncio ' + (i + 1) + '</button>' : '') + '</details>').join('') + '</div>' : '')
@@ -25319,7 +25364,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const ruim = proibidas.test([...(bp.textos || []), ...(bp.titulos || []), ...(bp.descricoes || []), bp.nome].join(' '));
       const lim = bp.canal === 'google' ? [30, 90] : bp.canal === 'youtube' ? [40, 90] : [40, 600];
       const estoura = (bp.titulos || []).some(t => t.length > lim[0]) || (bp.canal !== 'meta' && (bp.descricoes || []).some(t => t.length > lim[1]));
-      const falta = bp.canal === 'meta' && bp.estrutura === 'remarketing' && !bp.publicos_ids.length ? 'Escolha pelo menos um público (passo 2).' : bp.canal === 'meta' && !bp.imagem_base64 ? 'Falta a imagem do anúncio (passo 3).' : bp.canal === 'youtube' && !/youtu/.test(bp.youtube_url) ? 'Falta o link do vídeo (passo 3).' : bp.formato === 'formulario' && !bp.form_id ? 'Falta o ID do formulário (passo 3).' : '';
+      const falta = bp.canal === 'meta' && bp.estrutura === 'remarketing' && !bp.publicos_ids.length ? 'Escolha pelo menos um público (passo 2).' : bp.canal === 'meta' && !bp.imagem_base64 && !bp.video_id ? 'Falta a imagem ou o vídeo do anúncio (passo 3).' : bp.canal === 'youtube' && !/youtu/.test(bp.youtube_url) ? 'Falta o link do vídeo (passo 3).' : bp.formato === 'formulario' && !bp.form_id ? 'Falta o ID do formulário (passo 3).' : '';
       h += '<div class="ad-2"><div><table class="ad-t"><tbody>' + [['Canal', (CANAIS_F.find(x => x[0] === bp.canal_ui) || [])[2]], ['Trilha', MODELOS[bp.trilha].nome], ['Nome', bp.nome], ['Verba diária', R(bp.orcamento_diario)], ['Estimativa no mês', R(bp.orcamento_diario * 30)], ['Estrutura', bp.canal === 'meta' ? ({ teste: 'Teste de criativos (verba no conjunto)', escala: 'Escala (verba na campanha, público aberto)', remarketing: 'Remarketing (' + bp.publicos_ids.length + ' público(s))' }[bp.estrutura]) : bp.canal === 'google' ? bp.grupos.filter(g => g.palavras.length).length + ' grupos de anúncios, título 1 fixado, ' + bp.sitelinks.filter(x => x.texto).length + ' sitelinks e ' + bp.destaques.length + ' destaques' : 'Demand Gen com vídeo'],
           ['Lance', bp.canal === 'meta' ? 'Menor custo (a Meta otimiza para ' + (bp.formato === 'formulario' ? 'cadastros' : 'conversas no WhatsApp') + ')' : bp.lance === 'cliques' ? 'Maximizar cliques com CPC máximo de ' + R(bp.cpc_max, true) + ' (o piloto avisa quando migrar)' : bp.lance === 'cpa' ? 'CPA desejado de ' + R(bp.cpa_alvo) : 'Maximizar conversões'], ['Público', bp.canal === 'meta' ? (bp.estrutura === 'remarketing' ? 'Públicos personalizados escolhidos' : 'Brasil, ' + bp.idade_min + '+ anos, Advantage+ com interesses: ' + bp.interesses.slice(0, 5).join(', ') + '…') : bp.canal === 'google' ? bp.grupos.reduce((a, g) => a + g.palavras.length, 0) + ' palavras de intenção, ' + bp.negativas.length + ' negativas, Brasil, português, só Pesquisa Google' : 'Brasil, português, Demand Gen (YouTube, Discover e Gmail)'], ['Rastreamento', 'utm_campaign=' + bp.utm_campaign], ['Status ao criar', 'PAUSADA (você ativa depois)']].map(([a, b]) => '<tr><td style="width:170px;color:#4A6378;font-weight:700">' + a + '</td><td>' + esc(b) + '</td></tr>').join('') + '</tbody></table>'
         + '<div class="ad-pol ' + (ruim || estoura || falta ? 'no' : 'ok') + '">' + (ruim ? 'Há promessa ou afirmação proibida pelas políticas (ex.: vaga garantida). Ajuste o texto.' : estoura ? 'Algum título ou descrição passou do limite de caracteres.' : falta ? falta : '✓ Checagem de políticas e limites ok. Lembre: nada de garantia de emprego nem frases que afirmem a situação da pessoa.') + '</div></div>'
@@ -25329,7 +25374,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     el.innerHTML = h; ligarFabrica(el);
   }
   function previa(bp) {
-    if (bp.canal === 'meta') return '<div class="ad-phone"><div class="hd"><i></i>Academia Advisor<small style="font-weight:600;color:#6A8296;margin-left:auto">Patrocinado</small></div><div class="tx">' + esc((bp.textos[0] || '').slice(0, 160)) + (bp.textos[0] && bp.textos[0].length > 160 ? '… <b>mais</b>' : '') + '</div><div class="img" style="' + (bp.imagem_base64 ? 'background-image:url(' + bp.imagem_base64 + ');color:transparent' : '') + '">' + esc(bp.titulos[0] || '') + '</div><div class="tx"><b>' + esc(bp.titulos[0] || '') + '</b></div><div class="cta" style="' + (bp.formato === 'formulario' ? 'background:#1877F2;color:#fff' : '') + '">' + (bp.formato === 'formulario' ? 'Cadastre-se' : 'Enviar mensagem no WhatsApp') + '</div></div>';
+    if (bp.canal === 'meta') return '<div class="ad-phone"><div class="hd"><i></i>Academia Advisor<small style="font-weight:600;color:#6A8296;margin-left:auto">Patrocinado</small></div><div class="tx">' + esc((bp.textos[0] || '').slice(0, 160)) + (bp.textos[0] && bp.textos[0].length > 160 ? '… <b>mais</b>' : '') + '</div>' + (bp.video_url ? '<video src="' + bp.video_url + '" controls muted playsinline style="display:block;width:100%;max-height:440px;background:#061327"></video>' : '<div class="img" style="' + (bp.imagem_base64 ? 'background-image:url(' + bp.imagem_base64 + ');color:transparent' : '') + '">' + esc(bp.titulos[0] || '') + '</div>') + '<div class="tx"><b>' + esc(bp.titulos[0] || '') + '</b></div><div class="cta" style="' + (bp.formato === 'formulario' ? 'background:#1877F2;color:#fff' : '') + '">' + (bp.formato === 'formulario' ? 'Cadastre-se' : 'Enviar mensagem no WhatsApp') + '</div></div>';
     if (bp.canal === 'google') return '<div class="ad-serp"><small><b>Patrocinado</b> · academiaadvisor.com.br/' + esc(bp.caminho1) + (bp.caminho2 ? '/' + esc(bp.caminho2) : '') + '</small><div class="h">' + esc(bp.titulos.slice(0, 3).join(' | ')) + '</div><p>' + esc(bp.descricoes.slice(0, 2).join(' ')) + '</p></div><p style="font-size:14px;color:#4A6378">O Google combina os ' + bp.titulos.length + ' títulos e ' + bp.descricoes.length + ' descrições e aprende quais convertem mais.</p>';
     const vid = String(bp.youtube_url || '').match(/(?:v=|youtu\.be\/|shorts\/|embed\/)([A-Za-z0-9_-]{11})/);
     return '<div class="ad-phone"><div class="img" style="aspect-ratio:16/9;' + (vid ? 'background-image:url(https://i.ytimg.com/vi/' + vid[1] + '/hqdefault.jpg);color:transparent' : '') + '">▶</div><div class="tx"><b>' + esc(bp.titulos[0] || '') + '</b><br>' + esc(bp.descricoes[0] || '') + '</div><div class="cta" style="background:#065FD4;color:#fff">' + esc(bp.cta) + '</div></div>';
@@ -25346,7 +25391,10 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     el.querySelectorAll('[data-bp-lista]').forEach(i => i.oninput = () => { A.bp[i.dataset.bpLista] = i.value.split(',').map(s => s.trim()).filter(Boolean); });
     el.querySelectorAll('[data-bp-linhas]').forEach(i => i.oninput = () => { A.bp[i.dataset.bpLinhas] = i.value.split('\n').map(s => s.trim()).filter(Boolean); });
     el.querySelectorAll('[data-bp-i]').forEach(i => i.oninput = () => { const [k, n] = i.dataset.bpI.split(':'); A.bp[k][Number(n)] = i.value; const cnt = i.parentElement.querySelector('.ad-cnt'); if (cnt) { const lim = Number(cnt.textContent.split('/')[1]); cnt.textContent = i.value.length + '/' + lim; cnt.classList.toggle('x', i.value.length > lim); } });
-    const arq = (id, campo) => { const f = el.querySelector(id); if (f) f.onchange = () => { const x = f.files[0]; if (!x) return; if (x.size > 4 * 1024 * 1024) return aviso('Imagem acima de 4 MB.'); const rd = new FileReader(); rd.onload = () => { A.bp[campo] = rd.result; fabrica(); }; rd.readAsDataURL(x); }; };
+    const arq = (id, campo) => { const f = el.querySelector(id); if (f) f.onchange = () => { const x = f.files[0]; if (!x) return; if (x.size > 4 * 1024 * 1024) return aviso('Imagem acima de 4 MB.'); const rd = new FileReader(); rd.onload = () => { A.bp[campo] = rd.result; if (campo === 'imagem_base64') A.bp.video_id = A.bp.video_url = A.bp.capa_url = ''; fabrica(); }; rd.readAsDataURL(x); }; };
+    const mz = el.querySelector('#ad-muse'); if (mz) mz.onclick = () => navigateTo('muse');
+    const vx = el.querySelector('#ad-vid-x'); if (vx) vx.onclick = () => { A.bp.video_id = A.bp.video_url = A.bp.capa_url = ''; fabrica(); };
+    const vf = el.querySelector('#ad-vid'); if (vf) vf.onchange = async () => { const x = vf.files[0]; if (!x) return; if (x.type !== 'video/mp4' || x.size > 15 * 1048576) return aviso('Envie um MP4 de até 15 MB.'); if (A.demo) return aviso('Saia dos dados de exemplo para enviar.'); const bp = A.bp, st = el.querySelector('#ad-vid-st'); vf.disabled = true; try { const m = await aaMuse.paraMeta({ video: await aaMuse.dataUrl(x), titulo: bp.nome }, t => { st.textContent = t; }); Object.assign(bp, { video_id: m.video_id, capa_url: m.capa, video_url: URL.createObjectURL(x), imagem_base64: '' }); if (A.bp === bp) fabrica(); } catch (e) { st.textContent = ''; vf.disabled = false; aviso('❌ ' + e.message); } };
     arq('#ad-img', 'imagem_base64'); arq('#ad-logo', 'logo_base64');
     const av = el.querySelector('#ad-avancar'); if (av) av.onclick = () => { A.passo++; fabrica(); };
     const vo = el.querySelector('#ad-voltar'); if (vo) vo.onclick = () => { A.passo--; fabrica(); };
@@ -25942,6 +25990,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
         + '<label>Palavras para pesquisar no Google (uma por linha)<textarea name="kw">' + esc((cfg.palavras_semente || []).join('\n')) + '</textarea></label><label>Horários de publicação (separados por vírgula)<input name="hr" value="' + esc((cfg.horarios || []).join(', ')) + '"></label>'
         + '<label>Roteiros de vídeo por dia<input type="number" min="0" max="5" name="rot" value="' + esc(cfg.roteiros_por_dia) + '"></label><label>Qualidade das fotos<select name="q"><option value="medium"' + (cfg.qualidade_imagem === 'medium' ? ' selected' : '') + '>Média (mais barata)</option><option value="high"' + (cfg.qualidade_imagem === 'high' || !cfg.qualidade_imagem ? ' selected' : '') + '>Alta (recomendada)</option><option value="xhigh"' + (cfg.qualidade_imagem === 'xhigh' ? ' selected' : '') + '>Muito alta (mais cara)</option></select></label>'
         + '<label>Fonte das fotos<select name="ff"><option value="misto"' + (cfg.fonte_fotos !== 'pexels' && cfg.fonte_fotos !== 'ia' ? ' selected' : '') + '>Foto real (Pixabay ou Pexels) e, se não achar, IA (recomendado)</option><option value="pexels"' + (cfg.fonte_fotos === 'pexels' ? ' selected' : '') + '>Só fotos reais</option><option value="ia"' + (cfg.fonte_fotos === 'ia' ? ' selected' : '') + '>Só imagens de IA</option></select></label>'
+        + '<label>Imagens de IA criadas por<select name="mi"><option value="gpt-image-2.5-flare">ChatGPT (usa OPENAI_API_KEY)</option><option value="muse-image-2.0"' + (cfg.modelo_imagem === 'muse-image-2.0' ? ' selected' : '') + '>Muse, da Meta (US$ 0,01 por imagem)</option></select></label>'
         + '<label>Dias com carrossel longo às 12h (5 a 10 slides; os outros têm 3 a 5)<input name="dl" value="' + esc((cfg.dias_longos || []).map(d => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'][d]).join(', ')) + '" placeholder="ter, qui"></label>'
         + '<label>Rotina automática (pauta, fotos e publicação do que estiver aprovado)<select name="on"><option value="1">Ligada</option><option value="0"' + (cfg.ligado ? '' : ' selected') + '>Desligada</option></select></label></div><button class="st-b v" style="margin-top:12px" type="submit">Salvar</button></form>';
     }
@@ -26012,7 +26061,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   function ligar(root) {
     root.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => { S.aba = b.dataset.aba; render(); });
     root.querySelectorAll('[data-st]').forEach(b => b.onclick = () => acao(b.dataset.st, b.dataset.v, b));
-    const f = root.querySelector('#st-cfg'); if (f) f.onsubmit = async e => { e.preventDefault(); const g = n => f.elements[n].value; try { await api('ct_config', { config: { concorrentes_ig: g('ig'), concorrentes_yt: g('yt'), palavras_semente: g('kw'), horarios: g('hr').split(',').map(s => s.trim()).filter(Boolean), roteiros_por_dia: Number(g('rot')), qualidade_imagem: g('q'), ligado: g('on') === '1', fonte_fotos: g('ff'), dias_longos: g('dl').split(',').map(x => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].indexOf(x.trim().toLowerCase().slice(0, 3).replace('sab', 'sáb'))).filter(n => n >= 0) } }); aviso('Salvo.'); await carregar(); } catch (er) { aviso('Não salvei: ' + er.message); } };
+    const f = root.querySelector('#st-cfg'); if (f) f.onsubmit = async e => { e.preventDefault(); const g = n => f.elements[n].value; try { await api('ct_config', { config: { concorrentes_ig: g('ig'), concorrentes_yt: g('yt'), palavras_semente: g('kw'), horarios: g('hr').split(',').map(s => s.trim()).filter(Boolean), roteiros_por_dia: Number(g('rot')), qualidade_imagem: g('q'), ligado: g('on') === '1', fonte_fotos: g('ff'), modelo_imagem: g('mi'), dias_longos: g('dl').split(',').map(x => ['dom', 'seg', 'ter', 'qua', 'qui', 'sex', 'sáb'].indexOf(x.trim().toLowerCase().slice(0, 3).replace('sab', 'sáb'))).filter(n => n >= 0) } }); aviso('Salvo.'); await carregar(); } catch (er) { aviso('Não salvei: ' + er.message); } };
     const u = root.querySelector('#st-up'); if (u) u.onsubmit = async e => {
       e.preventDefault(); const msg = $('#st-up-msg'); const arq = u.elements.arq.files[0]; if (!arq) return;
       const pls = ['meta', 'google'].filter(k => u.elements[k].checked); if (!pls.length) return aviso('Escolha Meta e/ou Google.');
@@ -26078,6 +26127,317 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 (function () {
   const ICONE = '<span class="ic"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/></svg></span>';
   setInterval(() => { const b = document.querySelector('.ad-orb .in-orb-hint'); if (b && !b.querySelector('.ic')) b.innerHTML = ICONE + 'Analista de tráfego com IA<span class="pt"></span>'; }, 800);
+})();
+</script>
+
+<style id="aa-rt69">
+/* ===== v6.9 · RASTREAMENTO E VENDAS (atribuição, Inspetor de Vendas, links, eventos, webhooks, relatórios, Claude) ===== */
+#page-rastreio .page-title::before{content:"CRM · Prospecção e marketing"!important}
+.rt{max-width:1440px;color:#0B2438;font-size:15px}
+.rt-hero{position:relative;overflow:hidden;border-radius:28px;padding:26px 30px;background:radial-gradient(900px 420px at 88% -30%,#1D6FB0,transparent),radial-gradient(500px 300px at 0% 120%,rgb(244 111 0/.28),transparent),linear-gradient(135deg,#04304F,#061B30);color:#fff;box-shadow:0 34px 70px -40px rgb(4 48 79/.9)}
+.rt-hero:after{content:"";position:absolute;inset:0;background-image:radial-gradient(rgb(255 255 255/.10) 1px,transparent 1.4px);background-size:16px 16px;mask-image:linear-gradient(90deg,transparent,#000 55%);pointer-events:none}
+.rt-hero h1{margin:0;font-size:31px;letter-spacing:-.6px}.rt-hero p{margin:6px 0 0;color:#BFE0F7;font-size:15.5px;max-width:860px}
+.rt-top{display:flex;justify-content:space-between;gap:18px;align-items:flex-start;flex-wrap:wrap;position:relative;z-index:1}
+.rt-per{display:flex;gap:6px;background:rgb(255 255 255/.08);border:1px solid rgb(255 255 255/.16);padding:5px;border-radius:14px}
+.rt-per button{border:0;background:transparent;color:#DCEEFB;font:inherit;font-weight:800;font-size:13.5px;padding:8px 13px;border-radius:10px;cursor:pointer}.rt-per button.on{background:#fff;color:#04304F}
+.rt-kpis{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:20px;position:relative;z-index:1}
+.rt-k{background:linear-gradient(180deg,rgb(255 255 255/.13),rgb(255 255 255/.05));border:1px solid rgb(255 255 255/.18);border-radius:18px;padding:14px 15px;min-height:104px}
+.rt-k span{display:block;font-size:12.5px;font-weight:800;color:#BFE0F7;letter-spacing:.2px}.rt-k b{display:block;font-size:28px;letter-spacing:-.6px;margin-top:6px;line-height:1.05}.rt-k small{display:block;margin-top:5px;color:#9FC7E4;font-size:12.5px}
+.rt-k.l{border-color:rgb(255 162 92/.55);background:linear-gradient(180deg,rgb(244 111 0/.30),rgb(244 111 0/.10))}.rt-k.v b{color:#86EFAC}
+.rt-tabs{display:flex;gap:6px;margin:22px 0 14px;flex-wrap:wrap}
+.rt-tabs button{border:1px solid #CBDFEE;background:#fff;color:#0B3B60;font:inherit;font-weight:800;font-size:14.5px;min-height:42px;padding:0 16px;border-radius:13px;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.rt-tabs button.on{background:#0B3B60;border-color:#0B3B60;color:#fff;box-shadow:0 10px 24px -14px #0B3B60}
+.rt-tabs i{font-style:normal;background:#F46F00;color:#fff;border-radius:99px;font-size:12px;padding:1px 8px}
+.rt-g2{display:grid;grid-template-columns:1fr 1fr;gap:14px}.rt-g3{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.rt-g21{display:grid;grid-template-columns:2fr 1fr;gap:14px}
+.rt-c{background:linear-gradient(180deg,#fff,#F7FAFD);border:1px solid #D6E3EF;border-radius:22px;padding:20px 22px;box-shadow:0 1px 2px rgb(4 48 79/.06),0 22px 46px -30px rgb(4 48 79/.45);margin-bottom:14px}
+.rt-c h3{margin:0 0 4px;font-size:19px;letter-spacing:-.2px}.rt-sub{margin:0 0 14px;color:#4A6378;font-size:14px}
+.rt-b{border:1px solid #CBDFEE;background:#fff;color:#0B3B60;font:inherit;font-weight:800;font-size:14px;min-height:40px;padding:0 15px;border-radius:12px;cursor:pointer;white-space:nowrap}
+.rt-b.a{background:linear-gradient(180deg,#0E78BD,#04304F);border-color:#04304F;color:#fff}.rt-b.v{background:linear-gradient(180deg,#22C55E,#15803D);border-color:#15803D;color:#fff}.rt-b.r{background:#fff;border-color:#FCA5A5;color:#B91C1C}.rt-b.l{background:linear-gradient(180deg,#FFA25C,#F0601A);border-color:transparent;color:#2B0E02}
+.rt-b.sm{min-height:32px;padding:0 10px;font-size:13px;border-radius:10px}.rt-b:disabled{opacity:.55;cursor:wait}
+.rt-bar{display:flex;align-items:center;gap:10px;margin:7px 0}.rt-bar label{width:210px;font-size:14px;font-weight:700;color:#1E3A52;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rt-g2 .rt-g2 .rt-bar label{width:58%}.rt-bar div{flex:1;height:14px;background:#EAF1F7;border-radius:99px;overflow:hidden}.rt-bar div i{display:block;height:100%;border-radius:99px;background:linear-gradient(90deg,#0E78BD,#22A2E8)}.rt-bar b{width:64px;text-align:right;font-size:14px}
+.rt-t{width:100%;border-collapse:separate;border-spacing:0;font-size:14px}
+.rt-t th{background:#F1F6FA;text-align:left;font-size:12.5px;font-weight:800;color:#3B5871;padding:10px 12px;border-bottom:1px solid #DCE8F2;white-space:nowrap}
+.rt-t td{padding:10px 12px;border-bottom:1px solid #EDF3F8;vertical-align:top}.rt-t tr:hover td{background:#FAFCFE}
+.rt-pill{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;white-space:nowrap}
+.rt-pill.ok{background:#DCFCE7;color:#15803D}.rt-pill.erro{background:#FEE2E2;color:#B91C1C}.rt-pill.ignorado,.rt-pill.cinza{background:#F1F5F9;color:#475569}.rt-pill.fila{background:#E0E7FF;color:#3730A3}
+.rt-pill.alta{background:#DCFCE7;color:#15803D}.rt-pill.media{background:#FEF3C7;color:#92400E}.rt-pill.baixa{background:#FEE2E2;color:#B91C1C}
+.rt-in{border:1px solid #CBDFEE;border-radius:11px;min-height:40px;padding:0 12px;font:inherit;font-size:14px;background:#fff;color:#0B2438;min-width:0}
+textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
+.rt-f{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px}.rt-f label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;font-weight:800;color:#3B5871}
+.rt-row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.rt-copy{display:flex;gap:6px;align-items:center;margin-top:5px}.rt-copy code{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;background:#F1F6FA;border:1px solid #DCE8F2;border-radius:9px;padding:6px 9px;font-size:12.5px;color:#0B3B60}
+.rt-score{display:flex;gap:18px;align-items:center}.rt-ring{--p:0;width:118px;height:118px;border-radius:50%;background:conic-gradient(#F46F00 calc(var(--p)*1%),#E5EEF6 0);display:grid;place-items:center;flex:none}
+.rt-ring div{width:92px;height:92px;border-radius:50%;background:#fff;display:grid;place-items:center;text-align:center}.rt-ring b{font-size:30px;line-height:1}.rt-ring small{font-size:11.5px;color:#4A6378;font-weight:800}
+.rt-badges{display:flex;flex-wrap:wrap;gap:7px}.rt-badge{display:inline-flex;align-items:center;gap:6px;border-radius:12px;padding:7px 11px;font-size:13px;font-weight:800;border:1px solid #D6E3EF;background:#fff;color:#94A3B8}
+.rt-badge.on{border-color:#86EFAC;background:linear-gradient(180deg,#F0FDF4,#DCFCE7);color:#15803D}
+.rt-passo{display:flex;gap:10px;align-items:flex-start;padding:10px 12px;border-radius:12px;background:#FFF7ED;border:1px solid #FED7AA;margin:6px 0;font-size:14px;color:#7C2D12}
+.rt-medal{display:inline-grid;place-items:center;width:28px;height:28px;border-radius:50%;font-size:14px;font-weight:900;color:#fff;background:#94A3B8}.rt-medal.m1{background:linear-gradient(180deg,#FCD34D,#D97706)}.rt-medal.m2{background:linear-gradient(180deg,#E2E8F0,#94A3B8)}.rt-medal.m3{background:linear-gradient(180deg,#FDBA74,#C2410C)}
+.rt-insp{border:1px solid #D6E3EF;border-radius:18px;padding:16px;background:#fff;margin-bottom:12px;display:grid;grid-template-columns:28px 1fr 260px;gap:14px}
+.rt-insp q{display:block;margin:8px 0;padding:10px 12px;border-left:4px solid #F46F00;background:#FFF7ED;border-radius:8px;font-style:italic;color:#7C2D12}
+.rt-ev{font-size:13px;margin:4px 0;padding:6px 10px;border-radius:10px;max-width:86%}.rt-ev.lead{background:#F1F5F9}.rt-ev.academia{background:#E0F2FE;margin-left:auto}
+.rt-md h2{font-size:17px;margin:14px 0 6px}.rt-md p,.rt-md li{font-size:14.5px;line-height:1.55;color:#1E3A52}.rt-md blockquote{margin:6px 0;padding:8px 12px;border-left:4px solid #0E78BD;background:#F1F6FA;border-radius:8px}
+.rt-modal{position:fixed;inset:0;background:rgb(4 20 36/.55);z-index:9998;display:flex;align-items:center;justify-content:center;padding:20px}
+.rt-modal>div{background:#fff;border-radius:20px;max-width:860px;width:100%;max-height:86vh;overflow:auto;padding:22px}
+.rt-modal pre{background:#0B1B2E;color:#D8E7F5;border-radius:12px;padding:14px;font-size:12.5px;white-space:pre-wrap;word-break:break-word}
+.rt-vazio{padding:26px;text-align:center;color:#4A6378;font-size:15px}
+@media (max-width:1200px){.rt-kpis{grid-template-columns:repeat(3,1fr)}.rt-g3,.rt-g21{grid-template-columns:1fr}.rt-f{grid-template-columns:1fr 1fr}}
+@media (max-width:820px){.rt-g2{grid-template-columns:1fr}.rt-kpis{grid-template-columns:1fr 1fr}.rt-insp{grid-template-columns:1fr}}
+</style>
+<script>
+/* v6.9 · Rastreamento e Vendas. O navegador só fala com a aa-whatsapp (admin; o Inspetor também para closers). Nenhuma chave aqui. */
+(function () {
+  const $ = (s, r) => (r || document).querySelector(s);
+  const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const N = n => (n == null || !isFinite(n)) ? '—' : Math.round(n).toLocaleString('pt-BR');
+  const R = v => 'R$ ' + Math.round(Number(v) || 0).toLocaleString('pt-BR');
+  const D = iso => iso ? new Date(iso).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+  const aviso = t => { if (typeof showToast === 'function') showToast(t); else alert(t); };
+  const api = (a, e) => chamarWa(a, e || {});
+  const papel = () => (typeof user !== 'undefined' && user && user.papel) || '';
+  const admin = () => papel() === 'admin';
+  const pode = () => ['admin', 'closer'].includes(papel());
+  const S = { aba: null, dias: 30, d: null, cache: {} };
+  const hoje = () => new Date(Date.now() - 3 * 3600e3).toISOString().slice(0, 10);
+  const diasAtras = n => new Date(Date.now() - 3 * 3600e3 - n * 864e5).toISOString().slice(0, 10);
+  const per = () => ({ de: diasAtras(S.dias - 1), ate: hoje() });
+  const ETAPAS = ['Contatar', 'Contatado', 'Respondeu', 'Diagnóstico Agendado', 'Diagnóstico Realizado', 'Proposta Enviada', 'Compra Agendada', 'Fechado', 'Cancelou (<7 d)', 'Nutrição', 'Perdido'];
+  const EVENTOS = ['Lead', 'Contact', 'Schedule', 'LeadQualificado', 'SubmitApplication', 'InitiateCheckout', 'AddPaymentInfo', 'CompleteRegistration', 'Subscribe'];
+  const copiar = t => { try { navigator.clipboard.writeText(t); aviso('Copiado.'); } catch (e) { prompt('Copie:', t); } };
+  const bar = (rot, v, max, txt) => '<div class="rt-bar"><label title="' + esc(rot) + '">' + esc(rot) + '</label><div><i style="width:' + Math.max(2, Math.round(100 * (v || 0) / (max || 1))) + '%"></i></div><b>' + esc(txt ?? N(v)) + '</b></div>';
+  function md(t) {   // markdown simples e seguro (o texto vem da IA: escapa tudo antes)
+    const out = []; let lista = null;
+    const fecha = () => { if (lista) { out.push('</' + lista + '>'); lista = null; } };
+    for (const l0 of esc(t || '').split('\n')) {
+      const l = l0.trim(); if (!l) { fecha(); continue; }
+      const neg = x => x.replace(/\*\*(.+?)\*\*/g, '<b>$1</b>');
+      if (/^#{1,4} /.test(l)) { fecha(); out.push('<h2>' + neg(l.replace(/^#{1,4} /, '')) + '</h2>'); continue; }
+      const m = l.match(/^(\d+[.)]|[-*•]) (.*)$/);
+      if (m) { const tipo = /\d/.test(m[1]) ? 'ol' : 'ul'; if (lista !== tipo) { fecha(); out.push('<' + tipo + '>'); lista = tipo; } out.push('<li>' + neg(m[2]) + '</li>'); continue; }
+      if (/^&gt; ?/.test(l)) { fecha(); out.push('<blockquote>' + neg(l.replace(/^&gt; ?/, '')) + '</blockquote>'); continue; }
+      fecha(); out.push('<p>' + neg(l) + '</p>');
+    }
+    fecha(); return out.join('');
+  }
+
+  function garantir() {
+    const nav = document.getElementById('topbar-nav'), ref = document.getElementById('page-dashboard'); if (!pode() || !nav || !ref) return;
+    if (!document.getElementById('page-rastreio')) { const p = document.createElement('div'); p.className = 'page'; p.id = 'page-rastreio'; p.innerHTML = '<div class="page-header"><div><h1 class="page-title">Rastreamento e Vendas</h1></div></div><div class="rt" id="rt-corpo"></div>'; ref.parentElement.appendChild(p); }
+    let b = document.getElementById('nav-rastreio');
+    if (!b) { b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-rastreio'; b.setAttribute('onclick', "navigateTo('rastreio')"); b.textContent = 'Rastreamento'; b.dataset.rotulo = 'Rastreamento'; b.title = 'Rastreamento e Vendas'; nav.appendChild(b); }
+    if (b.style.order !== '202') b.style.order = '202';
+    if (typeof window.navigateTo === 'function' && !window.navigateTo._rt) { const o = window.navigateTo; window.navigateTo = function (id) { const r = o.apply(this, arguments); if (id === 'rastreio') abrir(); return r; }; for (const k of Object.keys(o)) { try { window.navigateTo[k] = o[k]; } catch (e) {} } window.navigateTo._rt = 1; try { navigateTo = window.navigateTo; } catch (e) {} }
+  }
+  async function abrir() { const c = $('#rt-corpo'); if (c && !S.d) c.innerHTML = '<div class="rt-c rt-vazio">Carregando o rastreamento…</div>'; await carregar(); }
+  async function carregar() {
+    if (admin()) { try { S.d = await api('rt_painel', per()); } catch (e) { S.d = { erro: e.message }; } }
+    else S.d = S.d || {};
+    render();
+  }
+  function score(d) {
+    const pct = d.total ? d.rastreados / d.total : 0;
+    const passos = (d.proximos_passos || []).map(p => p.k);
+    const it = [['Pixel/UTM chegando', d.pixel && d.pixel.estado === 'rodando'], ['Número dos links', !passos.includes('numero')], ['Link rastreável criado', !passos.includes('link')], ['Mapa de eventos', !passos.includes('mapa')], ['Frase gatilho', !passos.includes('gatilho')], ['Inspetor em dia', !d.inspetor_pendentes], ['Sem conversa esperando', !d.aguardando_primeira_resposta]];
+    const pts = Math.round(pct * 40 + it.filter(x => x[1]).length * (60 / it.length));
+    return { pts: Math.min(100, pts), it };
+  }
+  function render() {
+    const c = $('#rt-corpo'); if (!c) return; const d = S.d || {};
+    if (!S.aba || (!admin() && S.aba !== 'inspetor')) S.aba = admin() ? 'geral' : 'inspetor';
+    if (d.erro) { c.innerHTML = '<div class="rt-c">Não consegui carregar: ' + esc(d.erro) + ' <button class="rt-b sm" data-rt="recarregar">Tentar de novo</button><p class="rt-sub">Se aparecer erro de tabela, rode o arquivo 65_rastreamento.sql no Supabase.</p></div>'; ligar(c); return; }
+    const pr = d.primeira_resposta || {};
+    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
+    c.innerHTML = '<section class="rt-hero"><div class="rt-top"><div><h1>Rastreamento e Vendas</h1><p>De onde vem cada conversa, quais viram venda e o que volta para a Meta e o Google otimizarem por quem compra.</p></div>' +
+      (admin() ? '<div class="rt-per">' + [7, 30, 90].map(n => '<button data-rt="dias" data-v="' + n + '" class="' + (S.dias === n ? 'on' : '') + '">' + n + ' dias</button>').join('') + '</div>' : '') + '</div>' +
+      (admin() ? '<div class="rt-kpis">' +
+        '<div class="rt-k"><span>Conversas no período</span><b>' + N(d.total) + '</b><small>' + N(d.com_conversa) + ' com mensagem no WhatsApp</small></div>' +
+        '<div class="rt-k"><span>Rastreadas</span><b>' + (d.total ? Math.round(100 * d.rastreados / d.total) : 0) + '%</b><small>' + N(d.rastreados) + ' com origem · ' + N(d.nao_rastreados) + ' sem</small></div>' +
+        '<div class="rt-k ' + (d.aguardando_primeira_resposta ? 'l' : '') + '"><span>Aguardando 1ª resposta</span><b>' + N(d.aguardando_primeira_resposta) + '</b><small>ninguém respondeu ainda</small></div>' +
+        '<div class="rt-k"><span>1ª resposta (média)</span><b>' + esc(pr.media || '—') + '</b><small>humana: ' + esc(pr.humana_media || '—') + '</small></div>' +
+        '<div class="rt-k"><span>Jornada até a venda</span><b>' + esc(d.jornada_media || '—') + '</b><small>do 1º contato à matrícula</small></div>' +
+        '<div class="rt-k v"><span>Vendas · receita</span><b>' + N(d.vendas) + '</b><small>' + R(d.receita) + ' · conversão ' + String(d.conversao ?? 0).replace('.', ',') + '%</small></div></div>' : '') +
+      '</section><div class="rt-tabs">' + abas.map(([k, t, n]) => '<button data-rt="aba" data-v="' + k + '" class="' + (S.aba === k ? 'on' : '') + '">' + esc(t) + (n ? ' <i>' + N(n) + '</i>' : '') + '</button>').join('') + '</div><div id="rt-aba"></div>';
+    ligar(c); abaRender();
+  }
+  async function abaRender() {
+    const a = $('#rt-aba'); if (!a) return; const d = S.d || {};
+    try {
+      if (S.aba === 'geral') return geral(a, d);
+      if (S.aba === 'inspetor') { a.innerHTML = '<div class="rt-c rt-vazio">Carregando a fila…</div>'; S.cache.insp = await api('rt_insp_lista', { status: S.cache.inspSt || 'pendente', confianca: S.cache.inspConf || '' }); return inspetor(a); }
+      if (S.aba === 'links' || S.aba === 'google') { a.innerHTML = '<div class="rt-c rt-vazio">Carregando os links…</div>'; S.cache.links = await api('rt_links'); return S.aba === 'links' ? links(a) : google(a); }
+      if (S.aba === 'jornada') { a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>'; const [m, cf] = await Promise.all([api('rt_mapa'), api('rt_config')]); S.cache.mapa = m.mapa; S.cache.cfg = cf.config; return jornada(a); }
+      if (S.aba === 'disparos') { a.innerHTML = '<div class="rt-c rt-vazio">Carregando os disparos…</div>'; S.cache.disp = await api('rt_disparos', S.cache.dispF || {}); return disparos(a); }
+      if (S.aba === 'webhooks') { a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>'; S.cache.wh = await api('rt_webhooks'); return webhooks(a); }
+      if (S.aba === 'relatorios') return relatorios(a);
+      if (S.aba === 'claude') return claude(a);
+    } catch (e) { a.innerHTML = '<div class="rt-c">Não deu: ' + esc(e.message) + '</div>'; }
+  }
+  function geral(a, d) {
+    const sc = score(d); const maxC = Math.max(1, ...(d.por_canal || []).map(x => x.leads)); const maxE = Math.max(1, ...(d.etapas || []).map(x => x.leads)); const maxD = Math.max(1, ...(d.por_dia_semana || []).map(x => x.conversas));
+    const tq = d.toques || {}; const px = d.pixel || {};
+    a.innerHTML =
+      '<div class="rt-g21"><div class="rt-c"><h3>Nível de rastreio</h3><p class="rt-sub">Quanto maior, melhor a Meta e o Google aprendem com as suas vendas reais.</p><div class="rt-score"><div class="rt-ring" style="--p:' + sc.pts + '"><div><b>' + sc.pts + '</b><small>de 100</small></div></div><div><div class="rt-badges">' + sc.it.map(([t, ok]) => '<span class="rt-badge ' + (ok ? 'on' : '') + '">' + (ok ? '★' : '☆') + ' ' + esc(t) + '</span>').join('') + '</div>' +
+      ((d.proximos_passos || []).length ? '<div style="margin-top:12px">' + d.proximos_passos.map(p => '<div class="rt-passo">➜ ' + esc(p.t) + '</div>').join('') + '</div>' : '<p style="margin-top:12px;color:#15803D;font-weight:800">Tudo configurado. Agora é manter o Inspetor e as respostas em dia.</p>') + '</div></div></div>' +
+      '<div class="rt-c"><h3>Pixel e links</h3><p class="rt-sub">Últimos 30 dias.</p>' + bar('Leads com origem', px.leads_rastreados_30d, (px.leads_rastreados_30d || 0) + (px.leads_sem_rastreio_30d || 0)) + bar('Leads sem origem', px.leads_sem_rastreio_30d, (px.leads_rastreados_30d || 0) + (px.leads_sem_rastreio_30d || 0)) + bar('Visitas nos links', px.visitas_links_30d, Math.max(1, px.visitas_links_30d)) +
+      '<p class="rt-sub" style="margin-top:10px">Situação: <b>' + (px.estado === 'rodando' ? '🟢 rodando' : '🟡 aguardando o primeiro clique') + '</b> · último lead rastreado: ' + D(px.ultimo_lead_rastreado) + ' · pixel da Meta: ' + esc(px.pixel_meta || 'não escolhido') + '</p></div></div>' +
+      '<div class="rt-g3"><div class="rt-c"><h3>Origem das conversas</h3>' + ((d.por_canal || []).map(x => bar(x.canal, x.leads, maxC)).join('') || '<div class="rt-vazio">Sem conversas no período.</div>') + '</div>' +
+      '<div class="rt-c"><h3>Funil da jornada</h3>' + ((d.etapas || []).map(x => bar(x.etapa, x.leads, maxE)).join('') || '<div class="rt-vazio">—</div>') + '</div>' +
+      '<div class="rt-c"><h3>Conversas por dia da semana</h3>' + (d.por_dia_semana || []).map(x => bar(x.dia, x.conversas, maxD)).join('') + '</div></div>' +
+      '<div class="rt-g2"><div class="rt-c"><h3>Ranking da 1ª resposta</h3><p class="rt-sub">Tempo até a primeira resposta humana, por SDR. Quem responde rápido vende mais.</p>' +
+      ((d.por_sdr || []).length ? '<table class="rt-t"><tr><th></th><th>SDR</th><th>Atendidos</th><th>Média</th><th>Mediana</th></tr>' + [...d.por_sdr].sort((x, y) => (parseFloat(String(x.mediana).replace(',', '.')) * (/h/.test(x.mediana) ? 60 : /dia/.test(x.mediana) ? 1440 : 1)) - (parseFloat(String(y.mediana).replace(',', '.')) * (/h/.test(y.mediana) ? 60 : /dia/.test(y.mediana) ? 1440 : 1))).map((x, i) => '<tr><td><span class="rt-medal ' + (i < 3 ? 'm' + (i + 1) : '') + '">' + (i + 1) + '</span></td><td><b>' + esc(x.sdr) + '</b></td><td>' + N(x.atendidos) + '</td><td>' + esc(x.resposta_media) + '</td><td>' + esc(x.mediana) + '</td></tr>').join('') + '</table>' : '<div class="rt-vazio">Ainda sem respostas humanas medidas no período.</div>') + '</div>' +
+      '<div class="rt-c"><h3>1º toque × último toque</h3><p class="rt-sub">O que <b>gera descoberta</b> e o que <b>fecha a venda</b> (' + N(tq.vendas) + ' vendas no período).</p><div class="rt-g2"><div><b style="font-size:13px;color:#3B5871">1º TOQUE</b>' + ((tq.primeiro || []).slice(0, 6).map(x => bar(x.origem, x.vendas, Math.max(1, tq.vendas))).join('') || '<div class="rt-vazio">—</div>') + '</div><div><b style="font-size:13px;color:#3B5871">ÚLTIMO TOQUE</b>' + ((tq.ultimo || []).slice(0, 6).map(x => bar(x.origem, x.vendas, Math.max(1, tq.vendas))).join('') || '<div class="rt-vazio">—</div>') + '</div></div></div></div>' +
+      '<div class="rt-c"><div class="rt-row" style="justify-content:space-between"><div><h3>Diagnóstico do atendimento (IA)</h3><p class="rt-sub">Toda segunda às 7h30 a IA lê as conversas da semana e traz os números, o que mudou e as 3 ações de maior impacto, com trechos que provam.' + (d.diagnostico ? ' Último: ' + D(d.diagnostico.em) + ' (' + esc(d.diagnostico.por) + ').' : '') + '</p></div><button class="rt-b a" data-rt="diag">Gerar agora</button></div>' +
+      (d.diagnostico ? '<div class="rt-md">' + md(d.diagnostico.texto) + '</div>' : '<div class="rt-vazio">Ainda não há diagnóstico. Toque em “Gerar agora”.</div>') + '</div>';
+    ligar(a);
+  }
+  function inspetor(a) {
+    const x = S.cache.insp || {}; const it = x.itens || []; const st = S.cache.inspSt || 'pendente';
+    a.innerHTML = '<div class="rt-c"><div class="rt-row" style="justify-content:space-between"><div><h3>Inspetor de Vendas</h3><p class="rt-sub">Toda madrugada a IA lê as conversas do dia e aponta vendas que ninguém marcou (Pix combinado no WhatsApp, matrícula por telefone). Nada muda sem a sua aprovação; ao aprovar, o lead vira Fechado e a compra vai para a Meta e o Google.</p></div>' +
+      '<div class="rt-row">' + (admin() ? '<button class="rt-b" data-rt="insp_rodar">Analisar agora</button>' : '') + '<select class="rt-in" data-rt-f="inspSt">' + [['pendente', 'Esperando decisão'], ['aprovado', 'Aprovadas'], ['rejeitado', 'Recusadas']].map(([v, t]) => '<option value="' + v + '"' + (st === v ? ' selected' : '') + '>' + t + '</option>').join('') + '</select><select class="rt-in" data-rt-f="inspConf"><option value="">Toda confiança</option>' + ['alta', 'media', 'baixa'].map(v => '<option value="' + v + '"' + (S.cache.inspConf === v ? ' selected' : '') + '>' + (v === 'media' ? 'Média' : v[0].toUpperCase() + v.slice(1)) + '</option>').join('') + '</select></div></div>' +
+      bar('Conversas analisadas no mês', x.uso_mes, Math.max(1, x.limite_mes), N(x.uso_mes) + '/' + N(x.limite_mes)) + '<p class="rt-sub">' + N(x.pendentes) + ' esperando decisão · ' + N(x.aprovadas) + ' vendas já confirmadas pelo Inspetor' + (x.ligado === false ? ' · <b style="color:#B91C1C">Inspetor desligado (Jornada e gatilhos › Configurar)</b>' : '') + '</p>' +
+      (st === 'pendente' && it.length ? '<div class="rt-row" style="margin:6px 0 4px"><label class="rt-row" style="font-weight:800;font-size:13.5px"><input type="checkbox" data-rt="insp_todos"> Selecionar todas</label><button class="rt-b v sm" data-rt="insp_lote" data-v="1">Aprovar selecionadas</button><button class="rt-b r sm" data-rt="insp_lote" data-v="0">Recusar selecionadas</button></div>' : '') + '</div>' +
+      (it.length ? it.map(i => '<div class="rt-insp"><div>' + (st === 'pendente' ? '<input type="checkbox" class="rt-ck" value="' + i.id + '">' : '') + '</div><div><div class="rt-row"><b style="font-size:16px">' + esc(i.nome) + '</b><span class="rt-pill ' + esc(i.confianca) + '">Confiança ' + esc(i.confianca === 'media' ? 'média' : i.confianca) + ' · ' + N(i.score) + '</span><span class="rt-pill cinza">' + esc(i.etapa) + '</span><span class="rt-pill cinza">' + esc(i.canal) + '</span></div>' +
+        '<q>' + esc(i.trecho || '—') + '</q><div style="font-size:13.5px;color:#4A6378">' + esc(i.motivo || '') + (i.produto ? ' · ' + esc(i.produto) : '') + '</div>' +
+        '<details style="margin-top:8px"><summary style="cursor:pointer;font-weight:800;font-size:13.5px;color:#0B3B60">Ver a conversa que a IA leu</summary>' + (i.evidencias || []).map(e => '<div class="rt-ev ' + esc(e.lado) + '">' + esc(e.texto) + '</div>').join('') + '</details></div>' +
+        '<div>' + (st === 'pendente' ? '<label style="font-size:12.5px;font-weight:800;color:#3B5871">Valor da venda</label><input class="rt-in" style="width:100%;margin:4px 0 8px" data-insp-valor="' + i.id + '" value="' + esc(i.valor || '') + '" placeholder="2997"><label style="font-size:12.5px;font-weight:800;color:#3B5871">Data da venda</label><input type="date" class="rt-in" style="width:100%;margin:4px 0 10px" data-insp-data="' + i.id + '" value="' + esc(i.data_venda || hoje()) + '"><div class="rt-row"><button class="rt-b v" data-rt="insp_um" data-v="' + i.id + '" data-ok="1">✓ Aprovar venda</button><button class="rt-b r" data-rt="insp_um" data-v="' + i.id + '" data-ok="0">Recusar</button></div>' : '<span class="rt-pill ' + (st === 'aprovado' ? 'ok' : 'erro') + '">' + (st === 'aprovado' ? 'Aprovada' : 'Recusada') + ' por ' + esc(i.revisado_por || '') + '</span><p class="rt-sub">' + D(i.revisado_em) + '</p>') + '</div></div>').join('')
+        : '<div class="rt-c rt-vazio">' + (st === 'pendente' ? '🕵️ Nenhuma venda esperando decisão. O Inspetor segue de olho nas conversas.' : 'Nada por aqui.') + '</div>');
+    ligar(a);
+  }
+  function linkForm(tipo) {
+    if (tipo === 'google') return '<div class="rt-f"><label>Nome<input class="rt-in" id="rt-l-nome" placeholder="Pesquisa · Formação"></label><label>Campanha<input class="rt-in" id="rt-g-campanha"></label><label>Grupo de anúncios<input class="rt-in" id="rt-g-grupo"></label><label>Anúncio<input class="rt-in" id="rt-g-anuncio"></label></div><label style="display:block;margin-top:10px;font-size:12.5px;font-weight:800;color:#3B5871">Mensagem que o lead envia<input class="rt-in" style="width:100%;margin-top:5px" id="rt-l-msg" placeholder="Olá! Vim pelo Google e quero saber da Formação."></label><div class="rt-row" style="margin-top:12px"><button class="rt-b a" data-rt="link_criar" data-v="google">Criar mensagem rastreável</button></div>';
+    return '<div class="rt-f"><label>Nome<input class="rt-in" id="rt-l-nome" placeholder="Bio do Instagram"></label><label>Onde vai usar<select class="rt-in" id="rt-l-tipo"><option value="site">Botões do site (abre direto)</option><option value="meta">Anúncio da Meta (tela de espera)</option><option value="curto">Bio, posts e e-mails</option></select></label><label>utm_source<input class="rt-in" id="rt-u-utm_source" placeholder="instagram"></label><label>utm_campaign<input class="rt-in" id="rt-u-utm_campaign" placeholder="bio_dez"></label><label>utm_medium<input class="rt-in" id="rt-u-utm_medium" placeholder="bio"></label><label>utm_content<input class="rt-in" id="rt-u-utm_content"></label></div><label style="display:block;margin-top:10px;font-size:12.5px;font-weight:800;color:#3B5871">Mensagem inicial no WhatsApp<input class="rt-in" style="width:100%;margin-top:5px" id="rt-l-msg" placeholder="Olá! Quero saber mais sobre a Formação Banker & Advisor."></label><div class="rt-row" style="margin-top:12px"><button class="rt-b a" data-rt="link_criar" data-v="site">Criar link rastreável</button></div>';
+  }
+  function links(a) {
+    const x = S.cache.links || {}; const ls = (x.links || []).filter(l => l.tipo !== 'google');
+    const btn = u => '<a href="' + esc(u) + '" target="_blank" style="position:fixed;z-index:9999;right:20px;bottom:20px;width:64px;height:64px;display:flex;justify-content:center;align-items:center;background:#25D366;border-radius:100%;box-shadow:0 8px 24px rgba(0,0,0,.25)"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#fff" width="34" height="34"><path d="M12 2a10 10 0 0 0-8.6 15.1L2 22l5-1.3A10 10 0 1 0 12 2zm5.3 14.2c-.2.6-1.3 1.2-1.8 1.3-.5.1-1 .1-1.7-.1-.4-.1-.9-.3-1.5-.6-2.7-1.2-4.4-3.9-4.6-4.1-.1-.2-1.1-1.5-1.1-2.8s.7-2 1-2.3c.2-.3.5-.3.7-.3h.5c.2 0 .4 0 .6.5l.8 2c.1.2.1.4 0 .5l-.3.5-.4.4c-.1.1-.3.3-.1.6.2.3.8 1.3 1.7 2.1 1.2 1 2.1 1.3 2.4 1.5.3.1.5.1.6-.1l.9-1c.2-.3.4-.2.6-.1l1.9.9c.3.1.5.2.5.3.1.1.1.6-.1 1.2z"/></svg></a>';
+    a.innerHTML = (x.numero ? '' : '<div class="rt-passo">➜ Antes de criar links, informe o número de WhatsApp da Academia em <b>Jornada e gatilhos › Configurar</b>.</div>') +
+      '<div class="rt-c"><h3>Novo link rastreável</h3><p class="rt-sub">Em vez de wa.me direto: o link registra a visita (UTMs, gclid, fbclid, página) e abre o WhatsApp com um código. Quando a pessoa manda a mensagem, o CRM sabe de onde ela veio.</p>' + linkForm('site') + '</div>' +
+      '<div class="rt-c"><h3>Seus links</h3>' + (ls.length ? '<table class="rt-t"><tr><th>Link</th><th>Visitas</th><th>Conversas</th><th>Agendaram</th><th>Vendas</th><th>Receita</th><th></th></tr>' + ls.map(l => '<tr><td style="min-width:360px"><b>' + esc(l.nome) + '</b> <span class="rt-pill cinza">' + esc({ site: 'Site', meta: 'Anúncio Meta', curto: 'Bio e posts' }[l.tipo] || l.tipo) + '</span>' + (l.ativo ? '' : ' <span class="rt-pill erro">desativado</span>') +
+        '<div class="rt-copy"><code>' + esc(l.tipo === 'meta' ? l.meta_ads_url : l.site_url) + '</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(l.tipo === 'meta' ? l.meta_ads_url : l.site_url) + '">Copiar</button></div>' + (l.tipo === 'site' ? '<div class="rt-copy"><code>Botão flutuante de WhatsApp para o site</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(btn(l.site_url)) + '">Copiar código</button></div>' : '') + '</td><td>' + N(l.visitas) + '</td><td>' + N(l.conversas) + '</td><td>' + N(l.agendados) + '</td><td><b>' + N(l.vendas) + '</b></td><td>' + R(l.receita) + '</td><td><button class="rt-b sm" data-rt="link_ativo" data-v="' + l.id + '" data-on="' + (l.ativo ? 0 : 1) + '">' + (l.ativo ? 'Desativar' : 'Ativar') + '</button></td></tr>').join('') + '</table>' : '<div class="rt-vazio">Nenhum link ainda. Crie o primeiro acima e use nos botões do site e na bio.</div>') + '</div>';
+    ligar(a);
+  }
+  function google(a) {
+    const x = S.cache.links || {}; const ls = (x.links || []).filter(l => l.tipo === 'google');
+    a.innerHTML = '<div class="rt-c"><h3>Nova mensagem rastreável (Google Ads)</h3><p class="rt-sub">O Google não avisa de qual anúncio veio a conversa de WhatsApp. A solução é uma mensagem com código por anúncio: use o link pronto na extensão de WhatsApp/mensagem do anúncio.</p>' + linkForm('google') + '</div>' +
+      '<div class="rt-c"><h3>Mensagens criadas</h3>' + (ls.length ? '<table class="rt-t"><tr><th>Anúncio</th><th>Mensagem pronta e link</th><th>Conversas</th><th>Vendas</th></tr>' + ls.map(l => '<tr><td><b>' + esc(l.nome) + '</b><div class="rt-sub" style="margin:2px 0 0">' + esc([l.google && l.google.campanha, l.google && l.google.grupo, l.google && l.google.anuncio].filter(Boolean).join(' › ')) + '</div></td><td style="min-width:380px"><div class="rt-copy"><code>' + esc(l.mensagem_pronta) + '</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(l.mensagem_pronta) + '">Copiar</button></div>' + (l.whatsapp_url ? '<div class="rt-copy"><code>' + esc(l.whatsapp_url) + '</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(l.whatsapp_url) + '">Copiar link</button></div>' : '') + '</td><td>' + N(l.conversas) + '</td><td><b>' + N(l.vendas) + '</b></td></tr>').join('') + '</table>' : '<div class="rt-vazio">Nenhuma mensagem ainda.</div>') + '</div>';
+    ligar(a);
+  }
+  function jornada(a) {
+    const m = (S.cache.mapa || {}).etapas || {}; const cf = S.cache.cfg || {};
+    const linhas = ETAPAS.filter(e => e !== 'Fechado').map(e => { const x = m[e] || {}; return '<tr><td><b>' + esc(e) + '</b></td><td><select class="rt-in" data-mp-ev="' + esc(e) + '"><option value="">— nenhum —</option>' + EVENTOS.map(v => '<option' + (x.evento === v ? ' selected' : '') + '>' + v + '</option>').join('') + '</select></td><td><input type="checkbox" data-mp-meta="' + esc(e) + '"' + (x.meta !== false ? ' checked' : '') + '></td><td><input type="checkbox" data-mp-google="' + esc(e) + '"' + (x.google !== false ? ' checked' : '') + '></td><td><input class="rt-in" style="width:110px" data-mp-valor="' + esc(e) + '" value="' + esc(x.valor || '') + '" placeholder="0"></td></tr>'; }).join('');
+    const gat = (cf.gatilhos || []).concat([{ etapa: '', termos: [] }]);
+    a.innerHTML = '<div class="rt-c"><h3>Mapa etapa → evento</h3><p class="rt-sub">Quando um lead entra na etapa, o CRM manda este evento para a Meta (API de Conversões) e, se marcado, para o Google. <b>Fechado</b> já envia a compra (Purchase) com o valor, pelo fluxo da matrícula.</p><table class="rt-t"><tr><th>Etapa</th><th>Evento</th><th>Meta</th><th>Google</th><th>Valor fixo (opcional)</th></tr>' + linhas + '<tr><td><b>Fechado</b></td><td colspan="4"><span class="rt-pill ok">Purchase com o valor da venda (automático)</span></td></tr></table><div class="rt-row" style="margin-top:12px"><button class="rt-b a" data-rt="mapa_salvar">Salvar mapa</button></div></div>' +
+      '<div class="rt-c"><h3>Frases gatilho</h3><p class="rt-sub">Quando alguém da equipe envia uma destas frases pelo CRM (mesmo no meio de uma mensagem maior), o lead muda de etapa sozinho. Em Fechado, o valor é lido da mensagem (ex.: “R$ 2.997”) ou usa o valor padrão.</p>' +
+      gat.map((g, i) => '<div class="rt-f" style="grid-template-columns:220px 1fr 160px;margin-bottom:10px"><label>Etapa<select class="rt-in" data-gt-etapa="' + i + '"><option value="">— escolha —</option>' + ETAPAS.map(e => '<option' + (g.etapa === e ? ' selected' : '') + '>' + esc(e) + '</option>').join('') + '</select></label><label>Termos (um por linha)<textarea class="rt-in" data-gt-termos="' + i + '" style="min-height:64px">' + esc((g.termos || []).join('\n')) + '</textarea></label><label>Valor padrão<input class="rt-in" data-gt-valor="' + i + '" value="' + esc(g.valor_padrao ?? '') + '"></label></div>').join('') +
+      '<div class="rt-row"><button class="rt-b a" data-rt="gat_salvar">Salvar frases</button></div></div>' +
+      '<div class="rt-c"><h3>Configurar</h3><div class="rt-f"><label>WhatsApp da Academia (DDI+DDD+número)<input class="rt-in" id="rt-c-numero" value="' + esc(cf.numero || '') + '" placeholder="5511999998888"></label><label>Valor padrão de venda<input class="rt-in" id="rt-c-valor" value="' + esc(cf.valor_padrao_venda ?? '') + '"></label><label>Limite mensal do Inspetor<input class="rt-in" id="rt-c-lim" value="' + esc(cf.inspetor_limite_mes ?? 500) + '"></label><label>Confiança mínima (40 a 95)<input class="rt-in" id="rt-c-min" value="' + esc(cf.inspetor_min_score ?? 60) + '"></label><label>Nome da conversão de matrícula no Google<input class="rt-in" id="rt-c-gf" value="' + esc((cf.nomes_google || {})['Fechado'] || '') + '"></label><label>Nome da conversão de agendamento no Google<input class="rt-in" id="rt-c-ga" value="' + esc((cf.nomes_google || {})['Diagnóstico Agendado'] || '') + '"></label><label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" id="rt-c-insp"' + (cf.inspetor_ligado !== false ? ' checked' : '') + '> Inspetor de Vendas ligado</label><label style="flex-direction:row;align-items:center;gap:8px;margin-top:22px"><input type="checkbox" id="rt-c-diag"' + (cf.diag_semanal !== false ? ' checked' : '') + '> Diagnóstico semanal</label></div><div class="rt-row" style="margin-top:12px"><button class="rt-b a" data-rt="cfg_salvar">Salvar configuração</button></div></div>';
+    ligar(a);
+  }
+  function disparos(a) {
+    const x = S.cache.disp || {}; const f = S.cache.dispF || {}; const ct = x.contagem_30d || {};
+    const chips = ['meta', 'google'].map(p => '<div class="rt-c" style="margin:0"><h3>' + (p === 'meta' ? 'Meta Ads' : 'Google Ads') + '</h3><div class="rt-row">' + ['ok', 'erro', 'ignorado'].map(s => '<span class="rt-pill ' + s + '">' + ({ ok: 'Confirmados', erro: 'Recusados', ignorado: 'Não enviados' }[s]) + ': ' + N((ct[p] || {})[s] || 0) + '</span>').join('') + '</div></div>').join('');
+    a.innerHTML = '<div class="rt-g2" style="margin-bottom:14px">' + chips + '</div><div class="rt-c"><div class="rt-row" style="justify-content:space-between"><div><h3>Disparos de eventos</h3><p class="rt-sub">Cada evento enviado à Meta e ao Google, com a resposta da plataforma. Recusou? Veja o motivo e reenvie (o mesmo id evita contar duas vezes).</p></div><div class="rt-row"><select class="rt-in" data-rt-f2="plataforma"><option value="">Todas as plataformas</option><option value="meta"' + (f.plataforma === 'meta' ? ' selected' : '') + '>Meta</option><option value="google"' + (f.plataforma === 'google' ? ' selected' : '') + '>Google</option></select><select class="rt-in" data-rt-f2="status"><option value="">Toda situação</option>' + ['ok', 'erro', 'ignorado'].map(s => '<option value="' + s + '"' + (f.status === s ? ' selected' : '') + '>' + ({ ok: 'Confirmados', erro: 'Recusados', ignorado: 'Não enviados' }[s]) + '</option>').join('') + '</select></div></div>' +
+      ((x.itens || []).length ? '<table class="rt-t"><tr><th>Quando</th><th>Lead</th><th>Plataforma</th><th>Evento</th><th>Valor</th><th>Situação</th><th>Origem</th><th></th></tr>' + x.itens.map(i => '<tr><td>' + D(i.criado_em) + '</td><td>' + esc(i.nome) + '</td><td>' + (i.plataforma === 'meta' ? 'Meta' : 'Google') + '</td><td><b>' + esc(i.evento) + '</b></td><td>' + (Number(i.valor) ? R(i.valor) : '—') + '</td><td><span class="rt-pill ' + esc(i.status) + '">' + esc({ ok: 'Confirmado', erro: 'Recusado', ignorado: 'Não enviado' }[i.status] || i.status) + '</span>' + (i.erro ? '<div style="font-size:12.5px;color:#7F1D1D;max-width:320px;margin-top:4px">' + esc(i.erro) + '</div>' : '') + '</td><td>' + esc(i.origem) + '</td><td class="rt-row"><button class="rt-b sm" data-rt="disp_ver" data-v="' + i.id + '">Ver</button>' + (i.status !== 'ok' ? '<button class="rt-b sm a" data-rt="disp_reenviar" data-v="' + i.id + '">Reenviar</button>' : '') + '</td></tr>').join('') + '</table>' : '<div class="rt-vazio">Nenhum disparo registrado ainda. Eles aparecem aqui assim que um lead muda de etapa.</div>') + '</div>';
+    ligar(a);
+  }
+  function webhooks(a) {
+    const x = S.cache.wh || {}; const ws = x.webhooks || []; const ed = S.cache.whEd || {};
+    const EV = [['url_lead_create', 'Lead criado (lead.create)'], ['url_lead_update', 'Mudou de etapa (lead.update)'], ['url_message_create', 'Mensagem registrada (message.create)'], ['url_lead_source_update', 'Origem mudou (lead_source.update)']];
+    a.innerHTML = '<div class="rt-c"><h3>Webhooks de saída</h3><p class="rt-sub">O CRM avisa outros sistemas (planilha, n8n, Make, Zapier) quando algo acontece. Até 3 configurações, 4 tentativas (60 s, 120 s e 300 s) e pausa automática do endereço que falhar. As chamadas levam os cabeçalhos X-AA-Delivery-Id e X-AA-Attempt; para o receptor saber que é o CRM, ponha um segredo na própria URL (ex.: ?segredo=...).</p>' +
+      (ws.length ? '<table class="rt-t"><tr><th>Nome</th><th>Eventos</th><th>Situação</th><th></th></tr>' + ws.map(w => '<tr><td><b>' + esc(w.nome) + '</b></td><td>' + EV.filter(([k]) => w[k]).map(([k, t]) => '<div style="font-size:13px">' + esc(t) + ((w.pausados || []).includes(k.replace('url_', '').replace('lead_create', 'lead.create').replace('lead_update', 'lead.update').replace('message_create', 'message.create').replace('lead_source_update', 'lead_source.update')) ? ' <span class="rt-pill erro">pausado</span>' : '') + '</div>').join('') + '</td><td><span class="rt-pill ' + (w.ativo ? 'ok' : 'cinza') + '">' + (w.ativo ? 'Ativo' : 'Desligado') + '</span></td><td class="rt-row"><button class="rt-b sm" data-rt="wh_editar" data-v="' + w.id + '">Editar</button><button class="rt-b sm" data-rt="wh_alt" data-v="' + w.id + '">' + (w.ativo ? 'Desligar' : 'Ativar') + '</button><button class="rt-b sm r" data-rt="wh_exc" data-v="' + w.id + '">Excluir</button></td></tr>').join('') + '</table>' : '<div class="rt-vazio">Nenhum webhook configurado.</div>') + '</div>' +
+      '<div class="rt-c"><h3>' + (ed.id ? 'Editar webhook' : 'Novo webhook') + '</h3><div class="rt-f" style="grid-template-columns:1fr 1fr"><label>Nome<input class="rt-in" id="rt-w-nome" value="' + esc(ed.nome || '') + '" placeholder="Planilha comercial"></label><span></span>' + EV.map(([k, t]) => '<label>' + esc(t) + '<input class="rt-in" id="rt-w-' + k + '" value="' + esc(ed[k] || '') + '" placeholder="https://..."></label>').join('') + '</div><div class="rt-row" style="margin-top:12px"><button class="rt-b a" data-rt="wh_salvar">' + (ed.id ? 'Salvar alterações' : 'Criar webhook') + '</button>' + (ed.id ? '<button class="rt-b" data-rt="wh_novo">Cancelar</button>' : '') + '</div></div>' +
+      '<div class="rt-c"><h3>Entregas recentes</h3><div class="rt-row">' + Object.entries(x.contagem_7d || {}).map(([k, v]) => '<span class="rt-pill ' + esc(k) + '">' + esc({ ok: 'Entregues', erro: 'Falharam', fila: 'Na fila' }[k] || k) + ': ' + N(v) + '</span>').join('') + '</div>' + ((x.disparos || []).length ? '<table class="rt-t" style="margin-top:10px"><tr><th>Quando</th><th>Evento</th><th>Situação</th><th>Tentativas</th><th>Resposta</th><th></th></tr>' + x.disparos.map(f => '<tr><td>' + D(f.criado_em) + '</td><td>' + esc(f.evento) + '</td><td><span class="rt-pill ' + esc(f.status) + '">' + esc(f.status) + '</span></td><td>' + N(f.tentativas) + '</td><td style="font-size:12.5px;max-width:320px">' + esc((f.ultimo_http ? 'HTTP ' + f.ultimo_http + ' · ' : '') + (f.ultima_resposta || '')).slice(0, 160) + '</td><td><button class="rt-b sm" data-rt="wh_reenviar" data-v="' + f.id + '">Reenviar</button></td></tr>').join('') + '</table>' : '<div class="rt-vazio">Sem entregas ainda.</div>') + '</div>';
+    ligar(a);
+  }
+  function relatorios(a) {
+    const p = S.cache.relPer || per();
+    a.innerHTML = '<div class="rt-c"><h3>Relatórios em CSV</h3><p class="rt-sub">Abre direto no Excel ou no Google Planilhas.</p><div class="rt-row"><label class="rt-row" style="font-weight:800;font-size:13.5px">De <input type="date" class="rt-in" id="rt-r-de" value="' + p.de + '"></label><label class="rt-row" style="font-weight:800;font-size:13.5px">até <input type="date" class="rt-in" id="rt-r-ate" value="' + p.ate + '"></label></div><div class="rt-g2" style="margin-top:14px">' +
+      [['conversas', 'Conversas', 'Leads do período com origem, UTMs, gclid, fbclid, etapa, SDR e valor.'], ['google_offline', 'Conversões offline com GCLID', 'Planilha pronta para subir em Google Ads › Conversões › Uploads.'], ['etapas', 'Histórico da jornada', 'Uma linha por mudança de etapa: de, para, como (manual, gatilho, Inspetor) e quando.'], ['vendas', 'Histórico de vendas', 'Só as vendas, com valor, origem e como foram marcadas.']].map(([k, t, s]) => '<div class="rt-c" style="margin:0"><h3>' + t + '</h3><p class="rt-sub">' + s + '</p><button class="rt-b a" data-rt="rel" data-v="' + k + '">Baixar CSV</button></div>').join('') + '</div></div>' +
+      '<div class="rt-c"><h3>Mudar etapa em lote</h3><p class="rt-sub">Cole até 100 telefones (um por linha). Primeiro o CRM mostra quem será movido; depois você confirma.</p><textarea class="rt-in" id="rt-lote-tel" placeholder="(11) 98888-7777"></textarea><div class="rt-row" style="margin-top:10px"><button class="rt-b" data-rt="lote_previa">Conferir</button></div><div id="rt-lote-res"></div></div>';
+    ligar(a);
+  }
+  function claude(a) {
+    const base = (typeof SUPA_URL !== 'undefined' ? SUPA_URL : 'https://SEU-PROJETO.supabase.co') + '/functions/v1/aa-whatsapp/mcp/';
+    const ps = ['No CRM da Academia, quantas conversas entraram nos últimos 7 dias, de onde vieram e quantas ainda estão sem resposta?', 'No CRM da Academia, quais vendas o Inspetor de Vendas encontrou esperando decisão? Traga uma de cada vez com o trecho da conversa.', 'No CRM da Academia, faça o diagnóstico do atendimento da última semana e me dê as 3 ações de maior impacto, com trechos que provam.', 'No CRM da Academia, quais campanhas e links trouxeram vendas este mês (1º toque e último toque)?', 'No CRM da Academia, algum evento para a Meta ou o Google foi recusado? Por quê?'];
+    a.innerHTML = '<div class="rt-c"><h3>Conectar o Claude ao CRM</h3><p class="rt-sub">Com o conector, você pergunta ao Claude sobre o CRM em linguagem natural: conversas, origens, vendas, Inspetor, disparos, atendimento. O acesso é só de leitura.</p>' +
+      '<ol style="font-size:15px;line-height:1.7;color:#1E3A52;padding-left:20px"><li>No Supabase, em <b>Edge Functions › Secrets</b>, crie <code>AA_MCP_TOKEN</code> com um texto longo e aleatório (40+ letras e números). <b>Não mande esse texto em nenhum chat.</b></li><li>No Claude (navegador ou app do computador): <b>Configurações › Conectores › Adicionar conector personalizado</b>.</li><li>Nome: <b>CRM Academia Advisor</b>. Endereço: o endereço abaixo, trocando <code>SEU_TOKEN</code> pelo texto do passo 1. Autenticação: nenhuma (o segredo está no endereço).</li><li>Em uma conversa, toque em <b>+ › Conectores</b> e confira que o CRM está ligado. Pergunte: “quais números do CRM você consegue ver?”.</li></ol>' +
+      '<div class="rt-copy"><code>' + esc(base) + 'SEU_TOKEN</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(base) + 'SEU_TOKEN">Copiar</button></div><p class="rt-sub" style="margin-top:10px">Trate o endereço com o token como uma senha. Para cortar o acesso, troque o <code>AA_MCP_TOKEN</code> no Supabase.</p></div>' +
+      '<div class="rt-c"><h3>O que pedir</h3>' + ps.map(p => '<div class="rt-copy"><code>' + esc(p) + '</code><button class="rt-b sm" data-rt="copiar" data-v="' + esc(p) + '">Copiar</button></div>').join('') + '</div>' +
+      '<div class="rt-c"><h3>Ferramentas que o Claude enxerga</h3><p class="rt-sub">resumo_crm · buscar_leads · lead_detalhe (com a jornada e as últimas mensagens) · inspetor_vendas · disparos_eventos · links_rastreaveis · atendimento · toques_vendas · ultimo_diagnostico · campanhas_anuncios</p></div>';
+    ligar(a);
+  }
+  function csv(r) {
+    const cel = v => { const s = v == null ? '' : String(v); return /[",;\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+    const linhas = [r.cabecalho, ...(r.linhas || [])].map(l => l.map(cel).join(','));
+    if (r.prefixo) linhas.unshift(r.prefixo);
+    const blob = new Blob(['\ufeff' + linhas.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+    const u = URL.createObjectURL(blob); const el = document.createElement('a'); el.href = u; el.download = r.nome + '_' + hoje() + '.csv'; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(u); el.remove(); }, 500);
+  }
+  function modal(html) { const m = document.createElement('div'); m.className = 'rt-modal'; m.innerHTML = '<div>' + html + '<div class="rt-row" style="margin-top:14px"><button class="rt-b" data-x>Fechar</button></div></div>'; m.addEventListener('click', e => { if (e.target === m || e.target.hasAttribute('data-x')) m.remove(); }); document.body.appendChild(m); }
+
+  function ligar(r) {
+    r.querySelectorAll('[data-rt]').forEach(b => { if (b.dataset.lig) return; b.dataset.lig = 1; b.addEventListener(b.tagName === 'INPUT' ? 'change' : 'click', () => acao(b)); });
+    r.querySelectorAll('[data-rt-f]').forEach(s => { if (s.dataset.lig) return; s.dataset.lig = 1; s.addEventListener('change', () => { S.cache[s.dataset.rtF] = s.value; abaRender(); }); });
+    r.querySelectorAll('[data-rt-f2]').forEach(s => { if (s.dataset.lig) return; s.dataset.lig = 1; s.addEventListener('change', () => { S.cache.dispF = { ...(S.cache.dispF || {}), [s.dataset.rtF2]: s.value }; abaRender(); }); });
+  }
+  async function acao(b) {
+    const a = b.dataset.rt, v = b.dataset.v;
+    if (a === 'aba') { S.aba = v; return render(); }
+    if (a === 'dias') { S.dias = Number(v); S.d = null; return abrir(); }
+    if (a === 'recarregar') return abrir();
+    if (a === 'copiar') return copiar(v);
+    if (a === 'insp_todos') { document.querySelectorAll('.rt-ck').forEach(c => c.checked = b.checked); return; }
+    if (b.tagName === 'BUTTON') b.disabled = true;
+    try {
+      if (a === 'diag') { aviso('A IA está lendo as conversas da semana. Leva até 1 minuto…'); await api('rt_diagnostico', { dias: 7 }); S.d = null; await carregar(); return; }
+      if (a === 'insp_rodar') { const r = await api('rt_insp_rodar', { max: 10 }); aviso('Analisadas ' + N(r.analisados) + ' conversas · ' + N(r.encontradas || 0) + ' venda(s) encontrada(s).'); return abaRender(); }
+      if (a === 'insp_um' || a === 'insp_lote') {
+        const ok = (a === 'insp_um' ? b.dataset.ok : v) === '1';
+        const ids = a === 'insp_um' ? [Number(v)] : [...document.querySelectorAll('.rt-ck:checked')].map(c => Number(c.value));
+        if (!ids.length) return aviso('Selecione ao menos uma.');
+        if (ok && !confirm(ids.length > 1 ? 'Aprovar ' + ids.length + ' vendas? Cada lead vira Fechado e a compra vai para a Meta e o Google.' : 'Aprovar esta venda? O lead vira Fechado, recebe as boas-vindas de aluno e a compra vai para a Meta e o Google.')) return;
+        const extra = a === 'insp_um' ? { valor: (document.querySelector('[data-insp-valor="' + v + '"]') || {}).value, data: (document.querySelector('[data-insp-data="' + v + '"]') || {}).value } : {};
+        await api('rt_insp_decidir', { ids, aprovar: ok, ...extra }); aviso(ok ? '✓ Venda confirmada.' : 'Recusada.'); if (S.d) S.d.inspetor_pendentes = Math.max(0, (S.d.inspetor_pendentes || 0) - ids.length); return abaRender();
+      }
+      if (a === 'link_criar') {
+        const link = { nome: $('#rt-l-nome').value, tipo: v === 'google' ? 'google' : $('#rt-l-tipo').value, mensagem: $('#rt-l-msg').value, utm: {}, google: {} };
+        if (v === 'google') ['campanha', 'grupo', 'anuncio'].forEach(k => link.google[k] = $('#rt-g-' + k).value);
+        else ['utm_source', 'utm_campaign', 'utm_medium', 'utm_content'].forEach(k => link.utm[k] = $('#rt-u-' + k).value);
+        await api('rt_link_salvar', { link }); aviso('✓ Criado.'); return abaRender();
+      }
+      if (a === 'link_ativo') { const l = (S.cache.links.links || []).find(x => String(x.id) === v); await api('rt_link_salvar', { link: { ...l, ativo: b.dataset.on === '1' } }); return abaRender(); }
+      if (a === 'mapa_salvar') {
+        const etapas = {}; document.querySelectorAll('[data-mp-ev]').forEach(s => { const e = s.dataset.mpEv; if (s.value) etapas[e] = { evento: s.value, meta: document.querySelector('[data-mp-meta="' + e + '"]').checked, google: document.querySelector('[data-mp-google="' + e + '"]').checked, valor: document.querySelector('[data-mp-valor="' + e + '"]').value }; });
+        await api('rt_mapa', { mapa: { etapas } }); aviso('✓ Mapa salvo.'); S.d = null; return carregar();
+      }
+      if (a === 'gat_salvar') {
+        const gatilhos = []; document.querySelectorAll('[data-gt-etapa]').forEach(s => { const i = s.dataset.gtEtapa; if (s.value) gatilhos.push({ etapa: s.value, termos: document.querySelector('[data-gt-termos="' + i + '"]').value, valor_padrao: document.querySelector('[data-gt-valor="' + i + '"]').value }); });
+        const r = await api('rt_config', { config: { gatilhos } }); S.cache.cfg = r.config; aviso('✓ Frases salvas.'); return jornada($('#rt-aba'));
+      }
+      if (a === 'cfg_salvar') {
+        const r = await api('rt_config', { config: { numero: $('#rt-c-numero').value, valor_padrao_venda: $('#rt-c-valor').value, inspetor_limite_mes: $('#rt-c-lim').value, inspetor_min_score: $('#rt-c-min').value, inspetor_ligado: $('#rt-c-insp').checked, diag_semanal: $('#rt-c-diag').checked, nomes_google: { 'Fechado': $('#rt-c-gf').value, 'Diagnóstico Agendado': $('#rt-c-ga').value } } });
+        S.cache.cfg = r.config; aviso('✓ Configuração salva.'); S.d = null; return carregar();
+      }
+      if (a === 'disp_ver') { const r = await api('rt_disparo', { id: Number(v) }); return modal('<h3>Disparo #' + esc(v) + ' · ' + esc(r.disparo.evento) + '</h3><p class="rt-sub">' + esc(r.disparo.erro || 'Sem erro.') + '</p><pre>' + esc(JSON.stringify(r.disparo.payload, null, 2)) + '</pre>'); }
+      if (a === 'disp_reenviar') { const r = await api('rt_reenviar', { id: Number(v) }); aviso(r.resultado && r.resultado.status === 'ok' ? '✓ Reenviado e aceito.' : 'Reenviado: ' + ((r.resultado && (r.resultado.erro || r.resultado.status)) || 'veja a lista')); return abaRender(); }
+      if (a === 'wh_editar') { S.cache.whEd = (S.cache.wh.webhooks || []).find(w => String(w.id) === v) || {}; return webhooks($('#rt-aba')); }
+      if (a === 'wh_novo') { S.cache.whEd = {}; return webhooks($('#rt-aba')); }
+      if (a === 'wh_salvar') { const w = { id: (S.cache.whEd || {}).id, nome: $('#rt-w-nome').value }; ['url_lead_create', 'url_lead_update', 'url_message_create', 'url_lead_source_update'].forEach(k => w[k] = $('#rt-w-' + k).value); await api('rt_webhook_salvar', { webhook: w }); S.cache.whEd = {}; aviso('✓ Webhook salvo.'); return abaRender(); }
+      if (a === 'wh_alt') { await api('rt_webhook_alternar', { id: Number(v) }); return abaRender(); }
+      if (a === 'wh_exc') { if (!confirm('Excluir este webhook? Os eventos param de ser enviados a ele.')) return; await api('rt_webhook_alternar', { id: Number(v), excluir: true }); return abaRender(); }
+      if (a === 'wh_reenviar') { await api('rt_webhook_reenviar', { id: Number(v) }); aviso('Reenvio na fila (sai em até 5 min).'); return abaRender(); }
+      if (a === 'rel') { const de = $('#rt-r-de').value, ate = $('#rt-r-ate').value; S.cache.relPer = { de, ate }; const r = await api('rt_relatorio', { tipo: v, de, ate }); if (!(r.linhas || []).length) return aviso('Nada nesse período.'); csv(r); return; }
+      if (a === 'lote_previa') {
+        const r = await api('rt_lote_previa', { telefones: $('#rt-lote-tel').value }); S.cache.lote = r;
+        $('#rt-lote-res').innerHTML = '<p class="rt-sub" style="margin-top:12px">' + N(r.found.length) + ' encontrados · ' + N(r.not_found.length) + ' sem conversa' + (r.not_found.length ? ' (' + esc(r.not_found.join(', ')) + ')' : '') + '</p>' + (r.found.length ? '<table class="rt-t"><tr><th>Lead</th><th>Telefone</th><th>Etapa atual</th></tr>' + r.found.map(f => '<tr><td>' + esc(f.nome) + '</td><td>' + esc(f.telefone) + '</td><td>' + esc(f.etapa) + '</td></tr>').join('') + '</table><div class="rt-row" style="margin-top:10px"><select class="rt-in" id="rt-lote-etapa">' + ETAPAS.map(e => '<option>' + esc(e) + '</option>').join('') + '</select><input class="rt-in" id="rt-lote-valor" placeholder="Valor (se Fechado)"><button class="rt-b a" data-rt="lote_aplicar">Mover ' + N(r.found.length) + ' leads</button></div>' : '');
+        return ligar($('#rt-lote-res'));
+      }
+      if (a === 'lote_aplicar') { const etapa = $('#rt-lote-etapa').value; if (!confirm('Mover ' + S.cache.lote.found.length + ' leads para "' + etapa + '"?')) return; const r = await api('rt_lote_aplicar', { ids: S.cache.lote.found.map(f => f.lead_id), etapa, valor: $('#rt-lote-valor').value }); aviso('✓ ' + N(r.movidos) + ' leads movidos.'); $('#rt-lote-res').innerHTML = ''; return; }
+    } catch (e) { aviso('Não deu: ' + e.message); }
+    finally { if (b.tagName === 'BUTTON') b.disabled = false; }
+  }
+  setInterval(() => { try { garantir(); } catch (e) {} }, 2000);
+  window.aaRastreio = { abrir, _S: S };
 })();
 </script>
 
@@ -26215,7 +26575,7 @@ body.aa-privado input[type=tel],body.aa-privado input[type=number]{-webkit-text-
 #aa-lateral .nav-grupo{font-size:18px!important}
 body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-size:0!important}
 </style>
-<style id="aa-st69">
+<style id="aa-st71">
 #vv{position:fixed;inset:0;z-index:100001;display:none;grid-template-columns:minmax(300px,30%) 1fr;background:#061327;color:#EAF2FF;font-size:16px;line-height:1.5}
 #vv.on{display:grid}#vv *{box-sizing:border-box}#vv button,#vv input,#vv textarea{font:inherit}
 #vv .vv-l{display:flex;flex-direction:column;min-height:0;padding:18px 20px;background:radial-gradient(circle at 50% 22%,#0D2C63,#061327 62%);border-right:1px solid #1B345D}
@@ -26225,7 +26585,7 @@ body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-siz
 #vv .vv-m{flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px}
 #vv .vv-b{padding:10px 14px;border-radius:14px;background:#10294F;white-space:pre-line;overflow-wrap:anywhere}#vv .vv-b.eu{align-self:flex-end;background:#2459D6}
 #vv .vv-c{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}#vv .vv-c button,#vv .vv-x{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #37558A;background:#0D2347;color:#EAF2FF;cursor:pointer}
-#vv .vv-c button:hover,#vv .vv-x:hover{background:#183A70}#vv .vv-c .p,#vv .p{background:#F0B34A;border-color:#F0B34A;color:#1A1304;font-weight:700}#vv .p:hover{background:#FFC867}
+#vv .vv-c button:hover,#vv .vv-x:hover{background:#183A70}#vv .vv-c .p,#vv .p{background:#F0B34A;border-color:#F0B34A;color:#1A1304;font-weight:700}#vv .p:hover{background:#FFC867}#vv .vv-c .p:hover{background:#FFC867;color:#1A1304}
 #vv button:focus-visible,#vv input:focus-visible{outline:3px solid #FFD27A;outline-offset:2px}#vv button:disabled{opacity:.5;cursor:default}
 #vv form{display:flex;gap:8px}#vv .vv-g{overflow:hidden}#vv form input{flex:1;min-width:0;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid #37558A;background:#081A36;color:#fff}#vv form input::placeholder{color:#A9BDDD}
 #vv .vv-mic{width:52px;height:48px;border-radius:12px;border:0;background:#fff;color:#0A1D40;cursor:pointer;display:grid;place-items:center}#vv .vv-mic.on{background:#F0B34A}
@@ -26241,6 +26601,20 @@ body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-siz
 .vv-bar i{width:42px;height:42px;flex:none;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff,#6EA0FF 18%,#1B49C9 52%,#C9953F 88%)}.vv-bar b{display:block;font-size:16px;color:#fff}.vv-bar small{font-size:14px;color:#C6D6F2}.vv-bar:hover{background:#103268}.vv-bar:focus-visible{outline:3px solid #F0B34A;outline-offset:2px}
 @media(max-width:900px){#vv.on{grid-template-columns:minmax(0,1fr);grid-template-rows:58dvh minmax(0,1fr)}#vv .vv-l{min-width:0;padding:12px 14px}#vv .vv-g{height:13dvh;min-height:84px}#vv .vv-c{flex-wrap:nowrap;overflow-x:auto}#vv .vv-c button{flex:none}#vv .vv-cam h2{font-size:21px}#vv .vv-gr{grid-template-columns:minmax(0,1fr)}#vv .vv-cam{padding:18px}#vv .vv-l{border-right:0;border-bottom:1px solid #1B345D}}
 @media(prefers-reduced-motion:reduce){#vv .vv-cam{transition:none}}
+/* ===== v7.1 · MUSE ===== */
+#page-muse .page-title::before{content:"CRM · Prospecção e marketing"!important}
+.mu-g{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr));gap:14px;align-items:start}.mu-g .rt-c{margin:0;display:grid;gap:10px;min-width:0}
+#page-muse .mu-k{grid-template-columns:repeat(3,minmax(0,1fr))}.mu-v{width:100%;max-height:460px;border-radius:16px;background:#061B30;display:block}.mu-f{display:grid;gap:12px}.mu-f label{display:grid;gap:5px;font-size:13.5px;font-weight:800;color:#3B5871}.mu-2{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.mu-ck{display:flex!important;grid-template-columns:none;gap:9px!important;align-items:flex-start;font-weight:600!important}.mu-ck input{width:20px;height:20px;flex:none;margin:0}
+.mu-custo{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:14px 18px;border-radius:16px;background:#F1F6FA;border:1px solid #DCE8F2}.mu-custo b{font-size:26px;letter-spacing:-.5px}.mu-custo small{display:block;color:#4A6378}
+.mu-th{display:flex;gap:8px;flex-wrap:wrap}.mu-th figure{margin:0;position:relative}.mu-th img{width:84px;height:84px;object-fit:cover;border-radius:12px;display:block}.mu-th button{position:absolute;top:4px;right:4px;width:28px;height:28px;border:0;border-radius:50%;background:#061B30;color:#fff;font-size:16px;line-height:1;cursor:pointer}
+.mu-pre{white-space:pre-wrap;overflow-wrap:anywhere;font-size:14px;line-height:1.55;color:#1E3A52;margin:6px 0}.mu-l{margin:0;padding-left:20px;line-height:1.6}.mu-c2{display:grid;grid-template-columns:1fr 1fr;gap:6px 22px;padding:12px 0;border-top:1px solid #DCE8F2}.mu-c2 small{color:#4A6378;display:block;font-size:13.5px}
+.mu-av{padding:12px 14px;border-radius:12px;background:#FFF7ED;border:1px solid #FED7AA;color:#7C2D12;margin:0 0 14px}.mu-gira{display:flex;gap:12px;align-items:center;padding:14px 16px;border-radius:16px;background:#E0F2FE;color:#0B3B60;font-weight:700;margin-bottom:14px}.mu-gira i{width:20px;height:20px;border-radius:50%;border:3px solid #0E78BD;border-right-color:transparent;animation:mugira 1s linear infinite}@keyframes mugira{to{rotate:1turn}}
+.mu-f :focus-visible,.rt-b:focus-visible,.mu-th button:focus-visible{outline:3px solid #F46F00;outline-offset:2px}.mu-hid{position:absolute;width:1px;height:1px;opacity:0}label.rt-b{display:inline-flex;align-items:center}label.rt-b:focus-within{outline:3px solid #F46F00}
+a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-width:760px){.mu-2,.mu-c2{grid-template-columns:minmax(0,1fr)}#page-muse .rt-hero{padding:20px}#page-muse .mu-k{grid-template-columns:minmax(0,1fr)}#page-muse .mu-k .rt-k{min-height:0}}@media(prefers-reduced-motion:reduce){.mu-gira i{animation:none}}
+#nav-muse{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 3l2.200 6.300L21 12l-6.800 2.700L12 21l-2.200-6.300L3 12l6.800-2.700z'/%3E%3C/svg%3E")}
+#nav-rastreio{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M12 21a9 9 0 1 0-9-9M12 16a4 4 0 1 0-4-4M12 12l-8 8M4 16v4h4'/%3E%3C/svg%3E")}
+#nav-estudio{--ic:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M4 5h16v14H4zM4 15l4.500-4.500 4 4 2.500-2.500 5 5M15.500 9.500v.1'/%3E%3C/svg%3E")}
 </style>
 <script>
 /* ---------- núcleo da conversa: vidro com seda de luz por dentro e ondas da voz em volta, em WebGL, sem biblioteca ---------- */
@@ -26301,7 +26675,102 @@ return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=re
 
 </script>
 <script>
-/* v6.9 · Central ao vivo: o globo conversa, mostra a montagem em tempo real e usa o motor de anúncios do próprio CRM. Toda campanha nasce pausada. */
+/* v7.1 · Muse: cria vídeo e imagem, analisa concorrentes, revisa a peça e manda o vídeo para o anúncio. A chave fica no servidor. */
+(function () {
+  if (window.aaMuse) return;
+  const $ = (s, r) => (r || document).querySelector(s), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const D = v => 'US$ ' + Number(v || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 }), L = x => Array.isArray(x) ? x : [], T = x => typeof x === 'string' ? x : Object.values(x || {}).join('. ');
+  const FO = { '9:16': 'Vertical, Reels e Stories', '3:4': 'Vertical para o feed', '1:1': 'Quadrado', '16:9': 'Horizontal' }, FI = { '4:5': 'Feed do Instagram', '9:16': 'Reels e Stories', '1:1': 'Quadrado', '16:9': 'Horizontal' };
+  const ABAS = [['video', 'Criar vídeo'], ['imagem', 'Criar imagem'], ['concorrente', 'Analisar concorrentes'], ['publicacao', 'Revisar peça'], ['config', 'Configurar']];
+  const zero = () => ({ d: null, aba: 'video', ver: 0, oc: '', erro: '', al: {}, seg: 12, forma: '9:16', fala: '', web: true, notas: '', pedido: '', extra: null, dir: 0, cont: 0, ref: [], aut: false, mat: [], mp4: '', mp4n: '', ip: '', ifo: '4:5', novas: [], url: {} });
+  const S = zero(); let relogio = 0;
+  const admin = () => typeof user !== 'undefined' && user && user.papel === 'admin';
+  const aviso = m => { let e = $('#mu-toast'); if (!e) { e = document.createElement('div'); e.id = 'mu-toast'; e.setAttribute('role', 'status'); e.style.cssText = 'position:fixed;left:50%;bottom:26px;transform:translateX(-50%);z-index:100002;max-width:min(560px,92vw);padding:13px 18px;border-radius:14px;background:#061B30;color:#fff;font-weight:700;box-shadow:0 20px 40px -14px #000'; document.body.appendChild(e); } e.textContent = m; e.hidden = false; clearTimeout(aviso.t); aviso.t = setTimeout(() => e.hidden = true, 5200); };
+  const it = id => L(S.d && S.d.itens).find(x => x.id === Number(id)), lista = t => L(S.d && S.d.itens).filter(x => x.tipo === t);
+  const custo = () => +((S.seg + (it(S.cont) ? Number(it(S.cont).segundos) : 0)) * .08).toFixed(4);
+  /* ---------- servidor ---------- */
+  async function painel() { S.d = await chamarWa('mu_painel', {}); return S.d; }
+  async function arquivo(id) {
+    if (S.url[id]) return S.url[id]; const r = await fetch(SUPA_URL + '/functions/v1/aa-whatsapp', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: SUPA_KEY, Authorization: 'Bearer ' + SUPA_KEY }, body: JSON.stringify({ acao: 'mu_arquivo', id: Number(id), colaborador_id: user && user.id, session_token: user && user.session_token }) });
+    if (!r.ok) { const j = await r.json().catch(() => ({})); throw new Error(j.erro || 'O vídeo não abriu.'); } return S.url[id] = URL.createObjectURL(new Blob([await r.blob()], { type: 'video/mp4' }));
+  }
+  /* espera um pedido terminar; vivo() falso interrompe a espera, mas o pedido continua no Muse */
+  async function esperar(id, passo, vivo, ms) { const t0 = Date.now(); for (;;) { await new Promise(r => setTimeout(r, ms || 9000)); if (vivo && !vivo()) return null; const d = await painel().catch(() => null), x = d && it(id); if (x && x.status === 'pronto') return x; if (x && x.status === 'erro') throw new Error(x.erro || 'O Muse não concluiu.'); if (passo) passo(Math.round((Date.now() - t0) / 1000)); if (Date.now() - t0 > 15 * 60000) throw new Error('Está demorando mais que o normal. Quando ficar pronto, aparece na página Muse.'); } }
+  async function paraMeta(o, passo, vivo, ms) { if (passo) passo('Enviando o vídeo para a Meta'); const r = await chamarWa('mu_para_meta', o); for (let i = 0; i < 40; i++) { if (vivo && !vivo()) return null; const s = await chamarWa('mu_meta_situacao', { video_id: r.video_id }); if (s.pronto) return { video_id: r.video_id, capa: s.capa }; if (passo) passo('A Meta está processando o vídeo'); await new Promise(x => setTimeout(x, ms || 5000)); } throw new Error('A Meta ainda está processando o vídeo. Tente de novo em alguns minutos.'); }
+  /* ---------- telas ---------- */
+  const ta = (k, v, r, p) => '<textarea class="rt-in" data-mu="' + k + '" rows="' + r + '" maxlength="6000" placeholder="' + p + '">' + esc(v) + '</textarea>', op = (O, v) => Object.entries(O).map(([k, t]) => '<option value="' + k + '"' + (k === v ? ' selected' : '') + '>' + t + '</option>').join('');
+  const arq = (id, t, ac, m) => '<label class="rt-b">' + t + '<input class="mu-hid" type="file" id="' + id + '" accept="' + ac + '"' + (m ? ' multiple' : '') + '></label>', IMG = 'image/png,image/jpeg,image/webp';
+  const fotos = (l, z) => l.length ? '<div class="mu-th">' + l.map((x, i) => '<figure><img src="' + x + '" alt="Foto ' + (i + 1) + '"><button type="button" data-ac="tira" data-v="' + z + '|' + i + '" aria-label="Retirar foto ' + (i + 1) + '">×</button></figure>').join('') + '</div>' : '';
+  const off = () => S.oc || !(S.d && S.d.ligado) || S.d.falta_sql ? ' disabled' : '';
+  const st = x => '<span class="rt-pill ' + ({ pronto: 'ok', erro: 'erro' }[x.status] || 'fila') + '">' + ({ pronto: 'Pronto', erro: 'Não criou' }[x.status] || 'Criando') + '</span>', quando = x => new Date(x.criado_em).toLocaleDateString('pt-BR');
+  const cartV = x => { const d = x.dados || {}, resta = Math.max(0, 30 - Math.floor((Date.now() - new Date(x.criado_em)) / 864e5)); return '<article class="rt-c"><div class="rt-row" style="justify-content:space-between">' + st(x) + '<small>' + x.segundos + ' s, ' + D(x.usd) + '</small></div>' + (S.url[x.id] ? '<video class="mu-v" controls playsinline src="' + S.url[x.id] + '"></video>' : '') + '<b>' + esc(x.titulo) + '</b>' + (x.erro ? '<small style="color:#B91C1C">' + esc(x.erro) + '</small>' : '') + (d.aviso ? '<small><b>Confira:</b> ' + esc(d.aviso) + '</small>' : '')
+    + (x.status === 'pronto' ? '<div class="rt-row">' + (S.url[x.id] ? '<a class="rt-b" href="' + S.url[x.id] + '" download="video-muse-' + x.id + '.mp4">Baixar</a>' : '<button class="rt-b a" data-ac="ver" data-v="' + x.id + '">Assistir</button>') + '<button class="rt-b l" data-ac="anuncio" data-v="' + x.id + '">Usar em campanha</button><button class="rt-b" data-ac="cont" data-v="' + x.id + '">Continuar a cena</button></div><small>' + (resta ? 'A Meta guarda por mais ' + resta + ' dias. Baixe antes.' : 'O prazo da Meta acabou. O arquivo pode não abrir.') + '</small>' : '')
+    + '<details><summary>Pedido e textos</summary><p class="mu-pre">' + esc(x.pedido) + '</p>' + (L(d.tela).length ? '<b>Textos para a edição</b><p class="mu-pre">' + esc(d.tela.join('\n')) + '</p>' : '') + (d.legenda ? '<b>Legenda</b><p class="mu-pre">' + esc(d.legenda) + '</p>' : '') + (x.status === 'criando' ? '' : '<button class="rt-b sm r" data-ac="oculta" data-v="' + x.id + '">Tirar da lista</button>') + '</details></article>'; };
+  const ul = (t, l) => L(l).length ? '<div class="rt-c"><h3>' + t + '</h3><ul class="mu-l">' + l.map(x => '<li>' + esc(T(x)) + '</li>').join('') + '</ul></div>' : '', par = (t, l, a, b, c) => L(l).length ? '<div class="rt-c"><h3>' + t + '</h3>' + l.map(x => '<div class="mu-c2"><div><b>' + esc(x[a]) + '</b><small>' + esc(x[b]) + '</small></div><span>' + esc(x[c]) + '</span></div>').join('') + '</div>' : '';
+  function resultado(x) { const s = (x.dados || {}).saida || {}; return '<div class="rt-row" style="justify-content:space-between;margin-bottom:14px"><button class="rt-b" data-ac="sai">Voltar</button><button class="rt-b" data-ac="copia" data-v="' + x.id + '">Copiar tudo</button></div><div class="rt-c"><h3>' + esc(x.titulo) + '</h3><p class="rt-sub">' + quando(x) + ', ' + D(x.usd) + '</p><p style="margin:0">' + esc(s.resumo) + '</p></div>'
+    + (L(s.notas).length ? '<div class="rt-c"><h3>Notas da edição</h3><p class="rt-sub">Opinião da IA sobre a peça. Quem decide é o teste no anúncio.</p>' + s.notas.map(n => { const v = Math.max(0, Math.min(10, Number(n.nota) || 0)); return '<div class="rt-bar"><label>' + esc(n.nome) + '</label><div><i style="width:' + v * 10 + '%"></i></div><b>' + v.toLocaleString('pt-BR') + '</b></div><small style="color:#4A6378">' + esc(n.motivo) + '</small>'; }).join('') + '</div>' : '') + par('O que corrigir', s.corrigir, 'onde', 'problema', 'faca')
+    + (s.texto_novo ? '<div class="rt-c"><h3>Texto reescrito</h3><p class="mu-pre">' + esc(s.texto_novo) + '</p></div>' : '') + par('Padrões que se repetem', s.padroes, 'nome', 'como', 'forca') + ul('Espaço que ninguém ocupou', s.lacunas)
+    + (L(s.ideias).length ? '<h3>Ideias para criar agora</h3><div class="mu-g" style="margin-bottom:14px">' + s.ideias.map((d, i) => '<div class="rt-c"><span class="rt-pill cinza" style="justify-self:start">' + esc(d.formato || 'vídeo') + '</span><b>' + esc(d.titulo) + '</b><span>' + esc(d.gancho) + '</span><small>' + esc(d.cena) + '</small><div class="rt-row"><button class="rt-b a" data-ac="ideia" data-v="video|' + x.id + '|' + i + '">Criar vídeo</button><button class="rt-b" data-ac="ideia" data-v="imagem|' + x.id + '|' + i + '">Criar imagem</button></div></div>').join('') + '</div>' : '')
+    + ul('O que foi visto', s.viu) + ul('Cuidados', s.cuidados) + ul('Não deu para conferir', s.faltou) + (L((x.dados || {}).fontes).length ? '<div class="rt-c"><h3>Fontes</h3><ul class="mu-l">' + x.dados.fontes.filter(f => /^https?:\/\//.test(f.url)).map(f => '<li><a href="' + esc(f.url) + '" target="_blank" rel="noopener">' + esc(f.titulo) + '</a></li>').join('') + '</ul></div>' : ''); }
+  const hist = t => { const l = lista(t); return l.length ? '<div class="rt-c"><h3>Análises guardadas</h3><table class="rt-t"><tbody>' + l.map(x => '<tr><td>' + esc(x.titulo) + (x.erro ? '<br><small style="color:#B91C1C">' + esc(x.erro) + '</small>' : '') + '</td><td>' + quando(x) + '</td><td>' + (x.status === 'pronto' ? '<button class="rt-b sm" data-ac="abre" data-v="' + x.id + '">Abrir</button>' : st(x)) + '</td></tr>').join('') + '</tbody></table></div>' : ''; };
+  const mat = () => '<div class="rt-row">' + arq('mu-mat', 'Enviar prints ou fotos', IMG, 1) + arq('mu-mp4', S.mp4 ? 'Trocar vídeo' : 'Enviar vídeo MP4', 'video/mp4') + (S.mp4 ? '<span class="rt-pill ok">' + esc(S.mp4n) + '</span>' : '') + '</div>' + fotos(S.mat, 'mat') + '<small>Até 5 imagens e um MP4 de até 12 MB.</small>';
+  const TELA = {
+    video: () => { const a = it(S.cont); return '<form class="rt-c mu-f" data-fo="dir"><h3>' + (a ? 'Continuar: ' + esc(a.titulo) : 'Qual vídeo você quer?') + '</h3>' + (a ? '<div class="mu-av">O novo trecho começa no último quadro do anterior, que também entra no custo. <button type="button" class="rt-b sm" data-ac="cont" data-v="0">Começar do zero</button></div>' : '') + '<label>Ideia do vídeo' + ta('al', S.al.video || '', 3, 'Ex.: gerente de banco sai de uma reunião sem conseguir explicar a carteira ao cliente') + '</label><label>Fala, se tiver<input class="rt-in" data-mu="fala" maxlength="600" value="' + esc(S.fala) + '" placeholder="Ex.: Você vende produto ou monta carteira?"></label><div class="mu-2"><label>Formato<select class="rt-in" data-mu="forma">' + op(FO, S.forma) + '</select></label><label><span>Duração: <span id="mu-seg">' + S.seg + ' segundos</span></span><input type="range" min="4" max="30" data-mu="seg" value="' + S.seg + '"></label></div><div>' + arq('mu-ref', 'Enviar foto de referência', IMG, 1) + '</div>' + fotos(S.ref, 'ref') + (S.ref.length ? '<label class="mu-ck"><input type="checkbox" data-mu="aut"' + (S.aut ? ' checked' : '') + '>Tenho direito de usar estas fotos. Quem aparece é adulto e autorizou por escrito.</label>' : '') + '<div class="rt-row"><button class="rt-b ' + (S.dir ? '' : 'l') + '"' + off() + '>' + (S.dir ? 'Escrever a direção de novo' : 'Escrever a direção da cena') + '</button><button type="button" class="rt-b" data-ac="mao">Escrever eu mesmo</button></div></form>'
+      + (S.dir ? '<form class="rt-c mu-f" data-fo="vid"><h3>Confira antes de criar</h3><label>Direção da cena' + ta('pedido', S.pedido, 8, '') + '</label>' + (S.extra && S.extra.aviso ? '<div class="mu-av">' + esc(S.extra.aviso) + '</div>' : '') + '<div class="mu-custo"><div><b id="mu-usd">' + D(custo()) + '</b><small>Cobrado na sua conta da Meta. Fica pronto em 1 a 4 minutos.</small></div><button class="rt-b l"' + off() + '>Criar vídeo</button></div></form>' : '') + (lista('video').length ? '<h3>Biblioteca de vídeos</h3><div class="mu-g">' + lista('video').map(cartV).join('') + '</div>' : ''); },
+    imagem: () => '<form class="rt-c mu-f" data-fo="img"><h3>Descreva a imagem</h3><label>Cena' + ta('ip', S.ip, 4, 'Ex.: mulher de 35 anos em uma sala de reunião clara, explicando um gráfico em papel para um cliente') + '</label><label>Formato<select class="rt-in" data-mu="ifo">' + op(FI, S.ifo) + '</select></label><div><button class="rt-b l"' + off() + '>Criar imagem por ' + D(.01) + '</button></div></form>' + (S.novas.length ? '<div class="mu-g">' + S.novas.map((x, i) => '<div class="rt-c"><img src="' + x + '" alt="Imagem criada com o Muse" style="width:100%;border-radius:14px"><div class="rt-row"><a class="rt-b" href="' + x + '" download="imagem-muse.jpg">Baixar</a><button class="rt-b l" data-ac="imganuncio" data-v="' + i + '">Usar em campanha</button><button class="rt-b" data-ac="anima" data-v="' + i + '">Animar</button></div></div>').join('') + '</div><p class="rt-sub">Baixe as que quiser guardar: elas somem ao fechar o CRM.</p>' : ''),
+    concorrente: () => { const x = it(S.ver); return x && x.tipo === 'concorrente' ? resultado(x) : '<form class="rt-c mu-f" data-fo="con"><h3>Analisar concorrentes</h3><p class="rt-sub">Os posts que o Estúdio já coletou entram sozinhos. Acrescente nomes, sites ou prints, se quiser.</p><label>Nomes, sites ou perfis' + ta('al', S.al.concorrente || '', 3, 'Um por linha') + '</label>' + mat() + '<label class="mu-ck"><input type="checkbox" data-mu="web"' + (S.web ? ' checked' : '') + '>Pesquisar também na internet</label><div class="rt-row"><button class="rt-b l"' + off() + '>Analisar</button><a class="rt-b" href="https://www.facebook.com/ads/library/?active_status=active&ad_type=all&country=BR" target="_blank" rel="noopener">Abrir Biblioteca de Anúncios</a></div></form>' + hist('concorrente'); },
+    publicacao: () => { const x = it(S.ver); return x && x.tipo === 'publicacao' ? resultado(x) : '<form class="rt-c mu-f" data-fo="pub"><h3>Revisar a peça antes de publicar</h3>' + mat() + '<label>Texto do anúncio ou legenda' + ta('al', S.al.publicacao || '', 5, 'Cole aqui') + '</label><label>Observações<input class="rt-in" data-mu="notas" maxlength="800" value="' + esc(S.notas) + '" placeholder="Ex.: público da Trilha 2"></label><div><button class="rt-b l"' + off() + '>Revisar</button></div></form>' + hist('publicacao'); },
+    config: () => { const d = S.d || {}; return '<div class="rt-c"><h3>Ligar o Muse ao CRM</h3><ol class="mu-l"><li>Em dev.meta.ai, crie uma chave em API keys e ative a cobrança.</li><li>No Supabase da Academia, abra Edge Functions, Secrets, e crie <b>META_API_KEY</b> com a chave.</li><li>No SQL Editor, rode uma vez o arquivo <b>66_muse.sql</b>.</li></ol><p class="rt-sub" style="margin-top:12px">Situação: ' + (d.ligado ? 'chave encontrada' : 'falta a chave') + ', ' + (d.falta_sql ? 'falta o SQL' : 'banco pronto') + '. Nunca envie a chave por mensagem.</p></div><form class="rt-c mu-f" data-fo="teto"><h3>Limite do mês</h3><p class="rt-sub">Ao chegar no limite, o CRM para de pedir ao Muse. Vale para vídeos, imagens, análises e fotos do Estúdio.</p><div class="rt-row"><label>Em dólar<input class="rt-in" id="mu-teto" inputmode="decimal" value="' + esc(d.teto ?? 20) + '"></label><button class="rt-b a" style="align-self:end">Salvar limite</button></div></form>'; },
+  };
+  function render() {
+    const c = $('#mu-corpo'); if (!c) return; const d = S.d || {}, f = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.mu;
+    c.innerHTML = '<section class="rt-hero"><div class="rt-top"><div><h1>Muse</h1><p>Crie vídeo e imagem, estude concorrentes e leve a peça pronta para a campanha.</p></div><button class="rt-b l" data-ac="vivo">Montar campanha ao vivo</button></div><div class="rt-kpis mu-k">' + [['Gasto no mês', D(d.gasto), 'limite de ' + D(d.teto ?? 20)], ['Vídeos prontos', lista('video').filter(x => x.status === 'pronto').length, 'na biblioteca'], ['Em criação', L(d.itens).filter(x => x.status === 'criando').length, 'atualiza sozinho']].map(k => '<div class="rt-k"><span>' + k[0] + '</span><b>' + k[1] + '</b><small>' + k[2] + '</small></div>').join('') + '</div></section><div class="rt-tabs" role="tablist">' + ABAS.map(([k, t]) => '<button role="tab" aria-selected="' + (k === S.aba) + '" class="' + (k === S.aba ? 'on' : '') + '" data-ac="aba" data-v="' + k + '">' + t + '</button>').join('') + '</div>'
+      + (S.erro ? '<div class="mu-av">' + esc(S.erro) + '</div>' : S.d && (!d.ligado || d.falta_sql) && S.aba !== 'config' ? '<div class="mu-av">' + (!d.ligado ? 'Falta a chave do Muse no Supabase.' : 'Falta rodar o 66_muse.sql.') + ' <button class="rt-b sm" data-ac="aba" data-v="config">Ver como ligar</button></div>' : '') + (S.oc ? '<div class="mu-gira" role="status"><i></i><span id="mu-oc">' + esc(S.oc) + '</span></div>' : '') + '<div>' + TELA[S.aba]() + '</div>';
+    if (f) { const e = c.querySelector('[data-mu="' + f + '"]'); if (e) { e.focus(); try { e.setSelectionRange(e.value.length, e.value.length); } catch (x) {} } }
+  }
+  const visivel = () => { const p = $('#page-muse'); return p && p.classList.contains('active'); }, mexendo = () => { const a = document.activeElement, c = $('#mu-corpo'); return (c && a && c.contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName)) || [...document.querySelectorAll('#mu-corpo video')].some(v => !v.paused); };
+  async function carregar() { try { await painel(); S.erro = ''; } catch (e) { S.erro = /inv[aá]lida|desconhecida/i.test(e.message) ? 'O servidor ainda está na versão antiga. Publique o aa-whatsapp da 7.1 no Supabase.' : e.message; } if (visivel()) render(); }
+  async function abrir(aba) { if (!admin()) return; if (aba && TELA[aba]) S.aba = aba; render(); await carregar(); }
+  async function faz(t, fn) { if (S.oc) return; S.oc = t; render(); try { await fn(); } catch (e) { aviso(e.message); } S.oc = ''; if (visivel()) render(); }
+  const passo = t => { S.oc = t; const e = $('#mu-oc'); if (e) e.textContent = t; };
+  async function direcao(alvo, o) { const r = await chamarWa('mu_analisa', { tarefa: 'direcao', dados: { alvo, fala: o.fala, segundos: o.segundos, forma: o.forma }, refs: o.refs || [] }); const x = await esperar(r.id, o.passo, o.vivo, o.ms || 4000); if (!x) return null; const s = (x.dados || {}).saida || {}; if (!s.pedido) throw new Error('A direção veio incompleta. Tente de novo.'); return { pedido: String(s.pedido), nome: String(s.nome || ''), tela: L(s.texto_tela).map(String), legenda: String(s.legenda || ''), aviso: String(s.aviso || '') }; }
+  const analisa = t => faz(t === 'concorrente' ? 'Analisando. Leva alguns minutos e continua mesmo se você sair desta tela' : 'Revisando a peça', async () => { const r = await chamarWa('mu_analisa', { tarefa: t, dados: { alvo: S.al[t] || '', notas: S.notas, web: S.web }, refs: S.mat, ...(S.mp4 ? { video: S.mp4 } : {}) }); const x = await esperar(r.id, null, null, 6000); if (x) S.ver = x.id; });
+  const FORM = {
+    dir: () => { const a = (S.al.video || '').trim(); if (!a && !S.ref.length) return aviso('Escreva a ideia do vídeo.'); faz('Escrevendo a direção da cena', async () => { const d = await direcao(a, { fala: S.fala, segundos: S.seg, forma: S.forma, refs: S.ref }); S.pedido = d.pedido; S.extra = d; S.dir = 1; }); },
+    vid: () => { if (S.pedido.trim().length < 20) return aviso('Descreva a cena com mais detalhes.'); if (S.ref.length && !S.aut) return aviso('Confirme que você tem direito de usar as fotos.'); faz('Enviando para o Muse', async () => { const e = S.extra || {}; await chamarWa('mu_video', { pedido: S.pedido, segundos: S.seg, forma: S.forma, preco: custo(), refs: S.ref, autorizo: S.aut, titulo: e.nome || (S.al.video || '').slice(0, 80), tela: e.tela, legenda: e.legenda, aviso: e.aviso, ...(S.cont ? { continua: S.cont } : {}) }); Object.assign(S, { pedido: '', extra: null, dir: 0, cont: 0 }); aviso('Vídeo em criação. Ele aparece na biblioteca.'); await painel(); }); },
+    img: () => faz('Criando a imagem', async () => { const r = await chamarWa('mu_imagem', { pedido: S.ip, forma: S.ifo }); S.novas.unshift(r.imagem); await painel(); }), con: () => analisa('concorrente'), pub: () => { if (!(S.al.publicacao || '').trim() && !S.mat.length && !S.mp4) return aviso('Envie a peça ou o texto.'); analisa('publicacao'); },
+    teto: () => faz('Salvando', async () => { const v = parseFloat($('#mu-teto').value.replace(',', '.')); if (!(v >= 0)) throw new Error('Informe um valor.'); await chamarWa('mu_teto', { teto: v }); await painel(); aviso('Limite salvo.'); }),
+  };
+  function usar(campos) { const M = window.aaAnuncios; if (!M) return aviso('O Gestor de Tráfego ainda está carregando.'); if (!M._A.bp || M._A.bp.canal !== 'meta') M._A.bp = M.novoBp('meta', 't1'); Object.assign(M._A.bp, { imagem_base64: '', video_id: '', video_url: '', capa_url: '' }, campos); M._A.passo = 3; navigateTo('anuncios'); setTimeout(() => { M.render(); const s = document.getElementById('ad-fabrica-sec'); if (s) s.scrollIntoView(); }, 400); aviso('Mídia colocada na campanha. Revise os textos.'); }
+  const AC = {
+    aba: v => { S.aba = v; S.ver = 0; render(); }, sai: () => { S.ver = 0; render(); }, abre: v => { S.ver = Number(v); render(); }, mao: () => { S.dir = 1; render(); }, vivo: () => window.aaVivo && aaVivo.abrir('anuncios'),
+    ver: v => faz('Abrindo o vídeo', () => arquivo(v)), cont: v => { S.cont = Number(v); const x = it(v); if (x) S.forma = x.forma; S.dir = 0; render(); scrollTo(0, 0); }, tira: v => { const [z, i] = v.split('|'); S[z].splice(+i, 1); if (z === 'ref') S.aut = false; render(); },
+    oculta: v => { if (confirm('Tirar este vídeo da lista? Ele continua na conta da Meta até completar 30 dias.')) faz('Atualizando', async () => { await chamarWa('mu_ocultar', { id: Number(v) }); await painel(); }); },
+    copia: v => { const s = it(v).dados.saida; navigator.clipboard.writeText(Object.entries(s).map(([k, x]) => k.replace(/_/g, ' ').toUpperCase() + '\n' + (Array.isArray(x) ? x.map(y => '- ' + T(y)).join('\n') : x)).join('\n\n')).then(() => aviso('Copiado.'), () => aviso('Não consegui copiar.')); },
+    ideia: v => { const [z, id, i] = v.split('|'), d = it(id).dados.saida.ideias[+i]; if (z === 'imagem') S.ip = d.cena || d.titulo; else { S.al.video = d.titulo + '. Gancho: ' + d.gancho + '. ' + d.cena; S.dir = 0; S.cont = 0; } S.aba = z; S.ver = 0; render(); scrollTo(0, 0); },
+    anuncio: v => faz('Preparando o vídeo', async () => { const url = await arquivo(v), m = await paraMeta({ id: Number(v), titulo: it(v).titulo }, passo); usar({ video_id: m.video_id, capa_url: m.capa, video_url: url }); }), imganuncio: v => usar({ imagem_base64: S.novas[+v] }), anima: v => { S.ref = [S.novas[+v]]; S.aut = true; S.al.video = S.al.video || 'Dar vida a esta imagem: ' + S.ip; S.aba = 'video'; render(); scrollTo(0, 0); },
+  };
+  const dataUrl = f => new Promise((ok, no) => { const r = new FileReader(); r.onload = () => ok(r.result); r.onerror = () => no(new Error('Não consegui ler o arquivo.')); r.readAsDataURL(f); });
+  async function reduz(f) { let m; try { m = await createImageBitmap(f, { imageOrientation: 'from-image' }); } catch (e) { throw new Error('Não consegui abrir esta foto. Use JPG, PNG ou WebP.'); } const k = Math.min(1, 1400 / Math.max(m.width, m.height)), c = document.createElement('canvas'); c.width = Math.max(1, Math.round(m.width * k)); c.height = Math.max(1, Math.round(m.height * k)); const x = c.getContext('2d'); x.fillStyle = '#fff'; x.fillRect(0, 0, c.width, c.height); x.drawImage(m, 0, 0, c.width, c.height); return c.toDataURL('image/jpeg', .88); }
+  function ligar(c) {
+    c.addEventListener('click', e => { const b = e.target.closest('[data-ac]'); if (b && !b.disabled) { e.preventDefault(); AC[b.dataset.ac](b.dataset.v); } });
+    c.addEventListener('submit', e => { e.preventDefault(); const f = FORM[e.target.dataset.fo]; if (f) f(); });
+    c.addEventListener('input', e => { const k = e.target.dataset.mu; if (!k) return; const v = e.target.type === 'checkbox' ? e.target.checked : e.target.value; if (k === 'al') S.al[S.aba] = v; else S[k] = k === 'seg' ? Number(v) : v; if (k === 'seg') { $('#mu-seg').textContent = v + ' segundos'; const u = $('#mu-usd'); if (u) u.textContent = D(custo()); } });
+    c.addEventListener('change', async e => { const t = e.target; if (!['mu-ref', 'mu-mat', 'mu-mp4'].includes(t.id) || !t.files.length) return; const l = [...t.files]; try { if (t.id === 'mu-mp4') { if (l[0].type !== 'video/mp4' || l[0].size > 1.2e7) throw new Error('Envie um MP4 de até 12 MB.'); S.mp4 = await dataUrl(l[0]); S.mp4n = l[0].name.slice(0, 50); } else { const z = t.id === 'mu-ref' ? 'ref' : 'mat'; if (S[z].length + l.length > 5) aviso('Fiquei com as primeiras 5 fotos.'); for (const f of l.slice(0, 5 - S[z].length)) S[z].push(await reduz(f)); if (z === 'ref') S.aut = false; } } catch (x) { aviso(x.message); } t.blur(); render(); });
+  }
+  function garantir() {
+    if (!admin()) return; const nav = $('#nav-rastreio') && $('#nav-rastreio').parentElement, ref = $('#page-rastreio') || $('#page-anuncios'); if (!nav || !ref) return;
+    if (!$('#page-muse')) { const p = document.createElement('div'); p.className = 'page'; p.id = 'page-muse'; p.innerHTML = '<div class="page-header"><div><h1 class="page-title">Muse</h1></div></div><div class="rt" id="mu-corpo"></div>'; ref.parentElement.appendChild(p); ligar($('#mu-corpo')); }
+    let b = $('#nav-muse'); if (!b) { b = document.createElement('button'); b.className = 'nav-btn'; b.id = 'nav-muse'; b.setAttribute('onclick', "navigateTo('muse')"); b.textContent = 'Muse'; b.dataset.rotulo = 'Muse'; b.title = 'Muse: vídeo, imagem e análise'; $('#nav-rastreio').after(b); } if (b.style.order !== '202') b.style.order = '202';
+    if (typeof window.navigateTo === 'function' && !window.navigateTo._mu) { const o = window.navigateTo; window.navigateTo = function (id) { const r = o.apply(this, arguments); if (id === 'muse') abrir(); return r; }; for (const k of Object.keys(o)) { try { window.navigateTo[k] = o[k]; } catch (e) {} } window.navigateTo._mu = 1; try { navigateTo = window.navigateTo; } catch (e) {} }
+    const nv = $('#ad-nova'); if (nv && !$('#ad-vivo') && window.aaVivo) { const v = document.createElement('button'); v.id = 'ad-vivo'; v.type = 'button'; v.className = nv.className; v.textContent = 'Montar ao vivo'; v.onclick = () => aaVivo.abrir('anuncios'); nv.after(v); }
+  }
+  setInterval(() => { try { garantir(); if (visivel() && !S.oc && !document.hidden && L(S.d && S.d.itens).some(x => x.status === 'criando') && Date.now() - relogio > 12000 && !mexendo()) { relogio = Date.now(); carregar(); } } catch (e) {} }, 2000);
+  window.aaMuse = { abrir, painel, arquivo, esperar, paraMeta, direcao, dataUrl, custo: s => +(s * .08).toFixed(4), D, _S: S };
+})();
+</script>
+<script>
+/* v7.1 · Central ao vivo: o globo conversa, mostra a montagem em tempo real e usa o motor de anúncios do próprio CRM. Toda campanha nasce pausada. */
 (function () {
   if (window.aaVivo) return;
   const $ = (s, r) => (r || document).querySelector(s), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
@@ -26314,7 +26783,7 @@ return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=re
   const V = { area: '', g: null, rec: null, voz: (() => { try { return localStorage.getItem('aa_vivo_voz') !== '0'; } catch (e) { return true; } })(), fluxo: null, vez: 0, foco: null, ocupado: false };
   const AREAS = {
     leads: { t: 'Leads', s: 'Pergunte pelos parados, por um nome ou pelo resumo do dia', pg: 'leads', ch: ['Resumo', 'Leads parados', 'Propostas em aberto'] },
-    anuncios: { t: 'Campanhas', s: 'Conte o que quer anunciar e veja a campanha sendo montada', pg: 'anuncios', adm: 1, ch: ['Montar campanha', 'Como estão as campanhas hoje?'] },
+    anuncios: { t: 'Campanhas', s: 'Conte o que quer anunciar e veja a campanha sendo montada', pg: 'anuncios', adm: 1, ch: ['Montar campanha', 'Como estão as campanhas hoje?', { t: 'Abrir o Muse', f: () => { fechar(); navigateTo('muse'); } }] },
     estudio: { t: 'Estúdio de Conteúdo', s: 'Peça a pauta, a análise ou o que falta aprovar', pg: 'estudio', adm: 1, ch: ['O que falta aprovar?', 'Criar pauta', 'Analisar concorrentes'] },
     contab: { t: 'Contabilidade', s: 'Pergunte pelo resultado, pelas despesas ou pelos impostos do mês', pg: 'contab', adm: 1, ch: ['Resultado do mês', 'Despesas do mês'] },
   };
@@ -26323,7 +26792,7 @@ return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=re
   function tela() {
     let e = $('#vv'); if (e) return e;
     e = document.createElement('div'); e.id = 'vv'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Central ao vivo');
-    e.innerHTML = '<section class="vv-l"><div class="vv-t"><b id="vv-tt"></b><span><button type="button" class="vv-x" id="vv-voz"></button> <button type="button" class="vv-x" id="vv-f">Fechar</button></span></div><div class="vv-g" id="vv-g"></div><div class="vv-m" id="vv-m" aria-live="polite"></div><div class="vv-c" id="vv-c"></div><form id="vv-fo"><input id="vv-in" autocomplete="off" aria-label="Sua mensagem" placeholder="Escreva ou toque no microfone"><button type="button" class="vv-mic" id="vv-mic" aria-label="Falar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="vv-x p">Enviar</button></form><input type="file" id="vv-arq" accept="image/png,image/jpeg" hidden></section><section class="vv-r" id="vv-r"><div class="vv-cam" id="vv-cam"></div></section>';
+    e.innerHTML = '<section class="vv-l"><div class="vv-t"><b id="vv-tt"></b><span><button type="button" class="vv-x" id="vv-voz"></button> <button type="button" class="vv-x" id="vv-f">Fechar</button></span></div><div class="vv-g" id="vv-g"></div><div class="vv-m" id="vv-m" aria-live="polite"></div><div class="vv-c" id="vv-c"></div><form id="vv-fo"><input id="vv-in" autocomplete="off" aria-label="Sua mensagem" placeholder="Escreva ou toque no microfone"><button type="button" class="vv-mic" id="vv-mic" aria-label="Falar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="vv-x p">Enviar</button></form><input type="file" id="vv-arq" accept="image/png,image/jpeg,video/mp4" hidden></section><section class="vv-r" id="vv-r"><div class="vv-cam" id="vv-cam"></div></section>';
     document.body.appendChild(e);
     $('#vv-f').onclick = fechar; $('#vv-mic').onclick = ouvir; $('#vv-voz').onclick = () => { V.voz = !V.voz; try { localStorage.setItem('aa_vivo_voz', V.voz ? '1' : '0'); } catch (x) {} if (!V.voz) try { speechSynthesis.cancel(); } catch (x) {} rotVoz(); };
     $('#vv-fo').onsubmit = x => { x.preventDefault(); const i = $('#vv-in'), t = i.value.trim(); if (!t) return; i.value = ''; receber(t); };
@@ -26420,16 +26889,37 @@ return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=re
       { k: 'verba', q: 'Quanto por dia, em reais?', ch: () => [30, 50, F.bp.orcamento_diario].map(v => 'R$ ' + v), r: t => { const m = t.replace(/\.(?=\d{3})/g, '').match(/\d+(,\d+)?/), v = m ? Number(m[0].replace(',', '.')) : 0; if (v < 6) return 'O mínimo é R$ 6 por dia.'; F.bp.orcamento_diario = v; } },
       { k: 'texto', q: 'Uso os textos prontos ou você quer dizer o texto principal?', ch: () => ['Usar os textos prontos'], r: t => { if (/pront|usar|sim/.test(nz(t)) && t.length < 40) return; const g = F.bp.canal !== 'meta', lim = g ? 90 : 600; if (t.length > lim) return 'Esse texto passou de ' + lim + ' caracteres. Pode encurtar?'; if (M.proibidas.test(t)) return 'Esse texto promete vaga, contratação ou aprovação, e as plataformas reprovam. Pode reescrever?'; if (g) F.bp.descricoes[0] = t; else F.bp.textos[0] = t; } },
       { k: 'form', se: () => F.bp.formato === 'formulario', q: 'Qual é o ID do formulário da Página?', ch: () => [], r: t => { if (!/^\d{6,}$/.test(t.trim())) return 'O ID tem só números. Ele fica na Página, em Formulários.'; F.bp.form_id = t.trim(); } },
-      { k: 'midia', se: () => F.bp.canal !== 'google', q: '', ch: () => F.bp.canal === 'meta' ? [{ t: 'Enviar imagem', p: 1, f: () => $('#vv-arq').click() }] : [], r: t => { if (F.bp.canal === 'meta') return 'Preciso da imagem do anúncio. Toque em Enviar imagem (JPG ou PNG, até 4 MB).'; if (!/(?:v=|youtu\.be\/|shorts\/|embed\/)[\w-]{11}/.test(t)) return 'Cole o link do vídeo no YouTube.'; F.bp.youtube_url = t.trim(); } },
+      { k: 'midia', se: () => F.bp.canal !== 'google', q: '', ch: () => F.bp.canal === 'meta' ? midias() : [], r: t => { if (F.bp.canal === 'meta') { const q = nz(t); if (/muse|cri|ger|faz/.test(q)) { /imag|foto/.test(q) ? museImg() : museVid(); return ' '; } return 'Preciso da mídia do anúncio. Envie imagem ou vídeo, ou peça para criar com o Muse.'; } if (!/(?:v=|youtu\.be\/|shorts\/|embed\/)[\w-]{11}/.test(t)) return 'Cole o link do vídeo no YouTube.'; F.bp.youtube_url = t.trim(); } },
     ];
+    /* ---------- mídia: arquivo do admin ou criação com o Muse, com o andamento na tela ---------- */
+    const U = window.aaMuse, vivo = () => F.vez === V.vez && V.fluxo === F, midias = () => [{ t: 'Enviar imagem ou vídeo', p: 1, f: () => $('#vv-arq').click() }, { t: 'Criar vídeo com o Muse', f: () => museVid() }, { t: 'Criar imagem com o Muse', f: () => museImg() }];
+    const anda = t => { F.mid = t; const e = $('#vv-cam [data-k="midia"] b'); if (e) e.textContent = t; };
+    const tenta = async fn => { if (V.ocupado) return; V.ocupado = true; est('pensando'); chips([]); try { await fn(); } catch (e) { if (vivo()) { F.sub = null; F.mid = ''; quadro('midia'); chips(midias()); diz(e.message || String(e)); } } if (vivo()) V.ocupado = false; };
+    const recebe = campos => { Object.assign(F.bp, { imagem_base64: '', video_id: '', video_url: '', capa_url: '' }, campos); F.sub = null; F.mid = ''; V.ocupado = false; F.passa('midia'); };
+    F.recebe = recebe;
+    const museImg = () => tenta(async () => { anda('Criando a imagem no Muse'); diz('Vou criar a imagem. Custa ' + U.D(.01) + '.'); const r = await chamarWa('mu_imagem', { forma: '4:5', pedido: 'Fotografia realista de campanha para o feed. Tema do anúncio: ' + F.bp.textos[0] + '\nUma pessoa adulta em uma cena de trabalho concreta ligada ao tema, luz natural, terço de baixo limpo. Nenhum texto na imagem.' }); if (vivo()) recebe({ imagem_base64: r.imagem }); });
+    const museVid = () => { F.sub = ideia; chips([{ t: 'Usar o texto do anúncio', f: () => ideia(F.bp.textos[0]) }, { t: 'Voltar', f: () => { F.sub = null; chips(midias()); } }]); diz('Qual é a ideia do vídeo? Descreva uma cena ou use o texto do anúncio.'); };
+    const ideia = t => { F.sub = null; tenta(async () => {
+      anda('Escrevendo a direção da cena'); const seg = 12, d = await U.direcao(t, { segundos: seg, forma: '9:16', vivo, passo: s => anda('Escrevendo a direção da cena, ' + s + ' s') }); if (!d || !vivo()) return;
+      F.mid = 'Direção pronta, esperando o seu sim'; palco('<h2>' + esc(d.nome || 'Direção do vídeo') + '</h2><p class="sub">' + seg + ' segundos, vertical, com som. Custa ' + U.D(U.custo(seg)) + ' na sua conta da Meta.</p><div class="vv-i" style="white-space:pre-line">' + esc(d.pedido) + '</div>' + (d.aviso ? '<div class="vv-i falta" style="margin-top:12px"><span>Confira</span><b>' + esc(d.aviso) + '</b></div>' : ''));
+      V.ocupado = false; chips([{ t: 'Criar por ' + U.D(U.custo(seg)), p: 1, f: () => grava(d, seg) }, { t: 'Outra ideia', f: () => { quadro('midia'); museVid(); } }]); F.sub = x => /^(sim|pode|cri|ok|vai)/.test(nz(x)) ? grava(d, seg) : ideia(x); diz('A cena está na tela. Posso criar por ' + U.D(U.custo(seg)) + '?');
+    }); };
+    const grava = (d, seg) => { F.sub = null; tenta(async () => {
+      quadro('midia'); anda('Enviando para o Muse'); const r = await chamarWa('mu_video', { pedido: d.pedido, segundos: seg, forma: '9:16', preco: U.custo(seg), titulo: d.nome, tela: d.tela, legenda: d.legenda, aviso: d.aviso }); diz('O Muse está criando. Leva de 1 a 4 minutos. Se você fechar, o vídeo aparece na página Muse.');
+      const x = await U.esperar(r.id, s => anda('O Muse está criando o vídeo, ' + Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0')), vivo, U._ms); if (!x || !vivo()) return; const url = await U.arquivo(r.id); if (!vivo()) return;
+      palco('<h2>Vídeo pronto</h2><p class="sub">Assista antes de usar no anúncio.</p><video src="' + url + '" controls playsinline style="display:block;max-height:62vh;max-width:100%;border-radius:18px;background:#061327"></video>'); V.ocupado = false; F.mid = 'Vídeo pronto, esperando o seu sim'; const usa = () => leva({ id: r.id, titulo: d.nome }, url);
+      chips([{ t: 'Usar este vídeo', p: 1, f: usa }, { t: 'Outra ideia', f: () => { quadro('midia'); museVid(); } }, { t: 'Enviar arquivo', f: () => $('#vv-arq').click() }]); F.sub = y => /^(sim|usa|pode|ok)/.test(nz(y)) ? usa() : diz('Use os botões para escolher.'); diz('Seu vídeo está pronto. Uso no anúncio?');
+    }); };
+    const leva = (o, url) => { F.sub = null; tenta(async () => { quadro('midia'); const m = await U.paraMeta(o, anda, vivo, U._ms); if (m && vivo()) recebe({ video_id: m.video_id, capa_url: m.capa, video_url: url }); }); };
+    F.leva = leva;
     const quadro = foco => {
-      const b = F.bp, val = { canal: b && (CAN.find(x => x[0] === b.canal_ui) || [])[1], publico: b && M.MODELOS[b.trilha].nome, local: b && (b.estados && b.estados.length ? b.estados.join(', ') : 'Brasil inteiro'), verba: b && R(b.orcamento_diario) + ' por dia', texto: b && (b.canal === 'meta' ? b.textos[0] : b.descricoes[0]), form: b && b.form_id, midia: b && (b.imagem_base64 ? 'Imagem recebida' : b.youtube_url) }, rot = { canal: 'Canal', publico: 'Público', local: 'Região', verba: 'Verba', texto: 'Texto', form: 'Formulário', midia: b && b.canal === 'youtube' ? 'Vídeo do YouTube' : 'Imagem' };
-      $('#vv-cam').innerHTML = '<h2>' + (F.bp ? esc(F.bp.nome) : 'Nova campanha') + '</h2><p class="sub">Vai ser criada pausada. Nada é cobrado até você ativar.</p><div class="vv-gr"><div class="vv-k">' + P.filter(p => !p.se || (F.bp && p.se())).map(p => '<div class="vv-i' + (F.feito[p.k] ? '' : ' v') + (p.k === foco ? ' f' : '') + '" data-k="' + p.k + '"><span>' + rot[p.k] + '</span><b>' + (F.feito[p.k] ? esc(String(val[p.k] || '').length > 170 ? String(val[p.k]).slice(0, 170) + '…' : val[p.k] || '') : 'Falta responder') + '</b></div>').join('') + '<div class="vv-i v" data-k="fim"><span>Checagem</span><b id="vv-chk">Depois das respostas</b></div></div><div data-k="previa">' + (F.bp ? M.previa(F.bp) : '') + '</div></div>';
+      const b = F.bp, val = { canal: b && (CAN.find(x => x[0] === b.canal_ui) || [])[1], publico: b && M.MODELOS[b.trilha].nome, local: b && (b.estados && b.estados.length ? b.estados.join(', ') : 'Brasil inteiro'), verba: b && R(b.orcamento_diario) + ' por dia', texto: b && (b.canal === 'meta' ? b.textos[0] : b.descricoes[0]), form: b && b.form_id, midia: b && (b.video_id ? 'Vídeo pronto na Meta' : b.imagem_base64 ? 'Imagem recebida' : b.youtube_url) }, rot = { canal: 'Canal', publico: 'Público', local: 'Região', verba: 'Verba', texto: 'Texto', form: 'Formulário', midia: b && b.canal === 'youtube' ? 'Vídeo do YouTube' : 'Imagem ou vídeo' };
+      $('#vv-cam').innerHTML = '<h2>' + (F.bp ? esc(F.bp.nome) : 'Nova campanha') + '</h2><p class="sub">Vai ser criada pausada. Nada é cobrado até você ativar.</p><div class="vv-gr"><div class="vv-k">' + P.filter(p => !p.se || (F.bp && p.se())).map(p => '<div class="vv-i' + (F.feito[p.k] ? '' : ' v') + (p.k === foco ? ' f' : '') + '" data-k="' + p.k + '"><span>' + rot[p.k] + '</span><b>' + (F.feito[p.k] ? esc(String(val[p.k] || '').length > 170 ? String(val[p.k]).slice(0, 170) + '…' : val[p.k] || '') : p.k === 'midia' && F.mid ? esc(F.mid) : 'Falta responder') + '</b></div>').join('') + '<div class="vv-i v" data-k="fim"><span>Checagem</span><b id="vv-chk">Depois das respostas</b></div></div><div data-k="previa">' + (F.bp ? M.previa(F.bp) : '') + '</div></div>';
       camera(foco ? $('#vv-cam [data-k="' + foco + '"]') : null);
     };
-    const perg = () => { while (P[F.i] && P[F.i].se && !P[F.i].se()) F.i++; const p = P[F.i]; if (!p) return revisar(); quadro(p.k); chips(p.ch()); diz(p.q || (F.bp.canal === 'meta' ? 'Agora preciso da imagem do anúncio. Envie um JPG ou PNG de até 4 MB.' : 'Cole o link do vídeo no YouTube.')); };
+    const perg = () => { while (P[F.i] && P[F.i].se && !P[F.i].se()) F.i++; const p = P[F.i]; if (!p) return revisar(); quadro(p.k); chips(p.ch()); diz(p.q || (F.bp.canal === 'meta' ? 'Agora a mídia. Envie uma imagem ou um vídeo, ou eu crio com o Muse.' : 'Cole o link do vídeo no YouTube.')); };
     F.passa = async k => { F.feito[k] = 1; const vez = F.vez; V.ocupado = true; quadro(k); await espera(700); if (vez !== V.vez) return; camera($('#vv-cam [data-k="previa"]')); await espera(800); if (vez !== V.vez) return; V.ocupado = false; F.i++; perg(); };
-    F.resp = t => { const p = P[F.i]; if (!p) return diz('A campanha está pronta para criar. Use os botões.'); if (/^(cancelar|sair|parar)$/.test(nz(t))) { V.fluxo = null; chips(AREAS.anuncios.ch); return diz('Montagem cancelada. Nada foi criado.'); } const e = p.r(t); if (e) return diz(e); F.passa(p.k); };
+    F.resp = t => { const p = P[F.i]; if (!p) return diz('A campanha está pronta para criar. Use os botões.'); if (/^(cancelar|sair|parar)$/.test(nz(t))) { V.fluxo = null; chips(AREAS.anuncios.ch); return diz('Montagem cancelada. Nada foi criado.'); } if (F.sub) return F.sub(t); const e = p.r(t); if (e === ' ') return; if (e) return diz(e); F.passa(p.k); };
     const revisar = async () => {
       const b = F.bp, l = b.canal === 'google' ? [30, 90] : b.canal === 'youtube' ? [40, 90] : [40, 600], er = M.proibidas.test([...b.textos, ...b.titulos, ...b.descricoes, b.nome].join(' ')) ? 'Há promessa proibida nos textos.' : b.titulos.some(t => t.length > l[0]) || (b.canal !== 'meta' && b.descricoes.some(t => t.length > l[1])) ? 'Um título ou uma descrição passou do limite.' : '';
       quadro('fim'); const c = $('#vv-chk'); c.textContent = er || 'Textos dentro das regras e limites'; await espera(900); if (F.vez !== V.vez) return; camera(null);
@@ -26450,8 +26940,8 @@ return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=re
     perg();
   }
   function imagem(f) {
-    const F = V.fluxo; if (!F || !F.bp || V.ocupado) return; if (!/^image\/(png|jpeg)$/.test(f.type)) return diz('Aqui preciso de uma imagem JPG ou PNG.'); if (f.size > 4 * 1048576) return diz('A imagem passou de 4 MB. Envie uma menor.');
-    const r = new FileReader(); r.onload = () => { F.bp.imagem_base64 = r.result; bolha(f.name, true); F.passa('midia'); }; r.onerror = () => diz('Não consegui ler a imagem. Tente de novo.'); r.readAsDataURL(f);
+    const F = V.fluxo; if (!F || !F.bp || V.ocupado) return; const v = f.type === 'video/mp4'; if (!v && !/^image\/(png|jpeg)$/.test(f.type)) return diz('Envie uma imagem JPG ou PNG, ou um vídeo MP4.'); if (f.size > (v ? 15 : 4) * 1048576) return diz(v ? 'O vídeo passou de 15 MB. Envie um menor.' : 'A imagem passou de 4 MB. Envie uma menor.');
+    const r = new FileReader(); r.onload = () => { bolha(f.name, true); if (v) F.leva({ video: r.result, titulo: f.name.replace(/\.\w+$/, '') }, URL.createObjectURL(f)); else F.recebe({ imagem_base64: r.result }); }; r.onerror = () => diz('Não consegui ler o arquivo. Tente de novo.'); r.readAsDataURL(f);
   }
 
   /* ---------- entrada em cada tela ---------- */
