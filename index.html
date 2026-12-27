@@ -1467,7 +1467,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
     <div class="page-header"><div class="page-title"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg> Playbook Comercial</div></div>
 
     <div class="panel" id="pb-metas-vigentes" style="border:1px solid var(--gold)">
-      <div class="panel-title" style="font-size:18px">📊 Metas Vigentes — Definidas pelo Admin</div>
+      <div class="panel-title" style="font-size:18px">Metas Vigentes — Definidas pelo Admin</div>
       <div id="pb-metas-conteudo" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px">
         <p style="font-size:18px;color:var(--muted)">Carregando metas...</p>
       </div>
@@ -1543,7 +1543,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
 
       <div class="diag-collapsible" style="margin-bottom:8px">
         <div class="diag-collapsible-header" onclick="toggleDiagStep(this)">
-          <div><span style="font-weight:700;color:var(--accent)">🎯 Priorização diária no CRM</span><span style="margin-left:10px;color:var(--text)">Quem atender primeiro, todo dia</span></div>
+          <div><span style="font-weight:700;color:var(--accent)">Priorização diária no CRM</span><span style="margin-left:10px;color:var(--text)">Quem atender primeiro, todo dia</span></div>
           <span style="color:var(--muted)">▼</span>
         </div>
         <div class="diag-collapsible-body" style="padding:16px;background:var(--surface3);border-radius:0 0 10px 10px">
@@ -5365,7 +5365,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
     <div class="nav-section">Sistema</div>
     <a href="#sistema-agenda">📅 Agenda de Mentorias</a>
     <a href="#sistema-registro">📝 Registrar Atendimento</a>
-    <a href="#sistema-historico">📊 Histórico e Fichas</a>
+    <a href="#sistema-historico">Histórico e Fichas</a>
 
     <div class="nav-section">Fundamentos</div>
     <a href="#fundamentos">00 - Filosofia da Mentoria</a>
@@ -5610,7 +5610,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
   <!-- SISTEMA: HISTÓRICO                                        -->
   <!-- ======================================================== -->
   <section class="block" id="sistema-historico">
-    <h1 class="part-title">📊 Histórico e Fichas dos Alunos</h1>
+    <h1 class="part-title">Histórico e Fichas dos Alunos</h1>
     <p>Todos os registros salvos aparecem aqui, organizados por aluno. Use o filtro para localizar rapidamente um mentorado específico.</p>
 
     <div style="display:flex;gap:12px;margin-bottom:18px;flex-wrap:wrap;">
@@ -6800,7 +6800,7 @@ window.__initGuiaMentor = init;
     <!-- ════ METAS COMERCIAIS (somente Admin) ════ -->
     <div style="border:1.5px solid rgba(79,138,255,.35);border-radius:14px;padding:1.25rem;margin-bottom:18px;background:rgba(79,138,255,.04)">
       <div style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:10px;cursor:pointer;user-select:none" onclick="toggleAdminSection('metas-section','metas-arrow')">
-        <span style="font-size:18px;font-weight:700;color:var(--accent)">🎯 Metas Comerciais</span>
+        <span style="font-size:18px;font-weight:700;color:var(--accent)">Metas Comerciais</span>
         <span id="metas-arrow" style="font-size:18px;color:var(--muted);transition:transform .2s">▼</span>
       </div>
       <div id="metas-section" style="display:none;margin-top:1rem">
@@ -10565,7 +10565,7 @@ function aaColunasHtml(itens, altura) {
 
 function renderFunnel() {
   const stages = ['Contatar','Contatado','Diagnóstico Agendado','Diagnóstico Realizado','Proposta Enviada','Fechado'];
-  const colors = ['#64748b','#2563eb','#7c3aed','#d97706','#0891b2','#16a34a'];
+  const colors = ['#3a5f88','#4f8477','#b0713c','#a65c68','#587885','#6b7480'];
   const itens = stages.map((s, i) => {
     const valStage = leads.filter(l => l.status === s).reduce((sum,l) => sum + (l.valor_oportunidade||0), 0);
     return { rotulo: s, valor: valStage, texto: formatBRL(valStage), cor: colors[i], status: s };
@@ -10751,7 +10751,7 @@ function renderMetaProgress(containerId, colab, mesRef) {
           </div>
           <button class="btn btn-ghost btn-sm" onclick="openRegraComissao()">Ver Regra</button>
         </div>
-        ${proxFaixa ? `<div style="font-size:18px;color:var(--gold-light)">🚀 Faltam <strong>${proxFaixa-realizadoVendas} venda${proxFaixa-realizadoVendas!==1?'s':''}</strong> para atingir <strong>${formatBRL(ganhoProx)}</strong> no total</div>` : (mesesPeriodo === 12 ? '' : `<div style="font-size:18px;color:var(--green)">🏆 Acima de 20 vendas: +R$100 por venda adicional!</div>`)}
+        ${proxFaixa ? `<div style="font-size:18px;color:var(--gold-light)">Faltam <strong>${proxFaixa-realizadoVendas} venda${proxFaixa-realizadoVendas!==1?'s':''}</strong> para atingir <strong>${formatBRL(ganhoProx)}</strong> no total</div>` : (mesesPeriodo === 12 ? '' : `<div style="font-size:18px;color:var(--green)">🏆 Acima de 20 vendas: +R$100 por venda adicional!</div>`)}
       </div>`;
     container.innerHTML = html;
     return;
@@ -16341,7 +16341,7 @@ async function renderBIDashboard() {
 
   // Gráfico Status (stacked) — usa historico_status
   const statusList = ['Contatar','Contatado','Respondeu','Diagnóstico Agendado','Diagnóstico Realizado','Proposta Enviada','Fechado'];
-  const statusColors = ['#7785a3','#4f8aff','#6bd1ff','#f5a623','#d4af37','#7c5cfc','#22c97b'];
+  const statusColors = ['#6f9bd1','#5fa89a','#cf9b63','#c4868f','#8fa0b5','#9aa3ad','#7fb0a0'];
   const histPeriodo = (historicoStatus || []).filter(h => h.criado_em && new Date(h.criado_em) >= limite);
 
   const ctxStatus = document.getElementById('bi-chart-status');
@@ -16365,7 +16365,7 @@ async function renderBIDashboard() {
 
   // Gráfico SDR — contatos por colaborador por semana
   const sdrs = [...new Set((leads || []).map(l => l.sdr_nome).filter(Boolean))].slice(0, 6);
-  const sdrColors = ['#4f8aff','#22c97b','#f5a623','#7c5cfc','#ff4d6a','#d4af37'];
+  const sdrColors = ['#6f9bd1','#5fa89a','#cf9b63','#c4868f','#b0888f','#9aa3ad'];
   const ctxSDR = document.getElementById('bi-chart-sdr');
   if (ctxSDR && sdrs.length > 0) {
     const sdrDatasets = sdrs.map((sdr, i) => ({
@@ -20490,7 +20490,7 @@ function limparErrosLocais() {
   .aai .aai-comp textarea:focus{outline:none;border-color:#3b82f6!important}
   .aai .aai-resp{background:rgba(59,130,246,.12);border-left-color:#3b82f6}
   .aai-fundo-bt{position:absolute;right:16px;top:12px;z-index:3}
-  #aai-fundo{background:rgba(10,30,60,.65);border:1px solid rgba(255,255,255,.25);color:#e6efff;border-radius:20px;padding:5px 11px;font-size:14px;font-weight:700;cursor:pointer;backdrop-filter:blur(4px)}
+  #aai-fundo{background:rgba(10,30,60,.65);border:1px solid rgba(255,255,255,.25);color:#e6efff;border-radius:20px;padding:5px 11px;font-size:14px;font-weight:700;cursor:pointer;backdrop-filter:blur(2px)}
   #aai-fundo:hover{background:rgba(10,30,60,.9)}
 </style>
 <script>
@@ -21674,7 +21674,7 @@ body{background:
 
 /* ---------- BARRA DO TOPO ---------- */
 .topbar{background:rgba(255,255,255,.92)!important;backdrop-filter:saturate(1.4) blur(10px);border-bottom:1px solid var(--border)!important;box-shadow:0 1px 0 rgba(16,24,40,.03),0 4px 16px rgba(16,24,40,.05)}
-.topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#1d4ed8,#2563eb 40%,#7c3aed 75%,#f59e0b)}
+.topbar::before{content:"";position:absolute;left:0;right:0;top:0;height:3px;background:linear-gradient(90deg,#1d4ed8,#3b6fd4)}
 
 .nav-btn{background:transparent!important;border:1px solid transparent!important;color:#334155!important;text-shadow:none!important;font-weight:700!important;border-radius:10px!important;box-shadow:none!important}
 .nav-btn:hover{background:#eef3fb!important;color:#0f172a!important;border-color:transparent!important}
@@ -21698,7 +21698,7 @@ h1,h2,h3,h4{color:inherit}
 /* cartões, painéis e indicadores */
 .stat-card,.panel,.table-wrap,.kanban-col,.event-col,.card,.modal{background:#fff!important;border:1px solid var(--border)!important;box-shadow:var(--card-shadow)!important}
 .stat-card{border-radius:14px!important;position:relative;overflow:hidden}
-.stat-card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2563eb,#7c3aed);opacity:.9}
+.stat-card::after{content:"";position:absolute;left:0;top:0;bottom:0;width:4px;background:linear-gradient(180deg,#2563eb,#1d4ed8);opacity:.9}
 .stat-card:hover{border-color:#bcd0f7!important;box-shadow:var(--aa-sombra-alta)!important;transform:translateY(-2px)}
 .stat-card.gold-border{border-color:#ecd9a8!important}
 .stat-card.gold-border::after{background:linear-gradient(180deg,#f59e0b,#b8862b)}
@@ -21761,7 +21761,7 @@ select option,.field select option{background:#fff!important;color:#0f172a!impor
 .event-item{background:#f8fafd!important;border:1px solid #edf1f7}
 
 /* ---------- JANELAS ---------- */
-.modal-bg{background:rgba(15,23,42,.45)!important;backdrop-filter:blur(3px)}
+.modal-bg{background:rgba(15,23,42,.45)!important;backdrop-filter:blur(2px)}
 .modal{border-radius:18px!important;box-shadow:0 24px 64px rgba(15,23,42,.25)!important}
 .modal-title{color:#0b1b36}
 .modal-section{color:#1d4ed8!important;border-top-color:var(--border)!important}
@@ -23408,7 +23408,7 @@ input:focus,select:focus,textarea:focus{border-color:var(--ceu-azul)!important;b
 .badge-blue{background:#E1F1FC!important;color:#075D93!important;border-color:#BBDDF3!important}
 
 /* ---------- abas horizontais ---------- */
-.aa-abas{background:rgb(255 255 255/.75)!important;backdrop-filter:blur(8px);border:1px solid #D7E8F3!important;border-radius:16px!important;box-shadow:var(--ceu-sombra-curta)!important;padding:6px!important;gap:6px!important}
+.aa-abas{background:rgb(255 255 255/.75)!important;backdrop-filter:blur(2px);border:1px solid #D7E8F3!important;border-radius:16px!important;box-shadow:var(--ceu-sombra-curta)!important;padding:6px!important;gap:6px!important}
 .aa-abas button{border:0!important;background:transparent!important;color:var(--ceu-txt2)!important;font-weight:600!important;font-size:15.5px!important;box-shadow:none!important}
 .aa-abas button:hover{background:#EAF5FC!important;color:var(--ceu-txt)!important}
 .aa-abas button.on{background:linear-gradient(180deg,#0A659F,#04304F)!important;color:#fff!important;box-shadow:inset 0 1px rgb(255 255 255/.18),0 6px 14px -6px rgb(4 48 79/.6)!important}
@@ -23543,7 +23543,7 @@ tbody tr:nth-child(even){background:#FBFDFF}
     radial-gradient(rgb(255 255 255/.2) 1px,transparent 1.5px) 0 0/15px 15px,
     linear-gradient(120deg,#04304F,#0A6BA9)!important;
   box-shadow:inset 0 1px rgb(255 255 255/.18),0 2px 3px rgb(6 50 80/.12),0 16px 24px -10px rgb(6 50 80/.32),0 40px 50px -28px rgb(4 48 79/.6)!important}
-#dash-kpis-macro > div{background:rgb(255 255 255/.10)!important;border:1px solid rgb(255 255 255/.20)!important;border-radius:18px!important;backdrop-filter:blur(4px);
+#dash-kpis-macro > div{background:rgb(255 255 255/.10)!important;border:1px solid rgb(255 255 255/.20)!important;border-radius:18px!important;backdrop-filter:blur(2px);
   box-shadow:inset 0 1px rgb(255 255 255/.18)!important;text-align:left!important;padding:20px 22px!important;transition:background .12s}
 #dash-kpis-macro > div:hover{background:rgb(255 255 255/.16)!important}
 #dash-kpis-macro > div > div:first-child{color:#CFE6F7!important;font-size:15px!important;font-weight:600!important;letter-spacing:normal!important;margin-bottom:10px!important}
@@ -24913,7 +24913,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 .ad-orb .sc b{display:block;font-size:30px;color:#fff;line-height:1}
 .ad-orb .sc span{font-size:14px;color:#BFE0F7}
 .ad-kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
-.ad-k{position:relative;border-radius:18px;padding:14px 16px;background:linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/.05));border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(6px);min-height:104px}
+.ad-k{position:relative;border-radius:18px;padding:14px 16px;background:linear-gradient(180deg,rgb(255 255 255/.12),rgb(255 255 255/.05));border:1px solid rgb(255 255 255/.14);backdrop-filter:blur(2px);min-height:104px}
 .ad-k span{display:block;font-size:14px;font-weight:700;color:#BFE0F7}
 .ad-k b{display:block;font-size:26px;margin-top:6px;letter-spacing:-.4px;font-variant-numeric:tabular-nums;color:#fff}
 .ad-k small{display:block;font-size:14px;color:#A9CCE6;margin-top:4px}
@@ -26138,7 +26138,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 .mk-hero span{font-size:14.5px!important;opacity:1!important;color:#D6ECFB}
 .mk-hero b{font-size:30px!important}
 /* botão do Analista */
-.ad-orb .in-orb-hint{right:auto!important;left:50%!important;bottom:auto!important;top:58px!important;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;padding:10px 18px 10px 12px!important;border-radius:14px!important;background:linear-gradient(180deg,rgb(255 255 255/.16),rgb(255 255 255/.06))!important;border:1px solid rgb(255 255 255/.32)!important;color:#fff!important;font-size:14.5px!important;font-weight:800!important;letter-spacing:.1px;box-shadow:0 14px 30px -12px rgb(0 0 0/.6),inset 0 1px 0 rgb(255 255 255/.25)!important;backdrop-filter:blur(8px);transition:transform .15s ease,background .15s ease;white-space:nowrap}
+.ad-orb .in-orb-hint{right:auto!important;left:50%!important;bottom:auto!important;top:58px!important;transform:translateX(-50%);display:inline-flex;align-items:center;gap:10px;padding:10px 18px 10px 12px!important;border-radius:14px!important;background:linear-gradient(180deg,rgb(255 255 255/.16),rgb(255 255 255/.06))!important;border:1px solid rgb(255 255 255/.32)!important;color:#fff!important;font-size:14.5px!important;font-weight:800!important;letter-spacing:.1px;box-shadow:0 14px 30px -12px rgb(0 0 0/.6),inset 0 1px 0 rgb(255 255 255/.25)!important;backdrop-filter:blur(2px);transition:transform .15s ease,background .15s ease;white-space:nowrap}
 .ad-orb .in-orb-hint:hover{background:linear-gradient(180deg,rgb(255 255 255/.26),rgb(255 255 255/.1))!important;transform:translateX(-50%) translateY(-1px)}
 .ad-orb .in-orb-hint .ic{width:28px;height:28px;border-radius:9px;display:inline-grid;place-items:center;background:linear-gradient(150deg,#FFA25C,#F0601A);box-shadow:0 6px 14px -4px rgb(240 96 26/.8)}
 .ad-orb .in-orb-hint .pt{width:8px;height:8px;border-radius:50%;background:#4ADE80;box-shadow:0 0 0 4px rgb(74 222 128/.25)}
