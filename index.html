@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '6.8'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '6.9'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -22938,7 +22938,7 @@ td > div[style*="flex-wrap:wrap"] > .btn{white-space:nowrap}
  document.addEventListener('input',ev=>{ if(ev.target.id==='aag-busca'){ S.busca=ev.target.value; clearTimeout(S._t); S._t=setTimeout(async()=>{ const p=ev.target.selectionStart; await desenhar(); const i=$('#aag-busca'); if(i){i.focus();i.setSelectionRange(p,p)} },350) } });
  document.addEventListener('submit',async ev=>{ if(ev.target.id==='aag-pk'){ ev.preventDefault(); const bt=ev.submitter,modo=bt&&bt.dataset.pk==='agendar'?'agendar':'agora'; if(modo==='agora'&&!confirm('Enviar o pacote de '+nomeMes(S.mes)+' agora por e-mail?'))return; if(bt)bt.disabled=true; try{ await pacoteEnviarForm(ev.target,modo) }catch(e){ const m=$('#aag-pkm'); if(m)m.textContent='⚠ '+(e.message||e) } finally{ if(bt)bt.disabled=false } return }
  if(ev.target.id!=='aag-cf')return; ev.preventDefault(); const f=new FormData(ev.target),c=S.cfg; ['contadorNome','contadorEmail','anexo','contaBanco','videoGuia'].forEach(k=>c[k]=f.get(k)||''); c.folha=num(f.get('folha')); c.contas=String(f.get('contas')||'').split(',').map(s=>s.trim()).filter(Boolean); c.aplicacoes=String(f.get('aplicacoes')||'').split(',').map(s=>s.trim()).filter(Boolean); c.fornecedores=String(f.get('fornecedores')||'').split('\n').map(s=>s.trim()).filter(Boolean); { const g=k=>String(f.get(k)||'').trim(); const nt=g('nf_nt'); c.nfse={ambiente:Number(g('nf_ambiente'))===1?1:2,serie:g('nf_serie')||'9',cMun:g('nf_cMun')||'3505708',im:g('nf_im'),cTribNac:g('nf_cTribNac'),cTribMun:g('nf_cTribMun'),nbs:g('nf_nbs'),descricaoPadrao:g('nf_desc'),leiauteNt009:nt===''?null:nt==='1'}; Object.keys(c.nfse).forEach(k=>{ if(c.nfse[k]==='')delete c.nfse[k] }); c.faturasEmail=g('faturasEmail').split('\n').map(l=>l.split('|')).filter(a=>a.length>1&&a[0].trim()&&a[1].trim()).map(a=>({fornecedor:a[0].trim(),consulta:a.slice(1).join('|').trim()})); } c.plano={}; [...ENTR,...SAI].forEach((k,i)=>{const v=f.get('pl_'+i); if(v)c.plano[k]=v}); await D.salvarCfg(c); S.hist=null; $('#aag-cfm').textContent='✅ Salvo.' });
- window.AAC={abrir,S,reset:()=>{S.pronto=false}};
+ window.AAC={abrir,S,calcDRE,reset:()=>{S.pronto=false}};
 })();
 
 </script>
@@ -25401,7 +25401,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   }
   function ciclo() { try { garantir(); embrulharNav(); } catch (e) {} }
   setInterval(ciclo, 1500); ciclo();
-  window.aaAnuncios = { abrir, render, calc, novoBp, MODELOS, _A: A };
+  window.aaAnuncios = { abrir, render, calc, novoBp, MODELOS, previa, proibidas, _A: A };
 })();
 </script>
 
@@ -26215,5 +26215,252 @@ body.aa-privado input[type=tel],body.aa-privado input[type=number]{-webkit-text-
 #aa-lateral .nav-grupo{font-size:18px!important}
 body.ceu-mini #aa-lateral .nav-btn,body.ceu-mini #aa-lateral .nav-grupo{font-size:0!important}
 </style>
+<style id="aa-st69">
+#vv{position:fixed;inset:0;z-index:100001;display:none;grid-template-columns:minmax(300px,30%) 1fr;background:#061327;color:#EAF2FF;font-size:16px;line-height:1.5}
+#vv.on{display:grid}#vv *{box-sizing:border-box}#vv button,#vv input,#vv textarea{font:inherit}
+#vv .vv-l{display:flex;flex-direction:column;min-height:0;padding:18px 20px;background:radial-gradient(circle at 50% 22%,#0D2C63,#061327 62%);border-right:1px solid #1B345D}
+#vv .vv-t{display:flex;justify-content:space-between;align-items:center;gap:8px}#vv .vv-t b{font-size:15px;font-weight:700}
+#vv .vv-g{height:min(32vh,300px);flex:none;display:grid;place-items:center;grid-template-rows:100%;grid-template-columns:100%}#vv .vv-g canvas{width:100%;height:100%;display:block;cursor:pointer}
+#vv .vv-orb{width:150px;height:150px;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff,#6EA0FF 18%,#1B49C9 52%,#C9953F 88%)}
+#vv .vv-m{flex:1;min-height:90px;overflow:auto;display:flex;flex-direction:column;gap:10px;padding:8px 2px}
+#vv .vv-b{padding:10px 14px;border-radius:14px;background:#10294F;white-space:pre-line;overflow-wrap:anywhere}#vv .vv-b.eu{align-self:flex-end;background:#2459D6}
+#vv .vv-c{display:flex;flex-wrap:wrap;gap:8px;padding:8px 0}#vv .vv-c button,#vv .vv-x{min-height:44px;padding:8px 14px;border-radius:12px;border:1px solid #37558A;background:#0D2347;color:#EAF2FF;cursor:pointer}
+#vv .vv-c button:hover,#vv .vv-x:hover{background:#183A70}#vv .vv-c .p,#vv .p{background:#F0B34A;border-color:#F0B34A;color:#1A1304;font-weight:700}#vv .p:hover{background:#FFC867}
+#vv button:focus-visible,#vv input:focus-visible{outline:3px solid #FFD27A;outline-offset:2px}#vv button:disabled{opacity:.5;cursor:default}
+#vv form{display:flex;gap:8px}#vv .vv-g{overflow:hidden}#vv form input{flex:1;min-width:0;min-height:48px;padding:8px 14px;border-radius:12px;border:1px solid #37558A;background:#081A36;color:#fff}#vv form input::placeholder{color:#A9BDDD}
+#vv .vv-mic{width:52px;height:48px;border-radius:12px;border:0;background:#fff;color:#0A1D40;cursor:pointer;display:grid;place-items:center}#vv .vv-mic.on{background:#F0B34A}
+#vv .vv-r{min-width:0;min-height:0;overflow:auto;background:#EDF3FA;color:#0B2438;position:relative}
+#vv .vv-cam{padding:28px;min-height:100%;transform-origin:0 0;transition:transform .75s cubic-bezier(.22,.8,.24,1)}
+#vv .vv-cam h2{margin:0 0 4px;font-size:26px;color:#0B2438}#vv .vv-cam .sub{margin:0 0 20px;color:#42586C}
+#vv .vv-gr{display:grid;grid-template-columns:minmax(0,1fr) minmax(280px,380px);gap:22px;align-items:start}#vv .vv-k{display:grid;gap:12px}
+#vv .vv-i{padding:14px 18px;border-radius:14px;background:#fff;border:1px solid #D3E0EC;transition:border-color .3s,box-shadow .3s}#vv .vv-i span{display:block;color:#42586C;font-size:14px}#vv .vv-i b{font-size:18px;overflow-wrap:anywhere;color:#0B2438}
+#vv .vv-i.v b{color:#6B7F92;font-weight:500}#vv .vv-i.f{border-color:#2459D6;box-shadow:0 10px 30px #2459D633}#vv .vv-i.falta{border-color:#B45309;background:#FFF9EC}
+#vv .vv-li{width:100%;text-align:left;display:flex;justify-content:space-between;gap:12px;padding:14px 18px;border-radius:14px;background:#fff;border:1px solid #D3E0EC;color:#0B2438;cursor:pointer}#vv .vv-li:hover{border-color:#2459D6}#vv .vv-li small{color:#42586C}
+#vv .vv-kp{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:18px}
+.vv-bar{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;margin:0 0 16px;padding:8px 18px 8px 10px;border:1px solid #24457F;border-radius:16px;background:#0A2450;color:#fff;cursor:pointer;text-align:left;font:inherit}
+.vv-bar i{width:42px;height:42px;flex:none;border-radius:50%;background:radial-gradient(circle at 66% 28%,#fff,#6EA0FF 18%,#1B49C9 52%,#C9953F 88%)}.vv-bar b{display:block;font-size:16px;color:#fff}.vv-bar small{font-size:14px;color:#C6D6F2}.vv-bar:hover{background:#103268}.vv-bar:focus-visible{outline:3px solid #F0B34A;outline-offset:2px}
+@media(max-width:900px){#vv.on{grid-template-columns:minmax(0,1fr);grid-template-rows:58dvh minmax(0,1fr)}#vv .vv-l{min-width:0;padding:12px 14px}#vv .vv-g{height:13dvh;min-height:84px}#vv .vv-c{flex-wrap:nowrap;overflow-x:auto}#vv .vv-c button{flex:none}#vv .vv-cam h2{font-size:21px}#vv .vv-gr{grid-template-columns:minmax(0,1fr)}#vv .vv-cam{padding:18px}#vv .vv-l{border-right:0;border-bottom:1px solid #1B345D}}
+@media(prefers-reduced-motion:reduce){#vv .vv-cam{transition:none}}
+</style>
+<script>
+/* ---------- núcleo da conversa: vidro com seda de luz por dentro e ondas da voz em volta, em WebGL, sem biblioteca ---------- */
+function criaGlobo(){
+const cv=document.createElement('canvas');cv.setAttribute('aria-hidden','true');const g=cv.getContext('webgl',{alpha:true,antialias:true,premultipliedAlpha:true});if(!g)return null;
+const calmo=matchMedia('(prefers-reduced-motion:reduce)').matches,D=3.35,F=2.62,RA=F/Math.sqrt(D*D-1),prog=(v,f)=>{const p=g.createProgram();for(const[t,s]of[[g.VERTEX_SHADER,v],[g.FRAGMENT_SHADER,f]]){const h=g.createShader(t);g.shaderSource(h,s);g.compileShader(h);if(!g.getShaderParameter(h,g.COMPILE_STATUS))throw Error(g.getShaderInfoLog(h));g.attachShader(p,h)}g.linkProgram(p);const U={};return{p,u:n=>U[n]??=g.getUniformLocation(p,n),a:n=>g.getAttribLocation(p,n)}},buf=d=>{const b=g.createBuffer();g.bindBuffer(g.ARRAY_BUFFER,b);g.bufferData(g.ARRAY_BUFFER,d,g.STATIC_DRAW);return b};
+const PRE='precision highp float;uniform vec2 a;uniform float t,nv;uniform mat3 R;uniform vec3 c1,c2;';
+/* corpo: esfera de vidro com plasma dentro. A borda ondula com a voz, e em volta correm as ondas da conversa */
+const DEF='uniform vec4 b1,b2;uniform float es;';
+const corpo=prog('attribute vec2 p;varying vec2 v;void main(){v=p;gl_Position=vec4(p,0.,1.);}',PRE+DEF+`varying vec2 v;uniform vec4 pu;uniform float tp[6];uniform float tom;uniform float con,pen;uniform vec3 c3;
+float h(vec3 p){p=fract(p*vec3(.1031,.1030,.0973));p+=dot(p,p.yxz+33.33);return fract((p.x+p.y)*p.z);}float n3(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
+float fb(vec3 p){return n3(p)*.55+n3(p*2.03+7.)*.28+n3(p*4.1+3.)*.17;}
+void main(){vec2 u=v*a;float an=atan(u.y,u.x),r0=length(u)/${RA.toFixed(4)},w=es;vec2 q2=u/w;vec3 d=normalize(vec3(q2,-${F}));float b=dot(vec3(0.,0.,${D}),d),q=b*b-${(D*D-1).toFixed(4)},r=r0/w;vec3 L=normalize(vec3(-.42,.62,.8)),k=vec3(0.);float al=0.;
+if(q>0.&&b<0.){vec3 n=vec3(0.,0.,${D})+d*(-b-sqrt(q));float ve=t*(.34+pen*.9),gi=length(n.xy);vec2 c=n.xy;float sw=(1.-gi)*(1.5+nv*1.3)+fb(vec3(c*1.15,ve*.55))*2.1;float an2=atan(c.y,c.x)+ve*.9+sw;
+/* três cores que giram como um leque suave e se dobram com a voz */
+vec3 pe=.5+.5*cos(an2-vec3(0.,2.0944,4.1888));pe=pow(pe,vec3(1.6));pe/=pe.x+pe.y+pe.z;pe=mix(vec3(.38,.38,.24),pe,smoothstep(.0,.42,gi));k=c1*pe.x+c2*pe.y+c3*pe.z;
+float fo=0.;for(int i=0;i<4;i++){float j=float(i),y=c.y*cos(j*.78+ve*.22)+c.x*sin(j*.78+ve*.22),x=c.x*cos(j*.78+ve*.22)-c.y*sin(j*.78+ve*.22);float ba=i==0?b1.x:i==1?b1.y:i==2?b1.z:b2.x;float o=y-(.13+ba*.5)*sin(x*(2.6+j*.7)+t*(1.3+j*.45)+j*1.7)*(1.-x*x);fo+=.02/(abs(o)+.028)*(.24+ba*1.25)*(1.-gi*.55);}k+=mix(k,vec3(1.),.62)*fo*.62;k*=.52+.62*smoothstep(1.05,.1,length(c-vec2(.1,.06)));
+float fr=pow(1.-max(dot(n,-d),0.),2.6),so=clamp(dot(n,L)*.5+.62,0.,1.);k*=.55+so*.62;k+=mix(c1,vec3(1.),.35)*fr*(.8+nv*.35);k+=vec3(1.)*pow(max(dot(n,normalize(vec3(.34,.36,.87))),0.),22.)*.85+vec3(.8,.9,1.)*pow(max(dot(n,normalize(vec3(.34,.36,.87))),0.),9.)*.16;al=smoothstep(0.,.014,q);k=k/(1.+max(k.r,max(k.g,k.b))*.22);k*=al;}
+/* fora do núcleo: brilho, ondas senoidais e anéis que saem quando ela fala e chegam quando ela ouve */
+float e=max(r-1.,0.);vec3 z=c1*(exp(-e*7.5)*(.5+nv*.5)+exp(-e*2.1)*.12);float en=smoothstep(1.03,1.16,r0)*(1.-smoothstep(1.5,2.05,r0));
+float rn=r0/es,vt=(an+3.14159)/6.28318*6.,sg=floor(vt),fs=fract(vt),bor=smoothstep(.03,.045,fs)*smoothstep(.97,.955,fs);
+for(int i=0;i<6;i++){if(abs(float(i)-sg)<.5){vec3 co=i==0?vec3(1.,.8,.42):i==1?vec3(1.,.8,.42):i==2?vec3(1.,.8,.42):i==3?vec3(1.,.8,.42):i==4?vec3(1.,.8,.42):vec3(1.,.8,.42);float li=exp(-abs(rn-1.075)*210.),gl=exp(-abs(rn-1.075)*34.);z+=mix(c1*.34*li,co*(li*1.25+gl*.42),tp[i])*bor;}}
+float tk=smoothstep(.36,.5,abs(fract((an+t*.05)/6.28318*180.)-.5)),tl=smoothstep(.4,.5,abs(fract((an+t*.05)/6.28318*18.)-.5));z+=c1*(tk*.3+tl*.5)*smoothstep(.016+.012*tl,.004,abs(rn-1.72));
+for(int i=0;i<4;i++){float ag=i==0?pu.x:i==1?pu.y:i==2?pu.z:pu.w;if(ag<1.){float x=con>.5?ag:1.-ag,rp=1.06+x*1.02,dl=abs(r0-rp);z+=mix(c1,c2,x)*exp(-dl*(46.-26.*x))*(1.-x)*sin(3.1416*min(ag*1.2,1.))*.95;}}
+z*=1.-al;float ja=smoothstep(1.02,.7,max(abs(v.x),abs(v.y)));z*=ja;float az=clamp(max(z.r,max(z.g,z.b)),0.,1.);gl_FragColor=vec4(k+z,max(al,az*.75));}`);
+/* malha de voz: volume dá a altura, tom dá a finura e a cor */
+const NA=240,NL=30,malha=prog(PRE+DEF+`attribute vec2 p;uniform float tom,pen,con;varying vec3 k;varying float al;float fx(int i){return i==0?b1.x:i==1?b1.y:i==2?b1.z:i==3?b1.w:i==4?b2.x:i==5?b2.y:i==6?b2.z:b2.w;}
+void main(){float an=p.x*6.28318,j=p.y,s=con>.5?-1.:1.;vec4 bb=b1*(1.-j)+b2*j;float gr=sin(an*3.+t*.9+j*2.4)*bb.x+sin(an*5.-t*1.5+j*3.8)*bb.y,me=sin(an*9.+t*2.6*s+j*5.2)*bb.z+sin(an*7.-t*1.9+j*4.)*bb.y,fi=sin(an*17.-t*4.2*s+j*7.)*bb.w+sin(an*23.+t*5.1+j*9.)*b2.z;
+float on=mix(gr*1.15+me*.6,me*.75+fi*1.05,tom)+.11*sin(an*4.+t*.8+j*4.)+.05*sin(an*9.-t*1.1+j*6.)+pen*.1*sin(an*6.-t*5.+j*6.);on=on/(1.+abs(on)*.75)*(.18+.82*smoothstep(0.,.7,j));float cu=.5+.5*sin(an*2.-t*.55);float r=max(1.125,1.15+j*(.27+.12*cu+nv*.1)+on*(.13+.1*j));float h=sin(an*2.+t*.5+j*3.14)*.13*j+on*.3;
+float ti=.3+.12*sin(t*.33),co=cos(ti),se=sin(ti);vec3 q=vec3(cos(an)*r,sin(an)*r,h);q=vec3(q.x,q.y*co-q.z*se*.5,q.y*se*.28+q.z);q*=es;vec2 xy=q.xy*${F}/(${D}-q.z);gl_Position=vec4(xy/a,0.,1.);
+float m=.5+.5*sin(an+t*.6+j*2.);vec3 c3=vec3(1.,.74,.32);k=mix(c1,c2,m);k=mix(k,mix(k,vec3(1.,.78,.4),.75),tom*nv);k=mix(k,vec3(1.),clamp(abs(on)*.55,0.,.32));al=(.27+abs(on)*.62+nv*.14+pen*.12)*(1.-j*.55)*smoothstep(-.02,.05,j)*(.65+.35*smoothstep(-.3,.4,q.z));gl_PointSize=1.6;}`,'precision highp float;varying vec3 k;varying float al;void main(){gl_FragColor=vec4(k*al,al*.35);}');
+const MV=[],MI=[];for(let j=0;j<NL;j++)for(let i=0;i<=NA;i++){MV.push(i/NA,j/(NL-1));const o=j*(NA+1)+i;if(i<NA)MI.push(o,o+1);if(j<NL-1&&i%3===0)MI.push(o,o+NA+1)}
+/* faíscas soltas em volta */
+const br=prog(`attribute vec3 p;attribute vec4 c;attribute float z;varying vec4 k;varying float o;uniform vec2 a;uniform float px;void main(){k=c;float e=length(p.xy)/${RA.toFixed(4)};o=p.z<0.?smoothstep(.97,1.03,e):1.;gl_Position=vec4(p.xy/a,0.,1.);gl_PointSize=px*z;}`,'precision highp float;varying vec4 k;varying float o;void main(){float d=length(gl_PointCoord-.5)*2.;float n=smoothstep(.34,.2,d)+exp(-d*4.2)*.75*(1.-d);n=max(n,0.);gl_FragColor=vec4(mix(k.rgb,vec3(1.),smoothstep(.36,.1,d)*.75)*n*k.a*o,n*k.a*o*.4);}');
+const bq=buf(new Float32Array([-1,-1,1,-1,-1,1,1,1])),bb=g.createBuffer(),bm=buf(new Float32Array(MV)),bi=g.createBuffer();g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,bi);g.bufferData(g.ELEMENT_ARRAY_BUFFER,new Uint16Array(MI),g.STATIC_DRAW);
+const E={mult:0,est:'parado',topicos:[0,0,0,0,0,0],cores:['#4cd3ff','#ffb25c','#6ef0b4','#c89bff','#ff8f8f','#ffe066'],nivel:0,espectro:null,toque:null},EST={parado:[[.08,.3,.86],[.05,.13,.5],[1,.72,.28]],ouvindo:[[.1,.42,1],[.04,.17,.62],[.45,.78,1]],pensando:[[.12,.34,.9],[.95,.66,.24],[.06,.14,.5]],falando:[[.96,.6,.16],[.08,.28,.84],[.98,.7,.3]]};
+let c1=[...EST.parado[0]],c2=[...EST.parado[1]],c3=[...EST.parado[2]],esc_=1,tom_=.35,acende=new Float32Array(6),ve_=0,bd8=[0,0,0,0,0,0,0,0],pul=[9,9,9,9],pi=0,med=0,upu=0,yaw=.42,pit=.2,vy=0,vp=0,nv=0,pen=0,t=0,ant=0,raf=0,dpr=1,vis=true,arr=null,and=0;
+const proj=q=>{const k=F/(D-q[2]);return[q[0]*k,q[1]*k,q[2]]},gira=(p,M)=>[M[0]*p[0]+M[3]*p[1]+M[6]*p[2],M[1]*p[0]+M[4]*p[1]+M[7]*p[2],M[2]*p[0]+M[5]*p[1]+M[8]*p[2]],matriz=(y,x,z=0)=>{const a=Math.cos(y),b=Math.sin(y),c=Math.cos(x),d=Math.sin(x),e=Math.cos(z),f=Math.sin(z),m=[a,d*b,-c*b,0,c,d,b,-d*a,c*a];return[e*m[0]-f*m[1],f*m[0]+e*m[1],m[2],e*m[3]-f*m[4],f*m[3]+e*m[4],m[5],e*m[6]-f*m[7],f*m[6]+e*m[7],m[8]]};
+const quad=(V,a,b,c,d,k,al)=>{for(const p of[a,b,c,b,d,c])V.push(p[0],p[1],p[2],k[0],k[1],k[2],al)};
+function quadro(ag){raf=requestAnimationFrame(quadro);if(!cv.isConnected){cancelAnimationFrame(raf);raf=0;return}if(!vis||document.hidden){ant=ag;return}
+const dt=Math.min(.05,(ag-ant)/1000||.016);ant=ag;t+=dt*(calmo?.25:1);const w=cv.clientWidth,h=cv.clientHeight;if(!w||!h)return;dpr=Math.min(2,devicePixelRatio||1);const W=Math.round(w*dpr),H=Math.round(h*dpr);if(cv.width!==W||cv.height!==H){cv.width=W;cv.height=H}g.viewport(0,0,W,H);
+const k=1-Math.exp(-dt*4),dest=EST[E.est]||EST.parado;for(let i=0;i<3;i++){c1[i]+=(dest[0][i]-c1[i])*k;c2[i]+=(dest[1][i]-c2[i])*k;c3[i]+=(dest[2][i]-c3[i])*k}const base=E.est==='pensando'?.3+.12*Math.sin(t*2.6):E.est==='falando'?.28+.2*Math.abs(Math.sin(t*7.3)*Math.sin(t*2.9)):0,nl=Math.max(base,Math.min(1,E.nivel));nv+=(nl-nv)*(1-Math.exp(-dt*(nl>nv?16:5)));pen+=((E.est==='pensando'?1:0)-pen)*k;
+/* tamanho com mola: cresce na sílaba e volta; um anel novo nasce a cada pico da voz */
+const al_=1+.018*Math.sin(t*1.5)+nv*.17+(E.est==='pensando'?.025*Math.sin(t*4):0);ve_+=((al_-esc_)*95-ve_*11)*dt;esc_+=ve_*dt;med+=(nl-med)*(1-Math.exp(-dt*2.4));for(let i=0;i<4;i++)pul[i]+=dt/(E.est==='falando'?1.15:1.35);if((nl>med*1.22+.05&&ag-upu>230)||E.pulsa){E.pulsa=false;upu=ag;pul[pi]=0;pi=(pi+1)%4}
+const at_=E.tom??(nv>.05?.38+.24*Math.sin(t*2.3)*Math.sin(t*.9):.35);tom_+=(at_-tom_)*(1-Math.exp(-dt*7));for(let i=0;i<6;i++)acende[i]+=((E.topicos[i]?1:0)-acende[i])*(1-Math.exp(-dt*3));
+for(let i=0;i<8;i++){const x=E.espectro?Math.pow(E.espectro[[2,4,7,11,16,24,34,48][i]]/255,1.5)*1.1:nv*(.45+.55*Math.abs(Math.sin(t*(4.1+i*1.3)+i*1.9)));bd8[i]+=(Math.max(x,.035)-bd8[i])*(1-Math.exp(-dt*(x>bd8[i]?20:6)))}
+if(!arr){yaw+=dt*(calmo?.03:E.est==='pensando'?.95:.16+nv*.25)+vy*dt;pit+=vp*dt;vy*=Math.exp(-dt*2.2);vp*=Math.exp(-dt*3);pit+=(.2-pit)*(1-Math.exp(-dt*.6))}
+const R=matriz(yaw,pit),ay=Math.max(RA*1.8,RA*1.8*h/w),ax=ay*w/h,px=H/ay;g.enable(g.BLEND);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);g.clearColor(0,0,0,0);g.clear(g.COLOR_BUFFER_BIT);
+const usa=p=>{g.useProgram(p.p);g.uniform2f(p.u('a'),ax,ay);if(p===malha||p===corpo){g.uniform1f(p.u('tom'),tom_);g.uniform1f(p.u('pen'),pen);g.uniform1f(p.u('con'),E.est==='falando'||E.est==='pensando'?1:0)}if(p===corpo)g.uniform1fv(p.u('tp'),acende);if(p===malha||p===corpo){g.uniform1f(p.u('t'),t);g.uniform1f(p.u('nv'),nv);g.uniformMatrix3fv(p.u('R'),false,R);g.uniform3fv(p.u('c1'),c1);g.uniform3fv(p.u('c2'),c2);g.uniform1f(p.u('es'),esc_);g.uniform4f(p.u('b1'),bd8[0],bd8[1],bd8[2],bd8[3]);g.uniform4f(p.u('b2'),bd8[4],bd8[5],bd8[6],bd8[7]);if(p===corpo){g.uniform3fv(p.u('c3'),c3);g.uniform4f(p.u('pu'),...pul);g.uniform1f(p.u('con'),E.est==='falando'||E.est==='pensando'?1:0);g.uniform1f(p.u('pen'),pen)}}},atr=(p,n,s,st,o)=>{const l=p.a(n);if(l<0)return;g.enableVertexAttribArray(l);g.vertexAttribPointer(l,s,g.FLOAT,false,st*4,o*4)};
+usa(corpo);g.bindBuffer(g.ARRAY_BUFFER,bq);atr(corpo,'p',2,2,0);g.drawArrays(g.TRIANGLE_STRIP,0,4);g.blendFunc(g.ONE,g.ONE);usa(malha);g.bindBuffer(g.ARRAY_BUFFER,bm);atr(malha,'p',2,2,0);g.bindBuffer(g.ELEMENT_ARRAY_BUFFER,bi);g.drawElements(g.LINES,MI.length,g.UNSIGNED_SHORT,0);g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);
+
+const B=[],lin=(M,r,a)=>proj(gira([Math.cos(a)*r,0,Math.sin(a)*r],M));and+=dt*(.3+nv*1.4+pen*2);
+for(let i=0;i<26;i++){const a=i*2.399+and*(.12+.05*(i%5)),r=1.14+.62*((i*37%100)/100),y=((i*61%100)/100-.5)*1.1,p=proj([Math.cos(a)*r*Math.sqrt(1-y*y*.5),y,Math.sin(a)*r]);B.push(...p,...c1,.28+nv*.5,.026+nv*.03)}
+g.blendFunc(g.ONE,g.ONE_MINUS_SRC_ALPHA);usa(br);g.uniform1f(br.u('px'),px*.5);g.bindBuffer(g.ARRAY_BUFFER,bb);g.bufferData(g.ARRAY_BUFFER,new Float32Array(B),g.DYNAMIC_DRAW);atr(br,'p',3,8,0);atr(br,'c',4,8,3);atr(br,'z',1,8,7);g.drawArrays(g.POINTS,0,B.length/8)}
+cv.onpointerdown=e=>{arr={x:e.clientX,y:e.clientY,q:performance.now(),m:0};cv.setPointerCapture(e.pointerId);vy=vp=0};cv.onpointermove=e=>{if(!arr)return;const dx=e.clientX-arr.x,dy=e.clientY-arr.y,n=performance.now(),d=Math.max(8,n-arr.q)/1000;yaw+=dx*.0062;pit=Math.max(-.9,Math.min(.9,pit+dy*.005));vy=dx*.0062/d*.5;vp=dy*.005/d*.3;arr.m+=Math.abs(dx)+Math.abs(dy);Object.assign(arr,{x:e.clientX,y:e.clientY,q:n});E.arrasta?.(Math.abs(dx)+Math.abs(dy))};cv.onpointerup=cv.onpointercancel=e=>{if(arr&&arr.m<6&&e.type==='pointerup')E.toque?.();arr=null};
+const ob=new IntersectionObserver(x=>vis=x[0].isIntersecting);ob.observe(cv);cv.addEventListener('webglcontextlost',e=>{e.preventDefault();cancelAnimationFrame(raf);raf=0;E.caiu=true});
+return Object.assign(E,{cv,liga(){if(!raf&&!E.caiu){ant=performance.now();raf=requestAnimationFrame(quadro)}}})}
+
+</script>
+<script>
+/* v6.9 · Central ao vivo: o globo conversa, mostra a montagem em tempo real e usa o motor de anúncios do próprio CRM. Toda campanha nasce pausada. */
+(function () {
+  if (window.aaVivo) return;
+  const $ = (s, r) => (r || document).querySelector(s), esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const R = n => 'R$ ' + Number(n || 0).toLocaleString('pt-BR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  const nz = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  const admin = () => typeof user !== 'undefined' && user && user.papel === 'admin';
+  const pl = (n, s, p) => n + ' ' + (n === 1 ? s : p);
+  const calmo = () => matchMedia('(prefers-reduced-motion:reduce)').matches, espera = ms => new Promise(r => setTimeout(r, calmo() ? 60 : ms));
+  const OUVE = window.SpeechRecognition || window.webkitSpeechRecognition;
+  const V = { area: '', g: null, rec: null, voz: (() => { try { return localStorage.getItem('aa_vivo_voz') !== '0'; } catch (e) { return true; } })(), fluxo: null, vez: 0, foco: null, ocupado: false };
+  const AREAS = {
+    leads: { t: 'Leads', s: 'Pergunte pelos parados, por um nome ou pelo resumo do dia', pg: 'leads', ch: ['Resumo', 'Leads parados', 'Propostas em aberto'] },
+    anuncios: { t: 'Campanhas', s: 'Conte o que quer anunciar e veja a campanha sendo montada', pg: 'anuncios', adm: 1, ch: ['Montar campanha', 'Como estão as campanhas hoje?'] },
+    estudio: { t: 'Estúdio de Conteúdo', s: 'Peça a pauta, a análise ou o que falta aprovar', pg: 'estudio', adm: 1, ch: ['O que falta aprovar?', 'Criar pauta', 'Analisar concorrentes'] },
+    contab: { t: 'Contabilidade', s: 'Pergunte pelo resultado, pelas despesas ou pelos impostos do mês', pg: 'contab', adm: 1, ch: ['Resultado do mês', 'Despesas do mês'] },
+  };
+
+  /* ---------- tela ---------- */
+  function tela() {
+    let e = $('#vv'); if (e) return e;
+    e = document.createElement('div'); e.id = 'vv'; e.setAttribute('role', 'dialog'); e.setAttribute('aria-modal', 'true'); e.setAttribute('aria-label', 'Central ao vivo');
+    e.innerHTML = '<section class="vv-l"><div class="vv-t"><b id="vv-tt"></b><span><button type="button" class="vv-x" id="vv-voz"></button> <button type="button" class="vv-x" id="vv-f">Fechar</button></span></div><div class="vv-g" id="vv-g"></div><div class="vv-m" id="vv-m" aria-live="polite"></div><div class="vv-c" id="vv-c"></div><form id="vv-fo"><input id="vv-in" autocomplete="off" aria-label="Sua mensagem" placeholder="Escreva ou toque no microfone"><button type="button" class="vv-mic" id="vv-mic" aria-label="Falar"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3"/><path d="M5 11a7 7 0 0 0 14 0M12 18v3"/></svg></button><button class="vv-x p">Enviar</button></form><input type="file" id="vv-arq" accept="image/png,image/jpeg" hidden></section><section class="vv-r" id="vv-r"><div class="vv-cam" id="vv-cam"></div></section>';
+    document.body.appendChild(e);
+    $('#vv-f').onclick = fechar; $('#vv-mic').onclick = ouvir; $('#vv-voz').onclick = () => { V.voz = !V.voz; try { localStorage.setItem('aa_vivo_voz', V.voz ? '1' : '0'); } catch (x) {} if (!V.voz) try { speechSynthesis.cancel(); } catch (x) {} rotVoz(); };
+    $('#vv-fo').onsubmit = x => { x.preventDefault(); const i = $('#vv-in'), t = i.value.trim(); if (!t) return; i.value = ''; receber(t); };
+    $('#vv-arq').onchange = x => { const f = x.target.files[0]; x.target.value = ''; if (f) imagem(f); };
+    document.addEventListener('keydown', x => { if (!e.classList.contains('on')) return; if (x.key === 'Escape') { x.stopPropagation(); fechar(); return; } if (x.key === 'Tab') { const fs = [...e.querySelectorAll('button,input:not([hidden])')].filter(b => !b.disabled && b.offsetParent); if (!fs.length) return; if (x.shiftKey && document.activeElement === fs[0]) { x.preventDefault(); fs[fs.length - 1].focus(); } else if (!x.shiftKey && document.activeElement === fs[fs.length - 1]) { x.preventDefault(); fs[0].focus(); } } });
+    return e;
+  }
+  const rotVoz = () => { const b = $('#vv-voz'); b.textContent = V.voz ? 'Voz ligada' : 'Voz desligada'; b.setAttribute('aria-pressed', String(V.voz)); };
+  const est = s => { if (V.g) V.g.est = s; };
+  function abrir(area) {
+    const a = AREAS[area]; if (!a || (a.adm && !admin())) return; tela(); V.antes = document.activeElement; V.area = area; V.fluxo = null; V.vez++; V.ocupado = false;
+    $('#vv').classList.add('on'); document.body.style.overflow = 'hidden'; $('#vv-tt').textContent = a.t; $('#vv-m').innerHTML = ''; rotVoz();
+    if (!V.g) { try { V.g = criaGlobo(); } catch (e) { V.g = null; } $('#vv-g').innerHTML = ''; if (V.g) { $('#vv-g').appendChild(V.g.cv); V.g.toque = ouvir; } else $('#vv-g').innerHTML = '<div class="vv-orb"></div>'; }
+    if (V.g) V.g.liga(); est('parado'); palco('<h2>' + esc(a.t) + '</h2><p class="sub">O resultado aparece aqui.</p>'); chips(a.ch); diz('O que você precisa em ' + a.t + '?'); $('#vv-in').focus();
+  }
+  function fechar() { V.vez++; V.fluxo = null; try { V.rec && V.rec.abort(); speechSynthesis.cancel(); } catch (e) {} $('#vv').classList.remove('on'); document.body.style.overflow = ''; if (V.antes && V.antes.isConnected) V.antes.focus(); }
+  function bolha(t, eu) { const m = $('#vv-m'), d = document.createElement('div'); d.className = 'vv-b' + (eu ? ' eu' : ''); d.textContent = t; m.appendChild(d); m.scrollTop = m.scrollHeight; }
+  function diz(t) { bolha(t); if (!V.voz || !window.speechSynthesis) return est('parado'); try { speechSynthesis.cancel(); const u = new SpeechSynthesisUtterance(t.slice(0, 260)); u.lang = 'pt-BR'; const v = speechSynthesis.getVoices().filter(x => /^pt[-_]BR/i.test(x.lang)); u.voice = v.find(x => /natural|online|google/i.test(x.name)) || v[0] || null; u.onstart = () => est('falando'); u.onend = u.onerror = () => est('parado'); speechSynthesis.speak(u); } catch (e) { est('parado'); } }
+  function chips(l) { const c = $('#vv-c'); c.innerHTML = ''; (l || []).forEach(x => { const o = typeof x === 'string' ? { t: x } : x, b = document.createElement('button'); b.type = 'button'; b.textContent = o.t; if (o.p) b.className = 'p'; b.onclick = () => o.f ? o.f(b) : receber(o.v || o.t); c.appendChild(b); }); }
+  function palco(h) { camera(null); $('#vv-cam').innerHTML = h; $('#vv-r').scrollTop = 0; }
+  /* aproxima do bloco que está sendo preenchido */
+  function camera(alvo) {
+    const c = $('#vv-cam'), r = $('#vv-r'); if (!c) return; if (!alvo || calmo() || innerWidth < 900) { c.style.transform = ''; if (alvo) alvo.scrollIntoView({ block: 'center' }); return; }
+    r.scrollTop = 0; let x = 0, y = 0, n = alvo; while (n && n !== c) { x += n.offsetLeft; y += n.offsetTop; n = n.offsetParent; }
+    const z = Math.min(1.45, r.clientWidth * .92 / alvo.offsetWidth), tx = Math.min(0, Math.max(r.clientWidth - c.offsetWidth * z, r.clientWidth / 2 - (x + alvo.offsetWidth / 2) * z)), ty = Math.min(0, r.clientHeight / 2 - (y + alvo.offsetHeight / 2) * z);
+    c.style.transform = 'translate(' + tx + 'px,' + ty + 'px) scale(' + z + ')';
+  }
+  function ouvir() {
+    if (V.rec) { V.rec.stop(); return; } if (!OUVE) return bolha('O ditado funciona no Chrome, no Edge e no Safari. Aqui você pode escrever.');
+    try { speechSynthesis.cancel(); } catch (e) {} const r = new OUVE(); V.rec = r; r.lang = 'pt-BR'; r.interimResults = true; let fim = '';
+    r.onresult = e => { let t = ''; for (const x of e.results) { t += x[0].transcript; if (x.isFinal) fim = t; } $('#vv-in').value = t; if (V.g) V.g.nivel = .5; };
+    r.onerror = e => { if (e.error === 'not-allowed') bolha('O microfone está bloqueado. Libere no cadeado, ao lado do endereço.'); };
+    r.onend = () => { V.rec = null; $('#vv-mic').classList.remove('on'); if (V.g) V.g.nivel = 0; est('parado'); const t = (fim || '').trim(); if (t && $('#vv').classList.contains('on')) { $('#vv-in').value = ''; receber(t); } };
+    try { r.start(); $('#vv-mic').classList.add('on'); est('ouvindo'); } catch (e) { V.rec = null; }
+  }
+  async function receber(t) {
+    if (V.ocupado) return bolha('Um instante, ainda estou terminando o passo atual.'); bolha(t, true); const vez = V.vez;
+    if (V.fluxo) return V.fluxo.resp(t); V.ocupado = true; est('pensando');
+    try { await ({ leads: rLeads, anuncios: rAds, estudio: rEstudio, contab: rContab })[V.area](t, vez); } catch (e) { if (vez === V.vez) diz('Não consegui: ' + (e.message || e)); }
+    if (vez === V.vez) V.ocupado = false;
+  }
+
+  /* ---------- Leads: responde com os leads que o CRM já carregou ---------- */
+  const FIM = ['Fechado', 'Perdido'], dia = d => d ? new Date(d).toLocaleDateString('sv-SE', { timeZone: 'America/Sao_Paulo' }) : '';
+  const nomeL = l => typeof aaNomeBonito === 'function' ? aaNomeBonito(l.nome || 'Sem nome') : l.nome || 'Sem nome';
+  const paradoHa = l => Math.floor((Date.now() - new Date(l.ultima_interacao || l.ultimo_contato || l.criado_em).getTime()) / 864e5);
+  function listaL(ti, L) { palco('<h2>' + esc(ti) + '</h2><p class="sub">' + pl(L.length, 'lead', 'leads') + ', entre os que já estão carregados no CRM. Toque para abrir.</p><div class="vv-k">' + L.slice(0, 40).map(l => '<button type="button" class="vv-li" data-l="' + esc(l.id) + '"><span><b>' + esc(nomeL(l)) + '</b><br><small>' + esc(l.status || '') + (l.origem ? ' · ' + esc(l.origem) : '') + '</small></span><small>' + (paradoHa(l) > 0 ? pl(paradoHa(l), 'dia', 'dias') + ' sem contato' : 'contato hoje') + '</small></button>').join('') + '</div>'); $('#vv-cam').querySelectorAll('[data-l]').forEach(b => b.onclick = () => { const l = (typeof leads !== 'undefined' ? leads : []).find(x => String(x.id) === b.dataset.l); fechar(); if (l && typeof editLead === 'function') editLead(l.id); }); }
+  async function rLeads(t) {
+    const L = typeof leads !== 'undefined' && Array.isArray(leads) ? leads : [], q = nz(t), ab = L.filter(l => !FIM.includes(l.status));
+    if (!L.length) return diz('Ainda não há leads carregados. Abra a tela de Leads e tente de novo.');
+    if (/parad|esquecid|sem contato|atrasad/.test(q)) { const p = ab.filter(l => paradoHa(l) >= 3).sort((a, b) => paradoHa(b) - paradoHa(a)); listaL('Leads parados há 3 dias ou mais', p); return diz(p.length ? pl(p.length, 'lead está parado', 'leads estão parados') + ' há 3 dias ou mais. O mais antigo é ' + nomeL(p[0]) + ', há ' + pl(paradoHa(p[0]), 'dia', 'dias') + '.' : 'Nenhum lead parado há 3 dias ou mais.'); }
+    if (/propost/.test(q)) { const p = L.filter(l => l.status === 'Proposta Enviada').sort((a, b) => paradoHa(b) - paradoHa(a)); listaL('Propostas em aberto', p); return diz(pl(p.length, 'proposta', 'propostas') + ' em aberto, somando ' + R(p.reduce((s, l) => s + Number(l.valor_oportunidade || 0), 0)) + '.'); }
+    if (/resumo|como esta|hoje|geral|panorama/.test(q)) {
+      const h = L.filter(l => dia(l.criado_em) === dia(new Date())).length, p = ab.filter(l => paradoHa(l) >= 3).length, por = {}; ab.forEach(l => por[l.status || 'Sem etapa'] = (por[l.status || 'Sem etapa'] || 0) + 1);
+      palco('<h2>Resumo dos leads</h2><p class="sub">Entre os leads já carregados no CRM.</p><div class="vv-kp">' + [['Chegaram hoje', h], ['Em aberto', ab.length], ['Parados há 3 dias ou mais', p], ['Valor em aberto', R(ab.reduce((s, l) => s + Number(l.valor_oportunidade || 0), 0))]].map(x => '<div class="vv-i"><span>' + x[0] + '</span><b>' + x[1] + '</b></div>').join('') + '</div><div class="vv-k">' + Object.entries(por).sort((a, b) => b[1] - a[1]).map(x => '<div class="vv-i"><span>' + esc(x[0]) + '</span><b>' + x[1] + '</b></div>').join('') + '</div>');
+      return diz(pl(h, 'lead chegou', 'leads chegaram') + ' hoje. Há ' + ab.length + ' em aberto e ' + pl(p, 'parado.', 'parados.'));
+    }
+    const termo = q.replace(/^(abr\w+|busc\w+|procur\w+|mostr\w+|encontr\w+)\s+(o |a )?(lead )?/, '').trim(), a = termo.length > 1 ? L.filter(l => nz(l.nome).includes(termo) || (/\d{4}/.test(termo) && String(l.telefone || '').replace(/\D/g, '').includes(termo.replace(/\D/g, '')))) : [];
+    if (a.length) { listaL('Resultado para "' + termo + '"', a); return diz('Encontrei ' + a.length + '. Toque para abrir.'); }
+    diz('Não encontrei. Posso mostrar o resumo, os parados, as propostas ou buscar um lead pelo nome.');
+  }
+
+  /* ---------- Estúdio: usa os botões e a pauta que já existem ---------- */
+  async function rEstudio(t, vez) {
+    const q = nz(t), bot = k => { const b = document.querySelector('#st-corpo [data-st="' + k + '"]'); if (!b) return diz('Abra o Estúdio de Conteúdo e tente de novo.'); fechar(); b.click(); };
+    if (/analis|concorrent/.test(q)) return bot('analisar'); if (/cri\w+|ger\w+|pauta nova/.test(q)) return bot('gerar');
+    palco('<h2>Carregando a pauta</h2>'); const d = await chamarWa('ct_painel', {}); if (vez !== V.vez) return; const p = (d.pauta || []).filter(x => ['revisar', 'erro'].includes(x.status));
+    palco('<h2>Esperando a sua aprovação</h2><p class="sub">Só vai ao ar o que você aprovar no Estúdio.</p><div class="vv-k">' + (p.length ? p.map(x => '<div class="vv-i' + (x.status === 'erro' ? ' falta' : '') + '"><span>' + esc(x.data) + (x.hora ? ' · ' + esc(x.hora) : '') + (x.status === 'erro' ? ' · erro: ' + esc(x.erro) : '') + '</span><b>' + esc(x.tema || x.gancho) + '</b></div>').join('') : '<div class="vv-i"><b>Nada pendente.</b></div>') + '</div>');
+    diz(p.length ? pl(p.length, 'conteúdo espera', 'conteúdos esperam') + ' a sua revisão.' : 'Não há conteúdo esperando aprovação.');
+  }
+
+  /* ---------- Contabilidade: lê o mês aberto na tela ---------- */
+  async function rContab(t) {
+    const C = window.AAC; if (!C || !C.S || !C.S.pronto || !C.calcDRE) return diz('Abra a Contabilidade, espere carregar o mês e pergunte de novo.');
+    const r = C.calcDRE(), linhas = /despes|gast|saida/.test(nz(t)) ? [['Custos dos serviços', r.cust], ['Marketing', r.mkt], ['Despesas administrativas', r.adm], ['Despesas financeiras', r.fin]] : [['Receita bruta', r.rb], ['Impostos', r.tot('Impostos sobre a receita')], ['Receita líquida', r.rl], ['Custos dos serviços', r.cust], ['Marketing', r.mkt], ['Despesas administrativas', r.adm], ['Despesas financeiras', r.fin], ['Resultado', r.res]];
+    palco('<h2>Mês ' + esc(C.S.mes.split('-').reverse().join('/')) + '</h2><p class="sub">Calculado com os lançamentos registrados no CRM. Confira com o contador antes de decidir.</p><div class="vv-kp">' + linhas.map(x => '<div class="vv-i"><span>' + x[0] + '</span><b>' + R(x[1]) + '</b></div>').join('') + '</div>');
+    diz(/despes|gast|saida/.test(nz(t)) ? 'Custos e despesas somam ' + R(linhas.reduce((s, x) => s + Number(x[1] || 0), 0)) + '.' : 'O resultado do mês está em ' + R(r.res) + ', com receita bruta de ' + R(r.rb) + '.');
+  }
+
+  /* ---------- Campanhas ---------- */
+  async function rAds(t, vez) {
+    if (/mont|cri|nova|anunci|lanc|faz/.test(nz(t)) && !/como est/.test(nz(t))) return montar();
+    palco('<h2>Analisando as campanhas</h2><p class="sub">Lendo os números reais do CRM e das plataformas.</p>'); const r = await chamarWa('int_analista', { pergunta: t, historico: [], dias: 7 }); if (vez !== V.vez) return;
+    palco('<h2>Análise</h2><div class="vv-i" style="white-space:pre-line">' + esc(r.texto || 'Sem resposta') + '</div>'); diz(r.acoes && r.acoes.length ? 'A análise está na tela, com ' + pl(r.acoes.length, 'ação proposta', 'ações propostas') + '. Para aprovar, use o Analista.' : 'A análise está na tela.');
+  }
+  const CAN = [['meta', 'Instagram e Facebook, com WhatsApp'], ['meta_form', 'Instagram e Facebook, com formulário'], ['google', 'Pesquisa do Google'], ['youtube', 'YouTube']];
+  function montar() {
+    const M = window.aaAnuncios; if (!M || !M.previa) return diz('O Gestor de Tráfego ainda está carregando. Tente de novo em instantes.');
+    const F = V.fluxo = { bp: null, i: 0, feito: {}, vez: V.vez }; V.ocupado = false;
+    const P = [
+      { k: 'canal', q: 'Onde o anúncio vai aparecer?', ch: () => CAN.map(x => x[1]), r: t => { const q = nz(t), c = /youtube|video/.test(q) ? 'youtube' : /google|pesquis|busca/.test(q) ? 'google' : /formul/.test(q) ? 'meta_form' : /insta|face|meta|whats/.test(q) ? 'meta' : ''; if (!c) return 'Escolha Instagram e Facebook, Google ou YouTube.'; F.bp = M.novoBp(c, 't1'); } },
+      { k: 'publico', q: 'Para qual público?', ch: () => Object.values(M.MODELOS).map(m => m.nome), r: t => { const q = nz(t), e = Object.entries(M.MODELOS), a = e.find(x => nz(x[1].nome) === q) || (/\b2\b|segund|transic/.test(q) ? e[1] : /\b1\b|primeir/.test(q) ? e[0] : null); if (!a) return 'Escolha uma das opções.'; F.bp = M.novoBp(F.bp.canal_ui, a[0]); } },
+      { k: 'local', q: 'Em que região? Diga os estados ou "Brasil inteiro".', ch: () => ['Brasil inteiro'], r: t => { F.bp.estados = /brasil|todo|inteiro/.test(nz(t)) ? [] : t.split(/,| e /).map(s => s.trim()).filter(Boolean); } },
+      { k: 'verba', q: 'Quanto por dia, em reais?', ch: () => [30, 50, F.bp.orcamento_diario].map(v => 'R$ ' + v), r: t => { const m = t.replace(/\.(?=\d{3})/g, '').match(/\d+(,\d+)?/), v = m ? Number(m[0].replace(',', '.')) : 0; if (v < 6) return 'O mínimo é R$ 6 por dia.'; F.bp.orcamento_diario = v; } },
+      { k: 'texto', q: 'Uso os textos prontos ou você quer dizer o texto principal?', ch: () => ['Usar os textos prontos'], r: t => { if (/pront|usar|sim/.test(nz(t)) && t.length < 40) return; const g = F.bp.canal !== 'meta', lim = g ? 90 : 600; if (t.length > lim) return 'Esse texto passou de ' + lim + ' caracteres. Pode encurtar?'; if (M.proibidas.test(t)) return 'Esse texto promete vaga, contratação ou aprovação, e as plataformas reprovam. Pode reescrever?'; if (g) F.bp.descricoes[0] = t; else F.bp.textos[0] = t; } },
+      { k: 'form', se: () => F.bp.formato === 'formulario', q: 'Qual é o ID do formulário da Página?', ch: () => [], r: t => { if (!/^\d{6,}$/.test(t.trim())) return 'O ID tem só números. Ele fica na Página, em Formulários.'; F.bp.form_id = t.trim(); } },
+      { k: 'midia', se: () => F.bp.canal !== 'google', q: '', ch: () => F.bp.canal === 'meta' ? [{ t: 'Enviar imagem', p: 1, f: () => $('#vv-arq').click() }] : [], r: t => { if (F.bp.canal === 'meta') return 'Preciso da imagem do anúncio. Toque em Enviar imagem (JPG ou PNG, até 4 MB).'; if (!/(?:v=|youtu\.be\/|shorts\/|embed\/)[\w-]{11}/.test(t)) return 'Cole o link do vídeo no YouTube.'; F.bp.youtube_url = t.trim(); } },
+    ];
+    const quadro = foco => {
+      const b = F.bp, val = { canal: b && (CAN.find(x => x[0] === b.canal_ui) || [])[1], publico: b && M.MODELOS[b.trilha].nome, local: b && (b.estados && b.estados.length ? b.estados.join(', ') : 'Brasil inteiro'), verba: b && R(b.orcamento_diario) + ' por dia', texto: b && (b.canal === 'meta' ? b.textos[0] : b.descricoes[0]), form: b && b.form_id, midia: b && (b.imagem_base64 ? 'Imagem recebida' : b.youtube_url) }, rot = { canal: 'Canal', publico: 'Público', local: 'Região', verba: 'Verba', texto: 'Texto', form: 'Formulário', midia: b && b.canal === 'youtube' ? 'Vídeo do YouTube' : 'Imagem' };
+      $('#vv-cam').innerHTML = '<h2>' + (F.bp ? esc(F.bp.nome) : 'Nova campanha') + '</h2><p class="sub">Vai ser criada pausada. Nada é cobrado até você ativar.</p><div class="vv-gr"><div class="vv-k">' + P.filter(p => !p.se || (F.bp && p.se())).map(p => '<div class="vv-i' + (F.feito[p.k] ? '' : ' v') + (p.k === foco ? ' f' : '') + '" data-k="' + p.k + '"><span>' + rot[p.k] + '</span><b>' + (F.feito[p.k] ? esc(String(val[p.k] || '').length > 170 ? String(val[p.k]).slice(0, 170) + '…' : val[p.k] || '') : 'Falta responder') + '</b></div>').join('') + '<div class="vv-i v" data-k="fim"><span>Checagem</span><b id="vv-chk">Depois das respostas</b></div></div><div data-k="previa">' + (F.bp ? M.previa(F.bp) : '') + '</div></div>';
+      camera(foco ? $('#vv-cam [data-k="' + foco + '"]') : null);
+    };
+    const perg = () => { while (P[F.i] && P[F.i].se && !P[F.i].se()) F.i++; const p = P[F.i]; if (!p) return revisar(); quadro(p.k); chips(p.ch()); diz(p.q || (F.bp.canal === 'meta' ? 'Agora preciso da imagem do anúncio. Envie um JPG ou PNG de até 4 MB.' : 'Cole o link do vídeo no YouTube.')); };
+    F.passa = async k => { F.feito[k] = 1; const vez = F.vez; V.ocupado = true; quadro(k); await espera(700); if (vez !== V.vez) return; camera($('#vv-cam [data-k="previa"]')); await espera(800); if (vez !== V.vez) return; V.ocupado = false; F.i++; perg(); };
+    F.resp = t => { const p = P[F.i]; if (!p) return diz('A campanha está pronta para criar. Use os botões.'); if (/^(cancelar|sair|parar)$/.test(nz(t))) { V.fluxo = null; chips(AREAS.anuncios.ch); return diz('Montagem cancelada. Nada foi criado.'); } const e = p.r(t); if (e) return diz(e); F.passa(p.k); };
+    const revisar = async () => {
+      const b = F.bp, l = b.canal === 'google' ? [30, 90] : b.canal === 'youtube' ? [40, 90] : [40, 600], er = M.proibidas.test([...b.textos, ...b.titulos, ...b.descricoes, b.nome].join(' ')) ? 'Há promessa proibida nos textos.' : b.titulos.some(t => t.length > l[0]) || (b.canal !== 'meta' && b.descricoes.some(t => t.length > l[1])) ? 'Um título ou uma descrição passou do limite.' : '';
+      quadro('fim'); const c = $('#vv-chk'); c.textContent = er || 'Textos dentro das regras e limites'; await espera(900); if (F.vez !== V.vez) return; camera(null);
+      const ed = { t: 'Ajustar no formulário', f: () => { M._A.bp = b; M._A.passo = er ? 3 : 4; fechar(); M.render(); const s = document.getElementById('ad-fabrica-sec'); if (s) s.scrollIntoView(); } };
+      if (er) { chips([ed]); return diz(er + ' Ajuste no formulário antes de criar.'); }
+      if (M._A.demo) { chips([ed]); return diz('Você está nos dados de exemplo. Saia deles para criar de verdade.'); }
+      chips([{ t: 'Criar campanha pausada', p: 1, f: criar }, ed]); diz('Está tudo pronto: ' + R(b.orcamento_diario) + ' por dia, no ' + (CAN.find(x => x[0] === b.canal_ui) || [])[1] + '. Posso criar? Ela nasce pausada.');
+    };
+    const criar = async bt => {
+      if (V.ocupado) return; V.ocupado = true; bt.disabled = true; const c = $('#vv-chk'), vez = F.vez, vivo = () => vez === V.vez; est('pensando'); camera($('#vv-cam [data-k="fim"]'));
+      try {
+        if (F.bp.canal !== 'meta') { c.textContent = 'Validando no Google'; await chamarWa('ads_validar', { blueprint: F.bp }); }
+        if (!vivo()) return; c.textContent = 'Criando na plataforma'; await chamarWa('ads_criar', { blueprint: F.bp });
+        M._A.dados = null; M.abrir(); if (!vivo()) return; c.textContent = 'Criada e pausada'; c.closest('.vv-i').classList.remove('v'); V.fluxo = null; chips([{ t: 'Ver e ativar na tabela', p: 1, f: fechar }, 'Montar campanha']); diz('Campanha criada e pausada. Revise e ative na tabela quando quiser.');
+      } catch (e) { if (!vivo()) return; c.textContent = 'Não criada'; bt.disabled = false; diz('A plataforma recusou: ' + (e.message || e)); }
+      finally { if (vivo()) { V.ocupado = false; setTimeout(() => vivo() && camera(null), 900); } }
+    };
+    perg();
+  }
+  function imagem(f) {
+    const F = V.fluxo; if (!F || !F.bp || V.ocupado) return; if (!/^image\/(png|jpeg)$/.test(f.type)) return diz('Aqui preciso de uma imagem JPG ou PNG.'); if (f.size > 4 * 1048576) return diz('A imagem passou de 4 MB. Envie uma menor.');
+    const r = new FileReader(); r.onload = () => { F.bp.imagem_base64 = r.result; bolha(f.name, true); F.passa('midia'); }; r.onerror = () => diz('Não consegui ler a imagem. Tente de novo.'); r.readAsDataURL(f);
+  }
+
+  /* ---------- entrada em cada tela ---------- */
+  function barras() {
+    if (typeof user === 'undefined' || !user) return;
+    for (const [k, a] of Object.entries(AREAS)) { const p = document.getElementById('page-' + a.pg); if (!p || (a.adm && !admin()) || p.querySelector(':scope > .vv-bar')) continue; const b = document.createElement('button'); b.type = 'button'; b.className = 'vv-bar'; b.innerHTML = '<i></i><span><b>Fale com ' + (k === 'leads' ? 'os seus leads' : k === 'anuncios' ? 'o gestor de campanhas' : k === 'estudio' ? 'o Estúdio' : 'a Contabilidade') + '</b><small>' + esc(a.s) + '</small></span>'; b.onclick = () => abrir(k); p.prepend(b); }
+  }
+  setInterval(barras, 1500); barras(); window.aaVivo = { abrir, fechar, _V: V };
+})();
+</script>
 </body>
 </html>
