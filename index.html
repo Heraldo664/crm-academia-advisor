@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.3'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.4'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -26268,7 +26268,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
     if (!S.aba || (!admin() && S.aba !== 'inspetor')) S.aba = admin() ? 'geral' : 'inspetor';
     if (d.erro) { c.innerHTML = '<div class="rt-c">Não consegui carregar: ' + esc(d.erro) + ' <button class="rt-b sm" data-rt="recarregar">Tentar de novo</button><p class="rt-sub">Se aparecer erro de tabela, rode o arquivo 65_rastreamento.sql no Supabase.</p></div>'; ligar(c); return; }
     const pr = d.primeira_resposta || {};
-    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
+    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['ligacoes', 'Ligações'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
     c.innerHTML = '<section class="rt-hero"><div class="rt-top"><div><h1>Rastreamento e Vendas</h1><p>De onde vem cada conversa, quais viram venda e o que volta para a Meta e o Google otimizarem por quem compra.</p></div>' +
       (admin() ? '<div class="rt-per">' + [7, 30, 90].map(n => '<button data-rt="dias" data-v="' + n + '" class="' + (S.dias === n ? 'on' : '') + '">' + n + ' dias</button>').join('') + '</div>' : '') + '</div>' +
       (admin() ? '<div class="rt-kpis">' +
@@ -26294,6 +26294,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
       if (S.aba === 'claude') return claude(a);
       if (S.aba === 'site') return await aaMais.site(a);
       if (S.aba === 'parceiros') return await aaMais.parceiros(a);
+      if (S.aba === 'ligacoes') return await aaMais.ligacoes(a);
     } catch (e) { a.innerHTML = '<div class="rt-c">Não deu: ' + esc(e.message) + '</div>'; }
   }
   function geral(a, d) {
@@ -26653,6 +26654,13 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
 .m7fs{border:1px solid #D6E3EF;border-radius:14px;padding:12px 16px;margin:14px 0;display:grid;gap:10px;font-size:15px}.m7fs legend{font-weight:800;padding:0 6px}.m7fs label{display:flex;gap:9px;align-items:center}.m7k{display:flex;flex-wrap:wrap;gap:8px 18px;padding-left:26px;max-height:170px;overflow:auto}.m7o{margin-top:16px;padding:16px;border-radius:14px;background:#ECFDF3;border:1px solid #86EFAC}.m7o p{margin:4px 0 0}
 @media(max-width:600px){.m7p{grid-template-columns:1fr}.m7l>div{grid-template-columns:1fr;gap:5px}.fl-f #fl-nome{width:100%}}
 .m7n svg{color:#fff!important;stroke:#fff!important}.m7n svg *{stroke:#fff!important}.m7fs,.m7o,.m7x{min-width:0}#m7-pr .rt-f>*{min-width:0}#m7-pr select,#m7-pr input.rt-in{width:100%}@media(max-width:600px){#m7-pr .rt-f{grid-template-columns:1fr}.m7k{padding-left:8px}.m7o .rt-copy{flex-wrap:wrap}.m7o code{flex:1 1 100%}}
+
+.lig-h{display:flex;justify-content:space-between;gap:12px;align-items:center;flex-wrap:wrap}
+.rt-tag{font-size:13px;font-weight:700;padding:3px 10px;border-radius:999px;white-space:nowrap}
+.rt-tag.on{background:#DCFCE7;color:#166534}.rt-tag.off{background:#EEF2F7;color:#5B6B84}
+.lig-f{margin-top:12px}.lig-f summary{cursor:pointer;font-weight:700;color:#1F5CF5}
+.lig-l{display:block;font-size:14px;margin:10px 0 0;font-weight:600}.lig-l input{display:block;width:100%;margin-top:4px;padding:9px 11px;border:1px solid #C5D1E4;border-radius:9px;font:inherit}
+.lig-r{font-size:14px;margin:8px 0 0;overflow-wrap:anywhere}
 </style>
 <script>
 /* v7.3 · filtros salvos, teste guiado do site e painel do parceiro */
@@ -26724,6 +26732,35 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
       a.innerHTML = '<div class="rt-c"><h3>Novo painel para parceiro</h3><p class="rt-sub">A pessoa abre um endereço secreto, sem senha, e vê só totais: conversas, agendamentos e vendas. Nenhum nome, telefone ou mensagem aparece.</p><form id="m7-pr"><div class="rt-f"><label>Nome do parceiro<input class="rt-in" name="nome" required maxlength="60" placeholder="Agência Exemplo"></label><label>Vale por<select class="rt-in" name="dias"><option value="30">30 dias</option><option value="90" selected>90 dias</option><option value="180">6 meses</option><option value="365">1 ano</option></select></label></div><fieldset class="m7fs"><legend>O que ele pode ver</legend><label><input type="radio" name="alc" value="links" checked> Só os resultados dos links escolhidos</label><div class="m7k">' + ((x.links || []).map(l => '<label><input type="checkbox" name="lk" value="' + l.id + '"> ' + esc(l.nome) + '</label>').join('') || '<span class="rt-sub">Você ainda não criou links rastreáveis.</span>') + '</div><label><input type="radio" name="alc" value="tudo"> Os totais de toda a Academia</label><label><input type="checkbox" name="receita"> Mostrar também a receita em reais</label></fieldset><button class="rt-b a">Criar painel</button></form>'
         + (T.novo ? '<div class="m7o" role="status"><b>Painel criado para ' + esc(T.novo.parceiro.nome) + '.</b><p>Copie agora: por segurança, este endereço não aparece de novo.</p><div class="rt-copy"><code>' + esc(T.novo.url) + '</code><button class="rt-b sm" data-m7="copiar-pr">Copiar</button></div></div>' : '') + '</div>'
         + '<div class="rt-c"><h3>Painéis criados</h3>' + (L.length ? '<div style="overflow-x:auto"><table class="rt-t"><tr><th>Parceiro</th><th>Vê</th><th>Vale até</th><th>Último acesso</th><th></th></tr>' + L.map(p => { const f = p.revogado ? 'Desligado' : new Date(p.expira_em) < new Date() ? 'Vencido' : ''; return '<tr><td><b>' + esc(p.nome) + '</b></td><td>' + (p.links.length ? p.links.map(i => esc(lk[i] || 'link apagado')).join(', ') : 'Toda a Academia') + (p.receita ? ', com receita' : '') + '</td><td>' + (f || new Date(p.expira_em).toLocaleDateString('pt-BR')) + '</td><td>' + D(p.visto_em) + '</td><td>' + (f ? '' : '<button class="rt-b r sm" data-m7="revogar" data-i="' + esc(p.id) + '">Desligar</button>') + '</td></tr>'; }).join('') + '</table></div>' : '<div class="rt-vazio">Nenhum painel ainda.</div>') + '</div>';
+    },
+    async ligacoes(a) {
+      if (!admin()) { a.innerHTML = '<div class="rt-c rt-vazio">Só o admin configura as ligações.</div>'; return; }
+      a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>';
+      try { T.lig = (await api('lig_estado')).servicos || {}; } catch (e) { a.innerHTML = '<div class="rt-c rt-vazio">' + esc(e.message) + '</div>'; return; }
+      aaMais.ligacoesPinta(a);
+    },
+    ligacoesPinta(a) {
+      const s = T.lig || {};
+      const campos = { ia: [['chave', 'Chave da Anthropic (começa com sk-ant-)', 'password']], meta: [['chave', 'Token do usuário do sistema', 'password'], ['segredo', 'Chave secreta do aplicativo (opcional)', 'password']], google: [['client_id', 'ID do cliente OAuth', 'text'], ['client_secret', 'Segredo do cliente', 'password'], ['refresh', 'Refresh token', 'password'], ['customer', 'ID da conta (só números)', 'text'], ['dev', 'Token de desenvolvedor (opcional)', 'password']], muse: [['chave', 'Chave do Muse (começa com LLM_)', 'password']], email: [['chave', 'Chave do Resend (começa com re_)', 'password']], voz: [['chave', 'Chave da ElevenLabs', 'password']] };
+      const nomes = { ia: ['Inteligência artificial', 'Responde e escreve pela academia.'], meta: ['WhatsApp, Instagram e anúncios', 'Uma chave da Meta liga o número, a conta de anúncios, a Página e o Instagram.'], google: ['Google Ads e YouTube', 'Informe o cliente OAuth e o refresh token.'], muse: ['Muse (vídeos e imagens)', 'Cria os criativos dos anúncios.'], email: ['E-mail pelo Resend', 'Envia e-mails pela academia.'], voz: ['Voz (ElevenLabs)', 'Dá voz às ligações e áudios.'] };
+      const det = k => { const x = s[k] || {}; if (k === 'meta' && x.ligado) return [x.numero ? 'número final ' + x.numero : 'número não encontrado', x.conta ? 'conta ' + x.conta : '', x.ig ? 'Instagram ligado' : ''].filter(Boolean).join(' · '); if (k === 'google' && x.conta) return 'conta ' + x.conta; return ''; };
+      const card = k => { const x = s[k] || {}, on = !!x.ligado, d = det(k);
+        return '<div class="rt-c" data-serv="' + k + '"><div class="lig-h"><div><h3 style="margin:0">' + nomes[k][0] + '</h3><p class="rt-sub" style="margin:4px 0 0">' + nomes[k][1] + '</p></div><span class="rt-tag ' + (on ? 'on' : 'off') + '">' + (on ? 'Ligada' : 'Desligada') + '</span></div>'
+          + (d ? '<p class="rt-sub">' + esc(d) + '</p>' : '')
+          + '<details class="lig-f"' + (on ? '' : ' open') + '><summary>' + (on ? 'Trocar chave' : 'Ligar') + '</summary><form data-lig="' + k + '" autocomplete="off">'
+          + campos[k].map(c => '<label class="lig-l">' + c[1] + '<input name="' + c[0] + '" type="' + c[2] + '" autocomplete="off" spellcheck="false"></label>').join('')
+          + '<div class="rt-row" style="margin-top:10px"><button type="submit" class="rt-b a">' + (on ? 'Salvar' : 'Ligar') + '</button>' + (on ? '<button type="button" class="rt-b" data-desliga="' + k + '">Desligar</button>' : '') + '</div></form></details><p class="lig-r" role="status"></p></div>';
+      };
+      a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Ligações</h3><p class="rt-sub" style="margin:0">Cole uma chave por serviço. O CRM testa, descobre o resto e guarda com segurança no servidor — as chaves não voltam para a tela. A conferência diária religa o que cair.</p></div>'
+        + ['ia', 'meta', 'google', 'muse', 'email', 'voz'].map(card).join('')
+        + '<div class="rt-c"><h3 style="margin:0 0 4px">Ligação por número comum (Twilio)</h3><p class="rt-sub" style="margin:0">Fica no botão de ligar do lead: lá a conta da Twilio é validada e guardada no próprio CRM.</p></div>';
+      a.querySelectorAll('form[data-lig]').forEach(f => f.onsubmit = async ev => {
+        ev.preventDefault(); const k = f.dataset.lig, c = {}; f.querySelectorAll('input').forEach(i => c[i.name] = i.value);
+        const r = f.closest('[data-serv]').querySelector('.lig-r'), btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Conferindo…'; r.style.color = '#B91C1C'; r.textContent = '';
+        try { const x = await api('lig_salvar', { servico: k, campos: c }); if (x.aviso && x.aviso.length) { aviso('Ligado, com avisos.'); } else aviso('Ligado.'); T.lig = (await api('lig_estado')).servicos || {}; aaMais.ligacoesPinta(a); if (x.aviso && x.aviso.length) { const r2 = a.querySelector('[data-serv="' + k + '"] .lig-r'); if (r2) { r2.style.color = '#92400E'; r2.textContent = x.aviso.join(' '); } } }
+        catch (e) { btn.disabled = false; btn.textContent = (s[k] && s[k].ligado) ? 'Salvar' : 'Ligar'; r.textContent = e.message; }
+      });
+      a.querySelectorAll('[data-desliga]').forEach(b => b.onclick = async () => { const k = b.dataset.desliga; if (!confirm('Desligar ' + nomes[k][0] + '? A chave é apagada do servidor.')) return; await api('lig_remover', { servico: k }); T.lig = (await api('lig_estado')).servicos || {}; aaMais.ligacoesPinta(a); });
     }
   };
   const aba = () => $('#rt-aba'), vivo = k => window.aaRastreio && aaRastreio._S.aba === k && aba();
