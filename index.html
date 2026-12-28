@@ -2165,7 +2165,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
           </div>
           <div class="pb-sub-body">
 <p>Dominar o mapa de certificações do mercado financeiro é obrigatório — mas o ponto mais estratégico não é saber quais substituíram quais. É saber comunicar algo que o lead muitas vezes ainda não entendeu: ter a certificação não é suficiente para ser aprovado. O mercado evoluiu. Os bancos exigem muito mais do que o certificado. Exigem domínio prático — e é exatamente isso que a Academia Advisor oferece.</p>
-<p>Quando um lead menciona que tem CPA-20 ou CEA, ele está desatualizado e, mais importante, acreditando que a certificação é o principal diferencial. Corrija esse raciocínio com autoridade e use o momento para mostrar que a nossa formação resolve o que a certificação nunca vai resolver.</p>
+<p>Quando um lead menciona que tem uma certificação antiga ou básica, ele está desatualizado e, mais importante, acreditando que a certificação é o principal diferencial. Corrija esse raciocínio com autoridade e use o momento para mostrar que a nossa formação resolve o que a certificação nunca vai resolver.</p>
 <table>
 <colgroup>
 <col style="width: 33%" />
@@ -2180,17 +2180,17 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
 </tr>
 <tr class="even">
 <td>CPA (base — entrada no mercado)</td>
-<td>CPA-10</td>
+<td>—</td>
 <td>Atuação em agências, produtos básicos de investimento</td>
 </tr>
 <tr class="odd">
 <td>C-PRO R (Renda Variável)</td>
-<td>CPA-20</td>
+<td>—</td>
 <td>Assessoria em renda variável, fundos e derivativos</td>
 </tr>
 <tr class="even">
 <td>C-PRO I (Investimentos)</td>
-<td>CEA</td>
+<td>—</td>
 <td>Planejamento de investimentos e gestão de carteiras</td>
 </tr>
 <tr class="odd">
@@ -2211,7 +2211,7 @@ As oportunidades não somem no mercado financeiro; elas mudam de mãos. Elas vã
 </colgroup>
 <tbody>
 <tr class="odd">
-<td><strong>QUANDO O LEAD MENCIONAR CPA-20 OU CEA — USE ESSE MOMENTO</strong></td>
+<td><strong>QUANDO O LEAD MENCIONAR UMA CERTIFICAÇÃO ANTIGA OU BÁSICA — USE ESSE MOMENTO</strong></td>
 </tr>
 <tr class="even">
 <td><p><em>"Sim, você tem a certificação — e isso é importante. Mas deixa eu te contar algo que muda muito a perspectiva: a certificação abre a porta da entrevista, mas não garante a aprovação. O banco avalia muito mais do que o certificado. Ele avalia como você pensa em situações reais, como você explica um produto sob pressão, como você argumenta com um cliente insatisfeito. Isso não está em nenhuma certificação — e é exatamente o que a gente trabalha."</em></p>
@@ -7359,7 +7359,7 @@ window.__initGuiaMentor = init;
     <div class="modal-title" id="programa-modal-title">Novo Programa</div>
     <div class="field"><label>Nome do Programa</label><input id="prog-nome" placeholder="Ex: Formação Banker &amp; Advisor"></div>
     <div class="field"><label>Preço (R$)</label><input id="prog-preco" type="number" min="0" placeholder="Ex: 2997"></div>
-    <div class="field"><label>Descrição curta (opcional)</label><input id="prog-desc" placeholder="Ex: 6 meses · CPA-20"></div>
+    <div class="field"><label>Descrição curta (opcional)</label><input id="prog-desc" placeholder="Ex: 6 meses · C-PRO"></div>
     <input type="hidden" id="prog-id">
     <div id="prog-err" class="err"></div>
     <div class="modal-actions">
@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.9'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.10'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -24363,8 +24363,8 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       + (lista.length ? '<div class="mk-scroll"><table class="mk-t"><thead><tr><th>Campanha</th><th class="n">Gasto no mês</th><th class="n">Leads</th><th class="n">Consultorias</th><th class="n">Matrículas</th><th class="n">Custo/lead</th><th class="n">Custo/consultoria</th><th class="n">Custo/matrícula</th><th class="n">Retorno</th><th>Ação sugerida</th></tr></thead><tbody>' + linhas + '</tbody></table></div>' : '<div class="mk-aviso b">Nenhum lead neste mês ainda.</div>')
       + '<div class="mk-sec">Estratégia dos 3 canais</div><div class="mk-sub">Público: quem quer entrar no banco, agentes de negócios e gerentes que buscam promoção ou migrar para Gerente Alta Renda e Especialista de Investimentos.</div>'
       + '<div class="mk-g mk-g3">'
-      + '<div class="mk-c"><span class="mk-tag g">Prioridade 1</span><h3>Meta (Instagram e Facebook)</h3><p><b>Formato:</b> anúncio que abre conversa no WhatsApp (clique para WhatsApp). A Bia responde em minutos e o CRM registra de qual anúncio o lead veio.</p><h4>PÚBLICOS</h4><ul><li>Interesses: mercado financeiro, investimentos, CPA-20, CPA-10, C-PRO, bancos (Itaú, Bradesco, Santander, BB, Caixa, XP, BTG).</li><li>Semelhantes (1%) a quem agendou consultoria e a quem se matriculou.</li><li>Remarketing: quem assistiu 50% dos vídeos e quem visitou o site nos últimos 30 dias.</li></ul><h4>ÂNGULOS DE CRIATIVO</h4><ul><li>Prova: depoimento de aluno contratado ou promovido (vídeo curto).</li><li>Dor: "faz entrevista e não passa" ou "tem CPA e ninguém chama".</li><li>Caminho: de Agente de Negócios a Especialista de Investimentos.</li></ul><h4>META</h4><p>Custo por conversa iniciada e custo por consultoria agendada.</p></div>'
-      + '<div class="mk-c"><span class="mk-tag a">Prioridade 2 · aguardando a conta</span><h3>Google (pesquisa)</h3><p><b>Formato:</b> anúncio de pesquisa → página → chat de diagnóstico → Bia. Pega quem já está procurando.</p><h4>PALAVRAS-CHAVE (exemplos)</h4><ul><li>como ser especialista de investimentos · vaga gerente alta renda</li><li>como ser gerente de banco · entrevista banco perguntas</li><li>CPA-20 vaga banco · curso para trabalhar em banco</li></ul><h4>EVITAR (negativas)</h4><ul><li>grátis, concurso, apostila, pdf, estágio, salário (quando não for o foco)</li></ul><h4>META</h4><p>Custo por diagnóstico concluído e por consultoria.</p></div>'
+      + '<div class="mk-c"><span class="mk-tag g">Prioridade 1</span><h3>Meta (Instagram e Facebook)</h3><p><b>Formato:</b> anúncio que abre conversa no WhatsApp (clique para WhatsApp). A Bia responde em minutos e o CRM registra de qual anúncio o lead veio.</p><h4>PÚBLICOS</h4><ul><li>Interesses: mercado financeiro, investimentos, C-PRO, CFP, bancos (Itaú, Bradesco, Santander, BB, Caixa, XP, BTG).</li><li>Semelhantes (1%) a quem agendou consultoria e a quem se matriculou.</li><li>Remarketing: quem assistiu 50% dos vídeos e quem visitou o site nos últimos 30 dias.</li></ul><h4>ÂNGULOS DE CRIATIVO</h4><ul><li>Prova: depoimento de aluno contratado ou promovido (vídeo curto).</li><li>Dor: "faz entrevista e não passa" ou "tem CPA e ninguém chama".</li><li>Caminho: de Agente de Negócios a Especialista de Investimentos.</li></ul><h4>META</h4><p>Custo por conversa iniciada e custo por consultoria agendada.</p></div>'
+      + '<div class="mk-c"><span class="mk-tag a">Prioridade 2 · aguardando a conta</span><h3>Google (pesquisa)</h3><p><b>Formato:</b> anúncio de pesquisa → página → chat de diagnóstico → Bia. Pega quem já está procurando.</p><h4>PALAVRAS-CHAVE (exemplos)</h4><ul><li>como ser especialista de investimentos · vaga gerente alta renda</li><li>como ser gerente de banco · entrevista banco perguntas</li><li>curso para trabalhar em banco · como passar na entrevista do banco</li></ul><h4>EVITAR (negativas)</h4><ul><li>grátis, concurso, apostila, pdf, estágio, salário (quando não for o foco)</li></ul><h4>META</h4><p>Custo por diagnóstico concluído e por consultoria.</p></div>'
       + '<div class="mk-c"><span class="mk-tag">Prioridade 3</span><h3>LinkedIn</h3><p><b>Formato:</b> formulário de cadastro do próprio LinkedIn (Lead Gen) → CRM → Bia chama no WhatsApp.</p><h4>SEGMENTAÇÃO</h4><ul><li>Cargos: Agente de Negócios, Assistente de Negócios, Gerente PF, Gerente de Relacionamento, Caixa, Escriturário.</li><li>Empresas: bancos e cooperativas (Itaú, Bradesco, Santander, BB, Caixa, Sicredi, Sicoob).</li><li>Brasil, 22 a 40 anos.</li></ul><h4>META</h4><p>Custo por lead qualificado e por consultoria. É o canal mais caro: use para o público de promoção.</p></div>'
       + '</div>'
       + '<div class="mk-sec">Passo a passo das integrações</div><div class="mk-sub">Marque o que já foi feito. Chaves e tokens são cadastrados <b>só nos Secrets do Supabase</b> (Edge Functions → Secrets), nunca no chat.</div>'
@@ -26754,7 +26754,7 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
     async ligacoes(a) {
       if (!admin()) { a.innerHTML = '<div class="rt-c rt-vazio">Só o admin configura as ligações.</div>'; return; }
       a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>';
-      try { T.lig = (await api('lig_estado')).servicos || {}; } catch (e) { a.innerHTML = '<div class="rt-c rt-vazio">' + esc(e.message) + '</div>'; return; }
+      try { const le = await api('lig_estado'); T.lig = le.servicos || {}; T.vozCfg = le.voz_cfg || {}; } catch (e) { a.innerHTML = '<div class="rt-c rt-vazio">' + esc(e.message) + '</div>'; return; }
       aaMais.ligacoesPinta(a);
     },
     ligacoesPinta(a) {
@@ -26771,14 +26771,19 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
       };
       a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Ligações</h3><p class="rt-sub" style="margin:0">Cole uma chave por serviço. O CRM testa, descobre o resto e guarda com segurança no servidor — as chaves não voltam para a tela. A conferência diária religa o que cair.</p></div>'
         + ['ia', 'meta', 'google', 'muse', 'email', 'voz'].map(card).join('')
-        + '<div class="rt-c"><h3 style="margin:0 0 4px">Ligação por número comum (Twilio)</h3><p class="rt-sub" style="margin:0">Fica no botão de ligar do lead: lá a conta da Twilio é validada e guardada no próprio CRM.</p></div>';
+        + '<div class="rt-c"><h3 style="margin:0 0 4px">Ligação por número comum (Twilio)</h3><p class="rt-sub" style="margin:0">Fica no botão de ligar do lead: lá a conta da Twilio é validada e guardada no próprio CRM.</p></div>'
+        + '<div class="rt-c"><h3 style="margin:0 0 4px">Voz da Bia</h3><p class="rt-sub" style="margin:0 0 8px">Escolha a voz do ElevenLabs. Cole o ID da voz (na sua conta do ElevenLabs, em Voices, copie o Voice ID). Em branco usa a voz padrão. Precisa da chave do ElevenLabs ligada acima.</p>'
+        + '<label class="lig-l">ID da voz (ElevenLabs)<input id="vz-id" value="' + esc((T.vozCfg || {}).voz_bia_id || '') + '" placeholder="ex.: 21m00Tcm4TlvDq8ikWAM" autocomplete="off" spellcheck="false"></label>'
+        + '<label class="lig-l">Velocidade (0,7 a 1,2)<input id="vz-vel" type="number" step="0.01" min="0.7" max="1.2" value="' + ((T.vozCfg || {}).voz_velocidade || 1.04) + '"></label>'
+        + '<div class="rt-row" style="margin-top:8px"><button type="button" class="rt-b a" id="vz-salvar">Salvar voz</button></div><p class="lk-r0" id="vz-r" role="status"></p></div>';
+      const vzb = a.querySelector('#vz-salvar'); if (vzb) vzb.onclick = async () => { const r = a.querySelector('#vz-r'); vzb.disabled = true; vzb.textContent = 'Salvando…'; r.textContent = ''; try { const x = await api('voz_config', { voz_bia_id: a.querySelector('#vz-id').value, voz_velocidade: +a.querySelector('#vz-vel').value }); T.vozCfg = x.voz_cfg || T.vozCfg; r.style.color = '#166534'; r.textContent = 'Voz salva. Faça uma ligação de teste para ouvir.'; aviso('Voz salva'); } catch (e) { r.style.color = '#B91C1C'; r.textContent = e.message; } finally { vzb.disabled = false; vzb.textContent = 'Salvar voz'; } };
       a.querySelectorAll('form[data-lig]').forEach(f => f.onsubmit = async ev => {
         ev.preventDefault(); const k = f.dataset.lig, c = {}; f.querySelectorAll('input').forEach(i => c[i.name] = i.value);
         const r = f.closest('[data-serv]').querySelector('.lig-r'), btn = f.querySelector('button[type=submit]'); btn.disabled = true; btn.textContent = 'Conferindo…'; r.style.color = '#B91C1C'; r.textContent = '';
-        try { const x = await api('lig_salvar', { servico: k, campos: c }); if (x.aviso && x.aviso.length) { aviso('Ligado, com avisos.'); } else aviso('Ligado.'); T.lig = (await api('lig_estado')).servicos || {}; aaMais.ligacoesPinta(a); if (x.aviso && x.aviso.length) { const r2 = a.querySelector('[data-serv="' + k + '"] .lig-r'); if (r2) { r2.style.color = '#92400E'; r2.textContent = x.aviso.join(' '); } } }
+        try { const x = await api('lig_salvar', { servico: k, campos: c }); if (x.aviso && x.aviso.length) { aviso('Ligado, com avisos.'); } else aviso('Ligado.'); { const le = await api('lig_estado'); T.lig = le.servicos || {}; T.vozCfg = le.voz_cfg || {}; } aaMais.ligacoesPinta(a); if (x.aviso && x.aviso.length) { const r2 = a.querySelector('[data-serv="' + k + '"] .lig-r'); if (r2) { r2.style.color = '#92400E'; r2.textContent = x.aviso.join(' '); } } }
         catch (e) { btn.disabled = false; btn.textContent = (s[k] && s[k].ligado) ? 'Salvar' : 'Ligar'; r.textContent = e.message; }
       });
-      a.querySelectorAll('[data-desliga]').forEach(b => b.onclick = async () => { const k = b.dataset.desliga; if (!confirm('Desligar ' + nomes[k][0] + '? A chave é apagada do servidor.')) return; await api('lig_remover', { servico: k }); T.lig = (await api('lig_estado')).servicos || {}; aaMais.ligacoesPinta(a); });
+      a.querySelectorAll('[data-desliga]').forEach(b => b.onclick = async () => { const k = b.dataset.desliga; if (!confirm('Desligar ' + nomes[k][0] + '? A chave é apagada do servidor.')) return; await api('lig_remover', { servico: k }); { const le = await api('lig_estado'); T.lig = le.servicos || {}; T.vozCfg = le.voz_cfg || {}; } aaMais.ligacoesPinta(a); });
     },
     async linkedin(a) {
       a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>';
