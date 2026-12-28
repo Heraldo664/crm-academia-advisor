@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.7'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.8'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -26268,7 +26268,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
     if (!S.aba || (!admin() && S.aba !== 'inspetor')) S.aba = admin() ? 'geral' : 'inspetor';
     if (d.erro) { c.innerHTML = '<div class="rt-c">Não consegui carregar: ' + esc(d.erro) + ' <button class="rt-b sm" data-rt="recarregar">Tentar de novo</button><p class="rt-sub">Se aparecer erro de tabela, rode o arquivo 65_rastreamento.sql no Supabase.</p></div>'; ligar(c); return; }
     const pr = d.primeira_resposta || {};
-    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['ligacoes', 'Ligações'], ['linkedin', 'LinkedIn'], ['instagram', 'Instagram'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
+    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['ligacoes', 'Ligações'], ['linkedin', 'LinkedIn'], ['instagram', 'Instagram'], ['trafego', 'Tráfego'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
     c.innerHTML = '<section class="rt-hero"><div class="rt-top"><div><h1>Rastreamento e Vendas</h1><p>De onde vem cada conversa, quais viram venda e o que volta para a Meta e o Google otimizarem por quem compra.</p></div>' +
       (admin() ? '<div class="rt-per">' + [7, 30, 90].map(n => '<button data-rt="dias" data-v="' + n + '" class="' + (S.dias === n ? 'on' : '') + '">' + n + ' dias</button>').join('') + '</div>' : '') + '</div>' +
       (admin() ? '<div class="rt-kpis">' +
@@ -26297,6 +26297,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
       if (S.aba === 'ligacoes') return await aaMais.ligacoes(a);
       if (S.aba === 'linkedin') return await aaMais.linkedin(a);
       if (S.aba === 'instagram') return await aaMais.instagram(a);
+      if (S.aba === 'trafego') return await aaMais.trafego(a);
     } catch (e) { a.innerHTML = '<div class="rt-c">Não deu: ' + esc(e.message) + '</div>'; }
   }
   function geral(a, d) {
@@ -26674,6 +26675,10 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
 .lk-sw{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:14px}
 .lk-dias{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.lk-dias label{display:inline-flex;align-items:center;gap:5px;font-size:14px}
 .lk-r0b{font-size:14px;margin:8px 0 0}
+
+.tf-ex{display:flex;gap:8px;flex-wrap:wrap;margin-top:10px}.tf-chip{padding:7px 11px;border:1px solid #C5D1E4;border-radius:999px;background:#fff;cursor:pointer;font:inherit;font-size:13px}.tf-chip:hover{background:#F3F8FD}
+.tf-item{display:flex;gap:10px;align-items:flex-start;padding:10px 0;border-top:1px solid #E3EAF3}.tf-item input{margin-top:3px}
+.tf-r,.tf-r2{font-size:14px;margin:8px 0 0}
 </style>
 <script>
 /* v7.3 · filtros salvos, teste guiado do site e painel do parceiro */
@@ -26852,6 +26857,20 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
         + (log ? '<ul class="rt-sub" style="margin-top:12px">' + log + '</ul>' : '') + '</div>';
       const g = id => a.querySelector(id);
       g('#ig-salvar').onclick = async () => { const b = g('#ig-salvar'), r = g('.ig-r'); b.disabled = true; b.textContent = 'Salvando…'; try { const x = await api('ig_salvar', { auto: { ligado: g('#ig-ligado').checked, resp_publica: g('#ig-pub').checked, publica_texto: g('#ig-pubtxt').value, dm_comentario: g('#ig-dm').checked, dm_texto: g('#ig-dmtxt').value, bia_dm: g('#ig-bia').checked } }); T.igE.auto = x.auto; r.style.color = '#166534'; r.textContent = x.auto.ligado ? 'Ligado.' : 'Salvo (desligado).'; } catch (e) { r.style.color = '#B91C1C'; r.textContent = e.message; } finally { b.disabled = false; b.textContent = 'Salvar'; } };
+    },
+    async trafego(a) {
+      if (typeof admin === 'function' && !admin()) { a.innerHTML = '<div class="rt-c rt-vazio">Só o admin usa o comando de tráfego.</div>'; return; }
+      T.tf = T.tf || {}; aaMais.trafegoPinta(a);
+    },
+    trafegoPinta(a) {
+      const P = T.tf.plano, exemplos = ['pausa as campanhas com CPL acima de R$ 25', 'pausa quem gastou mais de R$ 100 e não trouxe resultado', 'sobe 20% a verba da campanha com melhor CPL', 'retoma a campanha de Itaú'];
+      a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Tráfego por comando</h3><p class="rt-sub" style="margin:0">Escreva o que quer fazer com as campanhas no ar. A IA olha os números e te mostra um plano; nada é executado sem o seu OK.</p></div>'
+        + '<div class="rt-c"><label class="lig-l">Comando<input id="tf-cmd" value="' + esc(T.tf.texto || '') + '" placeholder="ex.: pausa quem tem CPL acima de 25"></label><div class="tf-ex">' + exemplos.map(e => '<button class="tf-chip" data-tfex="' + esc(e) + '">' + esc(e) + '</button>').join('') + '</div><div class="rt-row" style="margin-top:10px"><button class="rt-b a" id="tf-ler">Ver o plano</button></div><p class="tf-r" role="status"></p></div>'
+        + (P ? (P.length ? '<div class="rt-c"><b>Plano proposto (' + P.length + ')</b><p class="rt-sub">Revise e desmarque o que não quiser. Só executa quando você confirmar.</p>' + P.map((x, i) => '<label class="tf-item"><input type="checkbox" class="tf-ck" data-i="' + i + '" checked><span><b>' + esc(x.nome) + '</b> — ' + (x.acao === 'verba' ? 'mudar verba para R$ ' + x.valor : x.acao === 'pausar' ? 'pausar' : 'retomar') + '<br><span class="rt-sub">' + esc(x.motivo || '') + ' · hoje: ' + esc(x.atual.status) + ', verba ' + (x.atual.verba ?? '-') + ', gasto 7d R$ ' + x.atual.gasto7 + ', resultados ' + x.atual.resultados7 + ', CPL ' + (x.atual.cpl ?? '-') + '</span></span></label>').join('') + '<div class="rt-row" style="margin-top:12px"><button class="rt-b a" id="tf-exec">Executar o que está marcado</button></div><p class="tf-r2" role="status"></p></div>' : '<div class="rt-c rt-vazio">Nenhuma ação para esse comando.</div>') : '');
+      const g = id => a.querySelector(id);
+      a.querySelectorAll('[data-tfex]').forEach(b => b.onclick = () => { g('#tf-cmd').value = b.dataset.tfex; });
+      g('#tf-ler').onclick = async () => { const b = g('#tf-ler'), r = g('.tf-r'); T.tf.texto = g('#tf-cmd').value; b.disabled = true; b.textContent = 'Analisando…'; r.textContent = ''; try { const x = await api('tf_comando', { texto: T.tf.texto }); T.tf.plano = x.plano || []; aaMais.trafegoPinta(a); } catch (e) { b.disabled = false; b.textContent = 'Ver o plano'; r.style.color = '#B91C1C'; r.textContent = e.message; } };
+      const ex = g('#tf-exec'); if (ex) ex.onclick = async () => { const marc = [...a.querySelectorAll('.tf-ck:checked')].map(c => P[+c.dataset.i]); const r = g('.tf-r2'); if (!marc.length) { r.textContent = 'Marque ao menos uma ação.'; return; } if (!confirm('Executar ' + marc.length + ' ação(ões) nas campanhas agora?')) return; ex.disabled = true; ex.textContent = 'Executando…'; try { const x = await api('tf_executar', { plano: marc }); r.style.color = '#166534'; r.innerHTML = 'Feito: ' + esc((x.feito || []).join('; ')) + (x.erros && x.erros.length ? '<br><span style="color:#B91C1C">Erros: ' + esc(x.erros.join('; ')) + '</span>' : ''); T.tf.plano = null; } catch (e) { ex.disabled = false; ex.textContent = 'Executar o que está marcado'; r.style.color = '#B91C1C'; r.textContent = e.message; } };
     }
   };
   const aba = () => $('#rt-aba'), vivo = k => window.aaRastreio && aaRastreio._S.aba === k && aba();
