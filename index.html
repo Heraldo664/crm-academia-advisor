@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.6'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.7'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -26268,7 +26268,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
     if (!S.aba || (!admin() && S.aba !== 'inspetor')) S.aba = admin() ? 'geral' : 'inspetor';
     if (d.erro) { c.innerHTML = '<div class="rt-c">Não consegui carregar: ' + esc(d.erro) + ' <button class="rt-b sm" data-rt="recarregar">Tentar de novo</button><p class="rt-sub">Se aparecer erro de tabela, rode o arquivo 65_rastreamento.sql no Supabase.</p></div>'; ligar(c); return; }
     const pr = d.primeira_resposta || {};
-    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['ligacoes', 'Ligações'], ['linkedin', 'LinkedIn'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
+    const abas = admin() ? [['geral', 'Visão geral'], ['inspetor', 'Inspetor de Vendas', d.inspetor_pendentes], ['links', 'Links rastreáveis'], ['site', 'Testar meu site'], ['google', 'Mensagens do Google'], ['jornada', 'Jornada e gatilhos'], ['disparos', 'Disparos de eventos'], ['webhooks', 'Webhooks'], ['relatorios', 'Relatórios e lote'], ['parceiros', 'Parceiros'], ['ligacoes', 'Ligações'], ['linkedin', 'LinkedIn'], ['instagram', 'Instagram'], ['claude', 'Claude (IA)']] : [['inspetor', 'Inspetor de Vendas']];
     c.innerHTML = '<section class="rt-hero"><div class="rt-top"><div><h1>Rastreamento e Vendas</h1><p>De onde vem cada conversa, quais viram venda e o que volta para a Meta e o Google otimizarem por quem compra.</p></div>' +
       (admin() ? '<div class="rt-per">' + [7, 30, 90].map(n => '<button data-rt="dias" data-v="' + n + '" class="' + (S.dias === n ? 'on' : '') + '">' + n + ' dias</button>').join('') + '</div>' : '') + '</div>' +
       (admin() ? '<div class="rt-kpis">' +
@@ -26296,6 +26296,7 @@ textarea.rt-in{padding:10px 12px;min-height:84px;width:100%;resize:vertical}
       if (S.aba === 'parceiros') return await aaMais.parceiros(a);
       if (S.aba === 'ligacoes') return await aaMais.ligacoes(a);
       if (S.aba === 'linkedin') return await aaMais.linkedin(a);
+      if (S.aba === 'instagram') return await aaMais.instagram(a);
     } catch (e) { a.innerHTML = '<div class="rt-c">Não deu: ' + esc(e.message) + '</div>'; }
   }
   function geral(a, d) {
@@ -26829,6 +26830,28 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
       const db = g('[data-lkdesc]'); if (db) db.onclick = async () => { if (!confirm('Desconectar o LinkedIn?')) return; await api('lk_desconectar', {}); T.lkEstado = await api('lk_estado'); aaMais.lkPinta(a); };
       const sl = g('#lk-salvarlinks'); if (sl) sl.onclick = async () => { try { await api('lk_links', { links: { simulacao: g('#lk-lsim').value, video: g('#lk-lvid').value } }); aviso('Links salvos'); } catch (e) { alert(e.message); } };
       const sa = g('#lk-salvarauto'); if (sa) sa.onclick = async () => { const dias = [...a.querySelectorAll('.lk-dia:checked')].map(x => +x.value); const horarios = g('#lk-ahor').value.split(',').map(x => x.trim()).filter(Boolean); const cta = a.querySelector('input[name=lkcta]:checked'); sa.disabled = true; sa.textContent = 'Salvando…'; try { const x = await api('lk_auto_salvar', { auto: { ligado: g('#lk-aligado').checked, dias, horarios, pessoal: g('#lk-apessoal').checked, pagina: g('#lk-apagina').checked, cta_tipo: cta ? cta.value : 'simulacao', max_dia: +g('#lk-amax').value, perfil: (T.lk.perfil || ''), objetivo: (T.lk.objetivo || 'autoridade') } }); E.auto = x.auto; re().style.color = '#166534'; re().textContent = x.auto.ligado ? 'Automático ligado.' : 'Salvo (desligado).'; } catch (e) { re().style.color = '#B91C1C'; re().textContent = e.message; } finally { sa.disabled = false; sa.textContent = 'Salvar automático'; } };
+    },
+    async instagram(a) {
+      if (typeof admin === 'function' && !admin()) { a.innerHTML = '<div class="rt-c rt-vazio">Só o admin configura o Instagram.</div>'; return; }
+      a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>';
+      try { T.igE = await api('ig_estado'); } catch (e) { a.innerHTML = '<div class="rt-c rt-vazio">' + esc(e.message) + '</div>'; return; }
+      aaMais.instagramPinta(a);
+    },
+    instagramPinta(a) {
+      const E = T.igE || {}, au = E.auto || {}, con = !!E.conectado;
+      const sw = (id, on, txt) => '<label class="lk-sw"><input type="checkbox" id="' + id + '"' + (on ? ' checked' : '') + '> ' + txt + '</label>';
+      const log = (E.log || []).slice(0, 8).map(x => '<li>' + (x.ok ? '✓ ' : '⚠ ') + esc((x.em || '').slice(0, 16).replace('T', ' ')) + ' — ' + esc(x.tipo + (x.de ? ' · ' + x.de : '') + (x.erro ? ' · ' + x.erro : '')) + '</li>').join('');
+      a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Instagram com IA</h3><p class="rt-sub" style="margin:0">Quando alguém comenta, o sistema responde e chama no direct com o link; no direct, a Bia conversa e conduz para a simulação. Usa a conta Meta ligada em Ligações.</p></div>'
+        + (con ? '' : '<div class="rt-c"><p class="rt-sub">Instagram ainda não conectado. Ligue a Meta em <b>Ligações</b> (perfil, Página e Instagram) primeiro.</p></div>')
+        + '<div class="rt-c"><label class="lk-sw" style="font-weight:700"><input type="checkbox" id="ig-ligado"' + (au.ligado ? ' checked' : '') + '> Responder automaticamente</label>'
+        + '<hr style="border:0;border-top:1px solid #E3EAF3;margin:14px 0">'
+        + sw('ig-pub', au.resp_publica, 'Responder o comentário publicamente') + '<label class="lig-l">Texto da resposta pública<input id="ig-pubtxt" value="' + esc(au.publica_texto || '') + '"></label>'
+        + '<div style="height:10px"></div>' + sw('ig-dm', au.dm_comentario, 'Chamar no direct (DM) quem comenta') + '<label class="lig-l">Texto do DM (use {link})<textarea id="ig-dmtxt" rows="3" style="width:100%;margin-top:4px;padding:9px 11px;border:1px solid #C5D1E4;border-radius:9px;font:inherit">' + esc(au.dm_texto || '') + '</textarea></label>'
+        + '<div style="height:10px"></div>' + sw('ig-bia', au.bia_dm, 'A Bia responde as mensagens do direct') + '<p class="rt-sub">O link usado é o da simulação, configurado na aba LinkedIn (Links de CTA).</p>'
+        + '<div class="rt-row" style="margin-top:10px"><button class="rt-b a" id="ig-salvar">Salvar</button></div><p class="ig-r" role="status"></p>'
+        + (log ? '<ul class="rt-sub" style="margin-top:12px">' + log + '</ul>' : '') + '</div>';
+      const g = id => a.querySelector(id);
+      g('#ig-salvar').onclick = async () => { const b = g('#ig-salvar'), r = g('.ig-r'); b.disabled = true; b.textContent = 'Salvando…'; try { const x = await api('ig_salvar', { auto: { ligado: g('#ig-ligado').checked, resp_publica: g('#ig-pub').checked, publica_texto: g('#ig-pubtxt').value, dm_comentario: g('#ig-dm').checked, dm_texto: g('#ig-dmtxt').value, bia_dm: g('#ig-bia').checked } }); T.igE.auto = x.auto; r.style.color = '#166534'; r.textContent = x.auto.ligado ? 'Ligado.' : 'Salvo (desligado).'; } catch (e) { r.style.color = '#B91C1C'; r.textContent = e.message; } finally { b.disabled = false; b.textContent = 'Salvar'; } };
     }
   };
   const aba = () => $('#rt-aba'), vivo = k => window.aaRastreio && aaRastreio._S.aba === k && aba();
