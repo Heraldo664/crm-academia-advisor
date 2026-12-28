@@ -7724,7 +7724,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.5'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.6'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -26669,6 +26669,10 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
 .lk-r,.lk-r0{font-size:14px;margin:8px 0 0}.lk-det{margin-top:6px}.lk-det summary{cursor:pointer;font-weight:700;color:#1F5CF5}
 .lk-ganchos{display:grid;gap:8px;margin-top:10px}.lk-ch{text-align:left;padding:10px 12px;border:1px solid #C5D1E4;border-radius:9px;background:#fff;cursor:pointer;font:inherit}.lk-ch:hover{background:#F3F8FD}
 .lk-link{background:none;border:0;color:#1F5CF5;cursor:pointer;font:inherit;text-decoration:underline}
+
+.lk-sw{display:inline-flex;align-items:center;gap:6px;margin-right:16px;font-size:14px}
+.lk-dias{display:flex;gap:10px;flex-wrap:wrap;margin:10px 0}.lk-dias label{display:inline-flex;align-items:center;gap:5px;font-size:14px}
+.lk-r0b{font-size:14px;margin:8px 0 0}
 </style>
 <script>
 /* v7.3 · filtros salvos, teste guiado do site e painel do parceiro */
@@ -26772,18 +26776,18 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
     },
     async linkedin(a) {
       a.innerHTML = '<div class="rt-c rt-vazio">Carregando…</div>';
-      try { const m = await api('lk_ganchos'); T.lkMeta = { perfis: m.perfis || [], ganchos: m.ganchos || [] }; T.lk = T.lk || { objetivo: 'autoridade', formato: 'curto', posts: [] }; T.lk.salvos = (await api('lk_salvos')).itens || []; }
+      try { const m = await api('lk_ganchos'); T.lkMeta = { perfis: m.perfis || [], ganchos: m.ganchos || [] }; T.lk = T.lk || { objetivo: 'autoridade', formato: 'curto', posts: [] }; T.lk.salvos = (await api('lk_salvos')).itens || []; if (admin()) { try { T.lkEstado = await api('lk_estado'); } catch (e) {} } }
       catch (e) { a.innerHTML = '<div class="rt-c rt-vazio">' + esc(e.message) + '</div>'; return; }
       aaMais.lkPinta(a);
     },
     lkPinta(a) {
-      const M = T.lkMeta || { perfis: [], ganchos: [] }, L = T.lk;
+      const M = T.lkMeta || { perfis: [], ganchos: [] }, L = T.lk, E = T.lkEstado || {}, con = !!E.conectado, adm = (typeof admin === 'function' && admin());
       const op = (v, txt, sel) => '<option value="' + esc(v) + '"' + (sel === v ? ' selected' : '') + '>' + esc(txt) + '</option>';
       const perfOps = '<option value="">Todos os perfis</option>' + M.perfis.map(p => op(p.id, p.nome, L.perfil)).join('');
       const objOps = [['atrair', 'Atrair'], ['autoridade', 'Autoridade'], ['converter', 'Converter']].map(o => op(o[0], o[1], L.objetivo)).join('');
       const fmtOps = [['curto', 'Post curto (3 linhas)'], ['historia', 'História'], ['carrossel', 'Carrossel']].map(o => op(o[0], o[1], L.formato)).join('');
-      const postCard = (p, i) => '<div class="rt-c lk-post" data-i="' + i + '"><p class="lk-g">' + esc(p.gancho) + '</p><div class="lk-b">' + esc(p.corpo).replace(/\n/g, '<br>') + '</div>' + (p.cta ? '<p class="lk-cta">' + esc(p.cta) + '</p>' : '') + (p.hashtags && p.hashtags.length ? '<p class="rt-sub">' + p.hashtags.map(esc).join(' ') + '</p>' : '') + '<div class="rt-row"><button class="rt-b" data-lkcopia="' + i + '">Copiar</button><button class="rt-b" data-lkhum="' + i + '">Humanizar</button><button class="rt-b" data-lksalvar="' + i + '">Salvar</button></div><p class="lk-r" role="status"></p></div>';
-      a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Posts de LinkedIn</h3><p class="rt-sub" style="margin:0">É de onde vêm a maioria das vendas. A IA escreve na voz da Academia, mirando o perfil do bancário, já humanizado para não parecer IA. Revise antes de publicar.</p></div>'
+      const postCard = (p, i) => '<div class="rt-c lk-post" data-i="' + i + '"><p class="lk-g">' + esc(p.gancho) + '</p><div class="lk-b">' + esc(p.corpo).replace(/\n/g, '<br>') + '</div>' + (p.cta ? '<p class="lk-cta">' + esc(p.cta) + '</p>' : '') + (p.hashtags && p.hashtags.length ? '<p class="rt-sub">' + p.hashtags.map(esc).join(' ') + '</p>' : '') + '<div class="rt-row"><button class="rt-b" data-lkcopia="' + i + '">Copiar</button><button class="rt-b" data-lkhum="' + i + '">Humanizar</button><button class="rt-b" data-lksalvar="' + i + '">Salvar</button>' + (con ? '<button class="rt-b a" data-lkpub="' + i + '">Publicar</button>' : '') + '</div><p class="lk-r" role="status"></p></div>';
+      a.innerHTML = '<div class="rt-c" style="background:#F3F8FD"><h3 style="margin:0 0 4px">Posts de LinkedIn</h3><p class="rt-sub" style="margin:0">É de onde vêm a maioria das vendas. A IA escreve na voz da Academia, mirando o perfil do bancário, já humanizado para não parecer IA. Revise antes de publicar.</p></div>' + (adm ? aaMais.lkPainel(E) : '')
         + '<div class="rt-c"><div class="lk-ctrl"><label class="lig-l">Perfil<select id="lk-perfil">' + perfOps + '</select></label><label class="lig-l">Objetivo<select id="lk-obj">' + objOps + '</select></label><label class="lig-l">Formato<select id="lk-fmt">' + fmtOps + '</select></label></div><label class="lig-l">Tema ou ângulo (opcional)<input id="lk-tema" value="' + esc(L.tema || '') + '" placeholder="ex.: o que o banco avalia na entrevista"></label><input type="hidden" id="lk-gancho" value="' + esc(L.gancho || '') + '">' + (L.gancho ? '<p class="rt-sub">Gancho escolhido: ' + esc(L.gancho) + ' <button class="lk-link" data-lkgancho="">trocar</button></p>' : '') + '<div class="rt-row" style="margin-top:10px"><button class="rt-b a" id="lk-gerar">Gerar 3 posts</button></div><p class="lk-r0" role="status"></p></div>'
         + '<div id="lk-res">' + (L.posts || []).map(postCard).join('') + '</div>'
         + '<details class="lk-det"><summary>21 ganchos para começar</summary><div class="lk-ganchos">' + M.ganchos.map((g, i) => '<button class="lk-ch" data-lkuse="' + i + '">' + esc(g) + '</button>').join('') + '</div></details>'
@@ -26799,6 +26803,32 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
       a.querySelectorAll('[data-lkcs]').forEach(b => b.onclick = () => { const x = (L.salvos || []).find(s => s.id === b.dataset.lkcs); if (x) cp(txtDe(x)); });
       a.querySelectorAll('[data-lkhum]').forEach(b => b.onclick = async () => { const i = +b.dataset.lkhum, r = b.closest('.lk-post').querySelector('.lk-r'); b.disabled = true; b.textContent = 'Humanizando…'; try { const x = await api('lk_humanizar', { texto: L.posts[i].corpo }); L.posts[i].corpo = x.texto; aaMais.lkPinta(a); aviso('Humanizado'); } catch (e) { b.disabled = false; b.textContent = 'Humanizar'; r.style.color = '#B91C1C'; r.textContent = e.message; } });
       a.querySelectorAll('[data-lksalvar]').forEach(b => b.onclick = async () => { const p = L.posts[+b.dataset.lksalvar], r = b.closest('.lk-post').querySelector('.lk-r'); try { const x = await api('lk_salvar', { gancho: p.gancho, corpo: p.corpo, cta: p.cta, perfil: p.perfil }); L.salvos = x.itens; r.style.color = '#166534'; r.textContent = 'Salvo.'; } catch (e) { r.style.color = '#B91C1C'; r.textContent = e.message; } });
+      const txtPub = p => p.gancho + '\n\n' + p.corpo + (p.cta ? '\n\n' + p.cta : '') + (p.hashtags && p.hashtags.length ? '\n\n' + p.hashtags.join(' ') : '');
+      a.querySelectorAll('[data-lkpub]').forEach(b => b.onclick = async () => { const p = L.posts[+b.dataset.lkpub], r = b.closest('.lk-post').querySelector('.lk-r'); if (!confirm('Publicar este post agora no LinkedIn?')) return; b.disabled = true; b.textContent = 'Publicando…'; try { const x = await api('lk_publicar', { texto: txtPub(p), pessoal: !!(E.pessoal), pagina: !!(E.pagina) }); r.style.color = '#166534'; r.textContent = 'Publicado: ' + (x.feito || []).join(', ') + '.'; } catch (e) { b.disabled = false; b.textContent = 'Publicar'; r.style.color = '#B91C1C'; r.textContent = e.message; } });
+      if (adm) aaMais.lkPainelBind(a, E);
+    },
+    lkPainel(E) {
+      const au = E.auto || {}, li = E.links || {}, dias = [['1','Seg'],['2','Ter'],['3','Qua'],['4','Qui'],['5','Sex'],['6','Sáb'],['0','Dom']];
+      const con = !!E.conectado;
+      const conex = con
+        ? '<p class="rt-sub">Conectado: ' + (E.pessoal ? 'perfil' : '') + (E.pessoal && E.pagina ? ' e ' : '') + (E.pagina ? 'Página' : (E.pessoal ? '' : '—')) + (E.pagina ? '' : ' (a Página entra quando o LinkedIn liberar)') + ' <button class="lk-link" data-lkdesc>desconectar</button></p>'
+        : '<div class="gd"><p class="rt-sub">Para publicar, conecte o LinkedIn uma vez. Crie um app em linkedin.com/developers e cole aqui o ID e o segredo do cliente.</p><div class="lk-ctrl"><label class="lig-l">ID do cliente<input id="lk-cid"></label><label class="lig-l">Segredo do cliente<input id="lk-csec" type="password"></label></div><div class="rt-row"><button class="rt-b a" id="lk-conectar">Conectar o LinkedIn</button></div></div>';
+      const log = (E.log || []).slice(0, 6).map(x => '<li>' + (x.ok ? '✓ ' : '⚠ ') + esc((x.em || '').slice(0, 16).replace('T', ' ')) + ' — ' + esc(x.ok ? ('publicado: ' + (x.feito || []).join(', ')) : (x.erro || '')) + '</li>').join('');
+      return '<details class="lk-det"><summary>Conexão e publicação automática</summary><div class="rt-c">' + conex
+        + '<hr style="border:0;border-top:1px solid #E3EAF3;margin:14px 0"><div class="lk-ctrl"><label class="lig-l">Link da simulação<input id="lk-lsim" value="' + esc(li.simulacao || '') + '" placeholder="https://academiaadvisor.com.br/..."></label><label class="lig-l">Link do vídeo (erros e segredos)<input id="lk-lvid" value="' + esc(li.video || '') + '"></label></div><div class="rt-row"><button class="rt-b" id="lk-salvarlinks">Salvar links</button></div>'
+        + '<hr style="border:0;border-top:1px solid #E3EAF3;margin:14px 0"><label class="lk-sw"><input type="checkbox" id="lk-aligado"' + (au.ligado ? ' checked' : '') + '> Publicar automaticamente</label>'
+        + '<div class="lk-dias">' + dias.map(d => '<label><input type="checkbox" class="lk-dia" value="' + d[0] + '"' + ((au.dias || []).map(String).includes(d[0]) ? ' checked' : '') + '>' + d[1] + '</label>').join('') + '</div>'
+        + '<div class="lk-ctrl"><label class="lig-l">Horários (ex.: 09:00, 18:00)<input id="lk-ahor" value="' + esc((au.horarios || []).join(', ')) + '"></label><label class="lig-l">Máx. por dia<input id="lk-amax" type="number" min="1" max="3" value="' + (au.max_dia || 1) + '"></label></div>'
+        + '<div class="lk-ctrl"><label class="lk-sw"><input type="checkbox" id="lk-apessoal"' + (au.pessoal ? ' checked' : '') + '> No perfil</label><label class="lk-sw"><input type="checkbox" id="lk-apagina"' + (au.pagina ? ' checked' : '') + '> Na Página</label><label class="lk-sw"><input type="radio" name="lkcta" id="lk-ctasim" value="simulacao"' + (au.cta_tipo !== 'video' ? ' checked' : '') + '> CTA simulação</label><label class="lk-sw"><input type="radio" name="lkcta" value="video"' + (au.cta_tipo === 'video' ? ' checked' : '') + '> CTA vídeo</label></div>'
+        + '<div class="rt-row"><button class="rt-b a" id="lk-salvarauto">Salvar automático</button></div><p class="lk-r0b" role="status"></p>'
+        + (log ? '<ul class="rt-sub" style="margin-top:10px">' + log + '</ul>' : '') + '</div></details>';
+    },
+    lkPainelBind(a, E) {
+      const g = id => a.querySelector(id), re = () => a.querySelector('.lk-r0b');
+      const conb = g('#lk-conectar'); if (conb) conb.onclick = async () => { const id = g('#lk-cid').value.trim(), sec = g('#lk-csec').value.trim(); conb.disabled = true; conb.textContent = 'Abrindo…'; try { const x = await api('lk_cred', { client_id: id, client_secret: sec }); if (x.abrir) window.open(x.abrir, '_blank'); aviso('Entre com o LinkedIn na aba aberta; depois volte e recarregue.'); } catch (e) { conb.disabled = false; conb.textContent = 'Conectar o LinkedIn'; alert(e.message); } };
+      const db = g('[data-lkdesc]'); if (db) db.onclick = async () => { if (!confirm('Desconectar o LinkedIn?')) return; await api('lk_desconectar', {}); T.lkEstado = await api('lk_estado'); aaMais.lkPinta(a); };
+      const sl = g('#lk-salvarlinks'); if (sl) sl.onclick = async () => { try { await api('lk_links', { links: { simulacao: g('#lk-lsim').value, video: g('#lk-lvid').value } }); aviso('Links salvos'); } catch (e) { alert(e.message); } };
+      const sa = g('#lk-salvarauto'); if (sa) sa.onclick = async () => { const dias = [...a.querySelectorAll('.lk-dia:checked')].map(x => +x.value); const horarios = g('#lk-ahor').value.split(',').map(x => x.trim()).filter(Boolean); const cta = a.querySelector('input[name=lkcta]:checked'); sa.disabled = true; sa.textContent = 'Salvando…'; try { const x = await api('lk_auto_salvar', { auto: { ligado: g('#lk-aligado').checked, dias, horarios, pessoal: g('#lk-apessoal').checked, pagina: g('#lk-apagina').checked, cta_tipo: cta ? cta.value : 'simulacao', max_dia: +g('#lk-amax').value, perfil: (T.lk.perfil || ''), objetivo: (T.lk.objetivo || 'autoridade') } }); E.auto = x.auto; re().style.color = '#166534'; re().textContent = x.auto.ligado ? 'Automático ligado.' : 'Salvo (desligado).'; } catch (e) { re().style.color = '#B91C1C'; re().textContent = e.message; } finally { sa.disabled = false; sa.textContent = 'Salvar automático'; } };
     }
   };
   const aba = () => $('#rt-aba'), vivo = k => window.aaRastreio && aaRastreio._S.aba === k && aba();
