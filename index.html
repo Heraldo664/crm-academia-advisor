@@ -24338,6 +24338,32 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 #aa-lg .lg-acts{display:flex;gap:8px;margin-left:auto}#aa-lg .lg-b{border:1px solid #CFDAE5;background:#fff;color:#0B2438;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
 #aa-lg .lg-go{display:inline-flex;align-items:center;gap:8px;background:#16A34A;border-color:#16A34A;color:#fff;box-shadow:0 10px 22px -10px rgb(22 163 74/.9)}#aa-lg .lg-go:hover{background:#15803D}#aa-lg .lg-go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:520px){#aa-lg .lg-pill{padding:4px 8px}#aa-lg .lg-foot{flex-direction:column;align-items:stretch}#aa-lg .lg-acts{margin-left:0}#aa-lg .lg-acts .lg-b{flex:1}}
+/* 7.16 · discador compacto */
+#aa-lg .lg-box{max-width:470px;border-radius:18px}
+#aa-lg .lg-head{padding:14px 16px;gap:12px;border-radius:18px 18px 0 0}
+#aa-lg .lg-av{width:40px;height:40px;font-size:15px;box-shadow:0 0 0 2px rgb(255 255 255/.18)}
+#aa-lg h3{font-size:16.5px}#aa-lg .lg-id p{font-size:13px;margin-top:2px}
+#aa-lg .lg-ult{display:block;font-size:11.5px;opacity:.75;margin-top:3px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aa-lg .lg-x{width:30px;height:30px;font-size:19px}
+#aa-lg .lg-body{padding:12px 16px 14px}
+#aa-lg .lg-sec{margin:2px 2px 8px;font-size:10.5px}
+#aa-lg .lg-ops{gap:6px}
+#aa-lg .lg-op{padding:9px 12px;border-radius:12px;gap:11px;border-width:1.5px}
+#aa-lg .lg-ico{width:34px;height:34px;border-radius:10px}#aa-lg .lg-ico svg{width:18px;height:18px}
+#aa-lg .lg-tx b{font-size:14px}#aa-lg .lg-tx small{font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#aa-lg .lg-pill{font-size:11px;padding:3px 9px;gap:6px}#aa-lg .lg-pill .lg-dot{width:7px;height:7px}
+#aa-lg .lg-mais{margin-top:6px;border:1px dashed #D5DFEA;border-radius:12px;background:#FAFCFE}
+#aa-lg .lg-mais summary{list-style:none;cursor:pointer;padding:8px 12px;font-size:12.5px;font-weight:700;color:#4A5C6E;display:flex;align-items:center;gap:8px}
+#aa-lg .lg-mais summary::-webkit-details-marker{display:none}
+#aa-lg .lg-mais summary::after{content:"▾";margin-left:auto;transition:transform .15s}#aa-lg .lg-mais[open] summary::after{transform:rotate(180deg)}
+#aa-lg .lg-mais .lg-ops{padding:0 8px 8px}
+#aa-lg .lg-op.off{padding:7px 10px;border-style:solid;border-color:#E8EDF2}
+#aa-lg .lg-op.off .lg-tx small{color:#B45309;white-space:normal}
+#aa-lg .lg-op.off .lg-ico{width:30px;height:30px}
+#aa-lg .lg-pref{margin:10px 2px 0;font-size:12.5px}
+#aa-lg .lg-foot{margin-top:10px;padding-top:10px}
+#aa-lg .lg-kpi span{font-size:11.5px;padding:3px 9px}
+#aa-lg .lg-b{padding:9px 14px;border-radius:11px}
 #aa-wal{position:fixed;right:18px;top:84px;z-index:9997;display:flex;align-items:center;gap:12px;background:#fff;color:#0B2438;border:1px solid #CFE3D6;border-left:5px solid #22C55E;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -14px rgb(4 22 38/.45);max-width:min(560px,calc(100vw - 24px));font-size:14px}
 #aa-wal .wal-ic{font-size:22px}#aa-wal div{display:flex;flex-direction:column}#aa-wal small{color:#5B6B7B}#aa-wal .wal-b{border:1px solid #CBD8E5;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;color:#0B2438}#aa-wal .wal-pri{background:#16A34A;border-color:#16A34A;color:#fff}
 #aa-rl{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
@@ -24899,12 +24925,17 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const bm = document.createElement('button'); bm.className = 'ld-b'; bm.textContent = '🎙️ Mudo'; bm.title = 'Silenciar o microfone na ligação';
     let mudo = false; bm.onclick = () => { ligadorReq('/mudo').catch(() => {}); mudo = !mudo; bm.textContent = mudo ? '🔇 Sem som' : '🎙️ Mudo'; bm.classList.toggle('ld-na', mudo); };
     const bd = document.createElement('button'); bd.className = 'ld-b ld-enc'; bd.textContent = '📴 Desligar'; bd.onclick = () => ligadorReq('/desligar').catch(() => {});
-    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(bd); }
+    // 7.16: volume e viva-voz do celular, direto do CRM
+    const mk = (txt, tit, fn) => { const x = document.createElement('button'); x.className = 'ld-b'; x.textContent = txt; x.title = tit; x.onclick = fn; return x; };
+    const bvm = mk('🔉 −', 'Diminuir o volume da ligação', () => ligadorReq('/volume?d=down').catch(() => {}));
+    const bvp = mk('🔊 +', 'Aumentar o volume da ligação', () => ligadorReq('/volume?d=up').catch(() => {}));
+    let viva = false; const bvv = mk('📢 Viva-voz', 'Ligar o alto-falante do celular', async () => { bvv.disabled = true; try { const r = await ligadorReq('/vivavoz', 9000); if (r && r.ok) { viva = !viva; bvv.classList.toggle('ld-na', viva); bvv.textContent = viva ? '📢 Viva-voz ligado' : '📢 Viva-voz'; } else aviso((r && r.erro) || 'Não consegui ligar o viva-voz.'); } catch (e) { aviso('O Ligador não respondeu.'); } bvv.disabled = false; });
+    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(bvm); br.before(bvp); br.before(bvv); br.before(bd); }
     const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => ligadorReq('/desligar').catch(() => {});
     // acompanha a ligação no celular: chamando → atendeu → encerrou (sozinho)
     let atendeu = false, viu = false, preciso = false, falhas = 0; const t0 = Date.now();
     const acabar = () => {
-      clearInterval(tm); bm.remove(); bd.remove();
+      clearInterval(tm); [bm, bd, bvm, bvp, bvv].forEach(x => x.remove());
       if (!document.body.contains(b)) return;
       if (atendeu) { const enc = b.querySelector('.ld-enc'); if (enc) enc.click(); }
       else { const na = b.querySelector('[data-na]'); if (na) na.click(); }
@@ -24916,7 +24947,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const ativa = e.estado === 'ACTIVE' || e.estado === 'ON_HOLD';
       const emCurso = ativa || /DIALING|CONNECTING|PULLING|DISCONNECTING/.test(e.estado || '') || e.callState === 2;
       if (emCurso) viu = true;
-      if (ativa && !atendeu) { atendeu = true; const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
+      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
       if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
@@ -25016,19 +25047,21 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const adm = uH.papel === 'admin';
     const ICO = { adb: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4M9 7l2 2 4-4"/></svg>', pc: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>', chip: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>', wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/><path d="M9.5 9.5c.5 2 2 3.5 4 4l1.2-1.1 1.8.8-.4 1.6c-3.4.4-7.2-3.4-6.8-6.8l1.6-.4.8 1.8z"/></svg>', num: '<svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', cel: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>' };
     const ops = [
-      { k: 'adb', ok: !!(t && lg && lg.ok && lg.adb && lg.aparelho), t: 'Celular da empresa (direto)', s: 'Chip (11) 99754-1896 · clica e já chama · sem janela do Windows · detecta atendeu e não atendeu', d: !lg ? 'Instale o Ligador da Academia neste computador (uma vez).' : !lg.adb ? 'Falta a pasta platform-tools no Ligador.' : !lg.aparelho ? 'Celular não conectado: deixe-o no mesmo Wi-Fi do notebook com a Depuração por Wi-Fi ligada.' : '' },
-      { k: 'pc', ok: !!(t && tw && tw.configurado), t: 'Pelo navegador (direto)', s: 'Clica e já chama · sem celular e sem janela do Windows · detecta atendeu e não atendeu', d: tw && tw.configurado ? '' : 'Precisa da Twilio conectada' + (adm ? ' (clique para conectar).' : '.') },
-      { k: 'chip', ok: !!t, t: 'Celular da empresa (com janela)', s: 'Chip (11) 99754-1896 · pede confirmar "Ligar" na janela do Windows', d: t ? 'Confirme "Ligar" na janela do Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
-      { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', s: 'Número da Bia · grátis · sem depender do celular', d: wa && wa.ativa ? '' : wa && wa.elegivel ? 'Liberado pela Meta: falta ativar' + (adm ? ' (clique para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (2.000 conversas/dia; hoje ' + (wa && wa.limite ? Number(wa.limite).toLocaleString('pt-BR') : '250') + ').' },
-      { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', s: 'Seu celular toca primeiro e conecta com o lead', d: tw && tw.configurado ? (tw.meu_celular ? '' : 'Falta cadastrar o seu celular (clique para cadastrar).') : 'Twilio não conectada' + (adm ? ' (clique para conectar).' : '.') },
-      { k: 'cel', ok: !!t, t: 'Do meu celular', s: 'Mostra o número e o QR code para discar', d: '' },
+      { k: 'adb', ok: !!(t && lg && lg.ok && lg.adb && lg.aparelho), t: 'Celular da empresa (direto)', s: 'Chip Claro (11) 99754-1896 · direto, sem janela', d: !lg ? 'Instale o Ligador da Academia neste computador (uma vez).' : !lg.adb ? 'Falta a pasta platform-tools no Ligador.' : !lg.aparelho ? 'Celular não conectado: deixe-o no mesmo Wi-Fi do notebook com a Depuração por Wi-Fi ligada.' : '' },
+      { k: 'pc', ok: !!(t && tw && tw.configurado), t: 'Pelo navegador (direto)', s: 'Pela internet, sem usar o celular', d: tw && tw.configurado ? '' : 'Precisa da Twilio conectada' + (adm ? ' (clique para conectar).' : '.') },
+      { k: 'chip', ok: !!t, t: 'Celular da empresa (com janela)', s: 'Chip Claro · confirma na janela do Windows', d: t ? 'Confirme "Ligar" na janela do Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
+      { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', s: 'Número da Bia · grátis', d: wa && wa.ativa ? '' : wa && wa.elegivel ? 'Liberado pela Meta: falta ativar' + (adm ? ' (clique para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (2.000 conversas/dia; hoje ' + (wa && wa.limite ? Number(wa.limite).toLocaleString('pt-BR') : '250') + ').' },
+      { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', s: 'Seu celular toca e conecta ao lead', d: tw && tw.configurado ? (tw.meu_celular ? '' : 'Falta cadastrar o seu celular (clique para cadastrar).') : 'Twilio não conectada' + (adm ? ' (clique para conectar).' : '.') },
+      { k: 'cel', ok: !!t, t: 'Do meu celular', s: 'QR code para discar do seu celular', d: '' },
     ];
     let sel = (ops.find(x => x.k === PREF_LIG() && x.ok) || ops.find(x => x.ok) || {}).k || '';
     const body = o.querySelector('.lg-body');
+    { const idp = o.querySelector('.lg-id'); if (idp) { const u = document.createElement('span'); u.className = 'lg-ult'; u.textContent = hv.length ? 'Última ligação ' + quando(ult.criado_em) + ' · ' + resumoUlt + (tent ? ' · ' + tent + ' tentativa' + (tent > 1 ? 's' : '') : '') : 'Primeira ligação para este lead'; idp.appendChild(u); } }
+    const linha = x => '<button type="button" role="radio" class="lg-op' + (x.ok ? '' : ' off') + (x.k === sel ? ' on' : '') + '" data-v="' + x.k + '" aria-checked="' + (x.k === sel) + '" title="' + escL(x.ok ? x.s : (x.d || x.s)) + '"><span class="lg-ico">' + ICO[x.k] + '</span><span class="lg-tx"><b>' + escL(x.t) + '</b><small>' + escL(x.ok ? x.s : (x.d || x.s)) + '</small></span>' + (x.ok ? '<span class="lg-pill ok"><i class="lg-dot ok"></i>Pronta</span>' : '<span class="lg-pill no"><i class="lg-dot no"></i></span>') + '</button>';
+    const prontas = ops.filter(x => x.ok), indisp = ops.filter(x => !x.ok);
     body.innerHTML =
-      '<div class="lg-hist">' + (hv.length ? '<span class="lg-hi">🕘</span><div><b>Última ligação · ' + escL(quando(ult.criado_em)) + '</b><small>' + escL(resumoUlt) + (tent ? ' · ' + tent + ' tentativa' + (tent > 1 ? 's' : '') : '') + '</small></div>' : '<span class="lg-hi">✨</span><div><b>Primeira ligação para este lead</b><small>Nenhuma tentativa registrada até agora.</small></div>') + '</div>' +
-      '<p class="lg-sec">Ligar por</p><div class="lg-ops" role="radiogroup">' + ops.map(x =>
-        '<button type="button" role="radio" class="lg-op' + (x.ok ? '' : ' off') + (x.k === sel ? ' on' : '') + '" data-v="' + x.k + '" aria-checked="' + (x.k === sel) + '"><span class="lg-ico">' + ICO[x.k] + '</span><span class="lg-tx"><b>' + escL(x.t) + '</b><small>' + escL(x.s) + '</small>' + (x.d && !x.ok ? '<em>' + escL(x.d) + '</em>' : '') + '</span><span class="lg-pill ' + (x.ok ? 'ok' : 'no') + '"><i class="lg-dot ' + (x.ok ? 'ok' : 'no') + '"></i>' + (x.ok ? 'Pronta' : 'Indisponível') + '</span></button>').join('') + '</div>' +
+      '<p class="lg-sec">Ligar por</p><div class="lg-ops" role="radiogroup">' + prontas.map(linha).join('') + '</div>' +
+      (indisp.length ? '<details class="lg-mais"><summary>Outras formas · ' + indisp.length + ' indisponíve' + (indisp.length > 1 ? 'is' : 'l') + '</summary><div class="lg-ops">' + indisp.map(linha).join('') + '</div></details>' : '') +
       '<label class="lg-pref"><input type="checkbox" id="lg-lembrar"' + (PREF_LIG() ? ' checked' : '') + '><span>Ligar sempre por esta forma, sem abrir este painel</span></label>' +
       '<div class="lg-foot"><div class="lg-kpi" title="Suas ligações hoje"><span><b>' + fezHoje + '</b> ligaç' + (fezHoje === 1 ? 'ão' : 'ões') + ' hoje</span><span><b>' + atendHoje + '</b> atendida' + (atendHoje === 1 ? '' : 's') + '</span><span><b>' + naoHoje + '</b> sem resposta</span></div>' +
       '<div class="lg-acts"><button type="button" class="lg-b" data-fe>Cancelar</button><button type="button" class="lg-b lg-go" data-go' + (sel ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Ligar agora</button></div></div>';
@@ -27161,9 +27194,9 @@ a.rt-b{display:inline-flex;align-items:center;text-decoration:none}@media(max-wi
 .tf-r,.tf-r2{font-size:14px;margin:8px 0 0}
 
 /* 7.15 · títulos da lateral (Vendas, Prospecção e marketing…) bem legíveis */
-#aa-lateral .nav-grupo{color:#FFFFFF!important;opacity:1!important;font-weight:800!important;text-shadow:0 1px 3px rgba(0,0,0,.45)!important;-webkit-font-smoothing:antialiased}
-#aa-lateral .nav-grupo::before{content:"";display:inline-block;width:4px;height:16px;border-radius:3px;background:#FF8A2A;flex:none;box-shadow:0 0 8px rgba(255,138,42,.7)}
-#aa-lateral .nav-grupo::after{background:linear-gradient(90deg,rgba(255,255,255,.85),transparent)!important;height:1.5px!important}
+#aa-lateral .nav-grupo{color:#FFB547!important;opacity:1!important;font-weight:800!important;text-transform:uppercase!important;letter-spacing:.11em!important;font-size:12px!important;text-shadow:0 0 14px rgba(255,181,71,.35)!important;-webkit-font-smoothing:antialiased}
+#aa-lateral .nav-grupo::before{content:"";display:inline-block;width:3px;height:14px;border-radius:3px;background:linear-gradient(180deg,#FFD08A,#FF8A2A);flex:none;box-shadow:0 0 8px rgba(255,138,42,.75)}
+#aa-lateral .nav-grupo::after{background:linear-gradient(90deg,rgba(255,181,71,.75),transparent)!important;height:1px!important}
 body.ceu-mini #aa-lateral .nav-grupo::before{display:none}
 </style>
 <script>
