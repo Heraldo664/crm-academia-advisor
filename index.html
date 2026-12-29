@@ -9055,7 +9055,8 @@ function navigateTo(pageId) {
   if (targetPageId === 'daily') { renderDaily(); renderAvisosColabList(); }
   if (targetPageId === 'scripts') {
     const ehSdr = user && (user.papel === 'sdr' || user.papel === 'admin');
-    const ehCloser = user && (user.papel === 'closer' || user.papel === 'admin');
+    // quem vê tudo (admin, Karine com ver_tudo ou SDR com ve_todos_leads) também vê o roteiro do closer
+    const ehCloser = user && (user.papel === 'closer' || user.papel === 'admin' || verTudo() || sdrVeTodosLeads(user));
     const sdrTitle = document.getElementById('sdr-script-title');
     const sdrWrap = document.getElementById('sdr-script-wrap');
     const closerTitle = document.getElementById('closer-script-title');
@@ -24281,6 +24282,23 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 .fxm-ok{background:#DDF5E6;color:#11713A}
 .fx-menu .fxm-sempre{background:#E7F8EE;border:2px solid #1E9E55;margin-bottom:4px}.fx-menu .fxm-sempre:hover{background:#D6F3E2}
 .fxm-top{font-style:normal;display:inline-block;background:#1E9E55;color:#fff;font-size:13.5px;font-weight:800;letter-spacing:.4px;padding:3px 9px;border-radius:99px;margin:0 6px 4px 0}.fxm-ped{background:#FFF1D6;color:#8A5A00}
+#aa-rl{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
+#aa-rl .rl-box{background:#fff;color:#0B2438;border-radius:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:22px 22px 18px;box-shadow:0 30px 70px -20px rgb(4 48 79/.6)}
+#aa-rl .rl-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}#aa-rl .rl-av{width:44px;height:44px;border-radius:12px;background:#E8F1FB;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
+#aa-rl .rl-hd{flex:1;min-width:0}#aa-rl h3{margin:0;font-size:19px}#aa-rl .rl-hd p{margin:2px 0 0;color:#5B6B7B;font-size:13.5px}
+#aa-rl .rl-x{background:none;border:0;font-size:26px;line-height:1;color:#7A8896;cursor:pointer;padding:4px 6px;border-radius:8px}#aa-rl .rl-x:hover{background:#F1F5F9}
+#aa-rl .rl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+#aa-rl .rl-op{display:flex;flex-direction:column;align-items:flex-start;gap:3px;text-align:left;border:1.5px solid #DCE6F0;background:#F8FBFE;border-radius:14px;padding:12px;cursor:pointer;transition:all .15s;color:#0B2438;font:inherit}
+#aa-rl .rl-op:hover{border-color:#9DB9D6;transform:translateY(-1px)}#aa-rl .rl-op.on{border-color:#1D6FD1;background:#EAF3FF;box-shadow:0 0 0 3px rgb(29 111 209/.15)}
+#aa-rl .rl-ic{font-size:20px}#aa-rl .rl-op b{font-size:14px}#aa-rl .rl-op small{font-size:12px;color:#61707F;line-height:1.3}
+#aa-rl .rl-ext{display:none;gap:10px;flex-wrap:wrap;align-items:flex-end;margin-top:14px;padding:12px;border-radius:12px;background:#F4F8FC}#aa-rl .rl-ext.on{display:flex}
+#aa-rl .rl-ext label{display:flex;flex-direction:column;gap:4px;font-size:13px;font-weight:600;color:#33475B}#aa-rl .rl-ext input[type=date],#aa-rl .rl-ext input[type=time],#aa-rl .rl-ext select{border:1px solid #CBD8E5;border-radius:10px;padding:8px 10px;font:inherit;font-weight:500;color:#0B2438;background:#fff}
+#aa-rl .rl-ext .rl-ck{flex-direction:row;align-items:center;gap:8px;font-weight:500}#aa-rl .rl-dica{flex-basis:100%;margin:0;font-size:12px;color:#6B7A89}
+#aa-rl .rl-nota{display:flex;flex-direction:column;gap:6px;margin-top:14px;font-size:13px;font-weight:600;color:#33475B}#aa-rl .rl-nota span{font-weight:400;color:#8392A1}
+#aa-rl textarea{border:1px solid #CBD8E5;border-radius:12px;padding:10px 12px;font:inherit;font-weight:400;resize:vertical;color:#0B2438}#aa-rl textarea:focus,#aa-rl select:focus,#aa-rl input:focus{outline:2px solid #1D6FD1;outline-offset:1px}
+#aa-rl .rl-ft{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}#aa-rl .rl-b{border:1px solid #CBD8E5;background:#fff;color:#0B2438;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+#aa-rl .rl-pri{background:#0B2438;border-color:#0B2438;color:#fff}#aa-rl .rl-pri:disabled{opacity:.4;cursor:not-allowed}
+@media(max-width:560px){#aa-rl .rl-grid{grid-template-columns:repeat(2,1fr)}}
 #aa-ld{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;background:#0B2438;color:#fff;border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 20px 40px -12px rgb(4 22 38/.6);max-width:calc(100vw - 24px);font-size:14px}
 #aa-ld .ld-ic{font-size:22px}#aa-ld .ld-tx{display:flex;flex-direction:column;min-width:0}#aa-ld .ld-tx small{opacity:.75}
 #aa-ld .ld-b{border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;white-space:nowrap}#aa-ld .ld-pri{background:#22C55E;border-color:#22C55E;color:#06281A}
@@ -24511,18 +24529,59 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   }
   document.addEventListener('keydown', e => { if (e.key === 'Escape') { const o = document.getElementById('aa-lig-modal'); if (o) { o.remove(); e.stopPropagation(); } } }, true);
 
-  async function resultadoLigacao(l) {
-    if (!window.aaEscolher) return;
-    const nomeC = (typeof user !== 'undefined' && user && user.nome) || 'colaborador';
-    const r = await aaEscolher('Como foi a ligação?', (window.aaNomeBonito ? aaNomeBonito(l.nome) : l.nome) + ' · fica registrado na linha do tempo do lead.', ['Atendeu e agendou a consultoria', 'Atendeu: vai pensar / pediu retorno', 'Atendeu: sem interesse', 'Não atendeu', 'Número errado'], true);
-    let motivo = '';
-    if (/sem interesse/.test(r)) motivo = await aaEscolher('Qual foi o motivo?', 'O motivo alimenta o Plano de escala e mostra o que corrigir.', AA_MOTIVOS.filter(x => x !== 'Pediu para não receber mensagens'), true);
-    try {
-      await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: 'Ligação: ' + r + (motivo ? ' · motivo: ' + motivo : ''), colaborador_nome: nomeC, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null });
-      if (motivo && l.status !== 'Fechado') { await patch('leads', { motivo_perda: motivo }, 'id=eq.' + l.id); l.motivo_perda = motivo; }
-      aviso('✅ Resultado da ligação registrado.');
-      if (/agendou/.test(r)) { const b = document.querySelector('#modal-lead [data-fx="agendar"]'); if (b) setTimeout(() => b.click(), 300); }
-    } catch (e) { aviso('Não consegui registrar: ' + e.message); }
+  // 7.15 · RESULTADO DA LIGAÇÃO (painel profissional): resultado, motivo, retorno agendado, lembrete e anotação
+  const RL_OPS = [
+    { k: 'agendou', ic: '✅', t: 'Atendeu e agendou', d: 'Consultoria marcada' },
+    { k: 'retorno', ic: '🗓️', t: 'Pediu retorno', d: 'Ligar de novo em data combinada' },
+    { k: 'pensar', ic: '💭', t: 'Vai pensar', d: 'Interessado, sem decisão' },
+    { k: 'sem', ic: '✋', t: 'Sem interesse', d: 'Registrar o motivo' },
+    { k: 'nao', ic: '📵', t: 'Não atendeu', d: 'Caixa postal ou chamou até cair' },
+    { k: 'errado', ic: '🚫', t: 'Número errado', d: 'Telefone não é do lead' },
+  ];
+  const RL_TXT = { agendou: 'Atendeu e agendou a consultoria', retorno: 'Atendeu: pediu retorno', pensar: 'Atendeu: vai pensar', sem: 'Atendeu: sem interesse', nao: 'Não atendeu', errado: 'Número errado' };
+  function resultadoLigacao(l, info) {
+    info = info || {};
+    let o = document.getElementById('aa-rl'); if (o) o.remove();
+    const t = telLead(l), nm = (window.aaNomeBonito ? aaNomeBonito(l.nome) : l.nome) || 'Lead';
+    const amanha = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
+    const dur = info.min ? ' · cerca de ' + info.min + ' min' : '';
+    o = document.createElement('div'); o.id = 'aa-rl';
+    o.innerHTML = '<div class="rl-box" role="dialog" aria-modal="true" aria-labelledby="rl-tt">' +
+      '<div class="rl-top"><div class="rl-av">📞</div><div class="rl-hd"><h3 id="rl-tt">Resultado da ligação</h3><p>' + escL(nm) + (t ? ' · ' + escL(telBonito(t)) : '') + escL(dur) + '</p></div><button class="rl-x" title="Fechar (Esc)" aria-label="Fechar">×</button></div>' +
+      '<div class="rl-grid">' + RL_OPS.map(x => '<button type="button" class="rl-op" data-k="' + x.k + '"><span class="rl-ic">' + x.ic + '</span><b>' + x.t + '</b><small>' + x.d + '</small></button>').join('') + '</div>' +
+      '<div class="rl-ext" data-for="retorno"><label>Retornar em<input type="date" id="rl-dt" value="' + amanha + '"></label><label>Horário<input type="time" id="rl-hr" value="10:00"></label><p class="rl-dica">Cria uma tarefa de ligação para você nesse dia e horário.</p></div>' +
+      '<div class="rl-ext" data-for="sem"><label>Motivo<select id="rl-mot">' + AA_MOTIVOS.filter(x => x !== 'Pediu para não receber mensagens').map(x => '<option>' + escL(x) + '</option>').join('') + '</select></label><p class="rl-dica">O motivo alimenta o Plano de escala.</p></div>' +
+      '<div class="rl-ext" data-for="nao"><label class="rl-ck"><input type="checkbox" id="rl-lemb" checked> Lembrar de tentar de novo amanhã às 10h</label></div>' +
+      '<div class="rl-ext" data-for="pensar"><label class="rl-ck"><input type="checkbox" id="rl-lemb2" checked> Lembrar de retomar em 2 dias</label></div>' +
+      '<label class="rl-nota"><div>Anotação <span>(opcional)</span></div><textarea id="rl-tx" rows="2" maxlength="400" placeholder="O que a pessoa disse, próximos passos…"></textarea></label>' +
+      '<div class="rl-ft"><button type="button" class="rl-b" data-fechar>Agora não</button><button type="button" class="rl-b rl-pri" data-salvar disabled>Salvar resultado</button></div></div>';
+    document.body.appendChild(o);
+    let sel = '';
+    const fechar = () => { o.remove(); document.removeEventListener('keydown', esc, true); };
+    const esc = e => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } };
+    document.addEventListener('keydown', esc, true);
+    o.addEventListener('click', e => { if (e.target === o || e.target.closest('.rl-x') || e.target.closest('[data-fechar]')) fechar(); });
+    o.querySelectorAll('.rl-op').forEach(b => b.onclick = () => { sel = b.dataset.k; o.querySelectorAll('.rl-op').forEach(x => x.classList.toggle('on', x === b)); o.querySelectorAll('.rl-ext').forEach(x => x.classList.toggle('on', x.dataset.for === sel)); o.querySelector('[data-salvar]').disabled = false; });
+    o.querySelector('[data-salvar]').onclick = async () => {
+      if (!sel) return;
+      const bt = o.querySelector('[data-salvar]'); bt.disabled = true; bt.textContent = 'Salvando…';
+      const u = (typeof user !== 'undefined' && user) || {};
+      const nota = (o.querySelector('#rl-tx').value || '').trim();
+      const motivo = sel === 'sem' ? o.querySelector('#rl-mot').value : '';
+      const tarefas = [];
+      if (sel === 'retorno') { const d = o.querySelector('#rl-dt').value, h = o.querySelector('#rl-hr').value; if (d) tarefas.push({ data: d, hora: h || null, titulo: 'Retornar ligação para ' + nm + (nota ? ' · ' + nota.slice(0, 80) : '') }); }
+      if (sel === 'nao' && o.querySelector('#rl-lemb').checked) tarefas.push({ data: amanha, hora: '10:00', titulo: 'Tentar ligar de novo para ' + nm });
+      if (sel === 'pensar' && o.querySelector('#rl-lemb2').checked) tarefas.push({ data: new Date(Date.now() + 2 * 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }), hora: '10:00', titulo: 'Retomar com ' + nm + ' (ficou de pensar)' });
+      const partes = [RL_TXT[sel]]; if (motivo) partes.push('motivo: ' + motivo); if (info.min) partes.push('cerca de ' + info.min + ' min'); tarefas.forEach(x => partes.push('retorno ' + x.data.split('-').reverse().slice(0, 2).join('/') + (x.hora ? ' às ' + x.hora : ''))); if (nota) partes.push(nota);
+      try {
+        await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 Ligação: ' + partes.join(' · '), colaborador_nome: u.nome || null, colaborador_id: u.id || null });
+        if (motivo && l.status !== 'Fechado') { await patch('leads', { motivo_perda: motivo }, 'id=eq.' + l.id); l.motivo_perda = motivo; }
+        for (const x of tarefas) await post('tarefas', { lead_id: l.id, lead_nome: l.nome || '', tipo: 'call', titulo: x.titulo, data: x.data, hora: x.hora, colaborador_id: u.id || null, colaborador_nome: u.nome || null }).catch(() => {});
+        fechar();
+        aviso('✅ Resultado registrado' + (tarefas.length ? ' e lembrete criado' : '') + '.');
+        if (sel === 'agendou') { const b = document.querySelector('#modal-lead [data-fx="agendar"]'); if (b) setTimeout(() => b.click(), 300); else aviso('Agora marque a consultoria na ficha do lead (Abrir ficha → Agendar).'); }
+      } catch (e) { bt.disabled = false; bt.textContent = 'Salvar resultado'; aviso('Não consegui registrar: ' + e.message); }
+    };
   }
   window.aaResultadoLigacao = resultadoLigacao;
   async function doMeuCelular(l) {
@@ -24619,14 +24678,17 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
     const nomeC = (typeof user !== 'undefined' && user && user.nome) || null;
     post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 Ligação iniciada pelo CRM para ' + telBonito(t) + '.', colaborador_nome: nomeC, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null }).catch(() => {});
-    LD = { l, ini: Date.now(), saiu: false, perguntou: false };
+    LD = { l, ini: Date.now(), saiuEm: 0, perguntou: false };
     const a = document.createElement('a'); a.href = 'tel:+' + t; a.style.display = 'none'; document.body.appendChild(a); a.click(); setTimeout(() => a.remove(), 1000);
     barraLigacao(l, t);
   }
   // quando o app de telefone abre, o CRM perde o foco; ao voltar (depois de 15 s), pergunta o resultado uma vez
-  window.addEventListener('blur', () => { if (LD) LD.saiu = true; });
-  document.addEventListener('visibilitychange', () => { if (document.hidden && LD) LD.saiu = true; });
-  const aoVoltar = () => { if (!LD || LD.perguntou || !LD.saiu || document.hidden) return; if (Date.now() - LD.ini < 15000) return; LD.perguntou = true; const l = LD.l; const b = document.getElementById('aa-ld'); if (b) b.remove(); LD = null; setTimeout(() => resultadoLigacao(l), 400); };
+  // só pergunta o resultado se você ficou fora do CRM tempo de uma ligação (25 s seguidos ou mais);
+  // voltar rápido (janela do Windows escolhendo o app, ligação que não saiu) mantém só a barra com "Registrar resultado"
+  const saiu = () => { if (LD && !LD.saiuEm) LD.saiuEm = Date.now(); };
+  window.addEventListener('blur', saiu);
+  document.addEventListener('visibilitychange', () => { if (document.hidden) saiu(); });
+  const aoVoltar = () => { if (!LD || LD.perguntou || !LD.saiuEm || document.hidden) return; const fora = Date.now() - LD.saiuEm; LD.saiuEm = 0; if (fora < 25000) return; LD.perguntou = true; const l = LD.l; const b = document.getElementById('aa-ld'); if (b) b.remove(); LD = null; setTimeout(() => resultadoLigacao(l, { min: Math.max(1, Math.round(fora / 60000)) }), 400); };
   window.addEventListener('focus', aoVoltar); document.addEventListener('visibilitychange', aoVoltar);
   window.aaLigarDireto = ligarDireto;
   window.aaLigarOutras = outrasFormas;
