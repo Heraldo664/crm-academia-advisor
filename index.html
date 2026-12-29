@@ -24673,21 +24673,42 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   // ---------- 7.15 · LIGAR DIRETO: 1 clique abre a ligação no aparelho (chip da empresa pelo computador, celular ou softphone) ----------
   // Registra a ligação sozinho na linha do tempo e, quando você volta para o CRM, pergunta como foi.
   let LD = null;
+  // ---------- 7.15 · SONS DA LIGAÇÃO (gerados no navegador; o áudio real da conversa continua no Vincular ao Celular) ----------
+  const SOM = { ctx: null, tm: null, para: null };
+  const somLigado = () => { try { return localStorage.getItem('aa_som_ligacao') !== '0'; } catch (e) { return true; } };
+  function somCtx() { try { SOM.ctx = SOM.ctx || new (window.AudioContext || window.webkitAudioContext)(); if (SOM.ctx.state === 'suspended') SOM.ctx.resume(); return SOM.ctx; } catch (e) { return null; } }
+  function tom(freqs, ini, dur, vol) {
+    const c = somCtx(); if (!c) return;
+    const g = c.createGain(); g.connect(c.destination);
+    const t0 = c.currentTime + ini; g.gain.setValueAtTime(0, t0); g.gain.linearRampToValueAtTime(vol, t0 + 0.02); g.gain.setValueAtTime(vol, t0 + dur - 0.03); g.gain.linearRampToValueAtTime(0, t0 + dur);
+    [].concat(freqs).forEach(f => { const o = c.createOscillator(); o.type = 'sine'; o.frequency.value = f; o.connect(g); o.start(t0); o.stop(t0 + dur + 0.02); });
+  }
+  function somChamandoParar() { clearInterval(SOM.tm); SOM.tm = null; clearTimeout(SOM.para); }
+  function somChamando() {   // "tuuu… (4 s) tuuu…" no padrão do Brasil (425 Hz, 1 s ligado e 4 s desligado), por até 60 s
+    somChamandoParar(); if (!somLigado()) return;
+    const toque = () => tom(425, 0, 1, 0.12); toque(); SOM.tm = setInterval(toque, 5000);
+    SOM.para = setTimeout(somChamandoParar, 60000);
+  }
+  function somAtendeu() { somChamandoParar(); if (!somLigado()) return; tom(660, 0, 0.14, 0.14); tom(880, 0.16, 0.14, 0.14); tom(1320, 0.32, 0.26, 0.12); }
+  function somNaoAtendeu() { somChamandoParar(); if (!somLigado()) return; for (let i = 0; i < 4; i++) tom(425, i * 0.5, 0.25, 0.13); tom([330, 262], 2.1, 0.6, 0.1); }
+  window.aaSomLigacao = { chamando: somChamando, atendeu: somAtendeu, naoAtendeu: somNaoAtendeu, parar: somChamandoParar };
+
   // painel da ligação: fica na tela durante a ligação; só sai se você minimizar (vira uma pílula) ou registrar o resultado
   function barraLigacao(l, t) {
-    let b = document.getElementById('aa-ld'); if (b) { clearInterval(b._tm); b.remove(); }
+    let b = document.getElementById('aa-ld'); if (b) { clearInterval(b._tm); b.remove(); } somChamandoParar();
     b = document.createElement('div'); b.id = 'aa-ld'; b.dataset.lead = String(l.id);
     const nm = escL(l.nome || 'o lead');
     b.innerHTML = '<div class="ld-full"><span class="ld-ic">📞</span><div class="ld-tx"><b class="ld-st">Chamando ' + nm + '…</b><small>' + escL(telBonito(t)) + ' · <span class="ld-tm">00:00</span> · mudo: janela do Vincular ao Celular</small></div>' +
-      '<button data-at class="ld-b ld-at" title="Clique quando a pessoa atender: o cronômetro passa a contar a conversa">✔ Atendeu</button><button data-na class="ld-b ld-na" title="Chamou e ninguém atendeu: encerra e registra a tentativa">✖ Não atendeu</button><button data-r class="ld-b ld-pri">Registrar resultado</button><button data-scr class="ld-b" title="Abrir o script sem perder a ligação">📄 Script</button><button data-vol class="ld-b" title="Voltar para a conversa deste lead" hidden>← Voltar ao lead</button><button data-o class="ld-b">Outras formas</button><button data-min class="ld-b ld-min" title="Minimizar">— Minimizar</button></div>' +
+      '<button data-at class="ld-b ld-at" title="Clique quando a pessoa atender: o cronômetro passa a contar a conversa">✔ Atendeu</button><button data-na class="ld-b ld-na" title="Chamou e ninguém atendeu: encerra e registra a tentativa">✖ Não atendeu</button><button data-r class="ld-b ld-pri">Registrar resultado</button><button data-scr class="ld-b" title="Abrir o script sem perder a ligação">📄 Script</button><button data-vol class="ld-b" title="Voltar para a conversa deste lead" hidden>← Voltar ao lead</button><button data-o class="ld-b">Outras formas</button><button data-som class="ld-b ld-som" title="Ligar ou desligar os sons de chamada do CRM">' + (somLigado() ? '🔔' : '🔕') + '</button><button data-min class="ld-b ld-min" title="Minimizar">— Minimizar</button></div>' +
       '<button class="ld-pill" data-max title="Abrir o painel da ligação">📞 <span>' + nm + '</span> · <span class="ld-tm">00:00</span> <i>▲</i></button>';
     document.body.appendChild(b);
     let ini = Date.now(); const tms = b.querySelectorAll('.ld-tm');
-    b.classList.add('ld-chamando');
+    b.classList.add('ld-chamando'); somChamando();
+    b.querySelector('[data-som]').onclick = ev => { const novo = !somLigado(); try { localStorage.setItem('aa_som_ligacao', novo ? '1' : '0'); } catch (e) {} ev.currentTarget.textContent = novo ? '🔔' : '🔕'; if (!novo) somChamandoParar(); else if (b.classList.contains('ld-chamando')) somChamando(); };
     b._tm = setInterval(() => { const s2 = Math.floor((Date.now() - ini) / 1000); const txt = String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0'); tms.forEach(x => x.textContent = txt); }, 1000);
-    const fim = () => { clearInterval(b._tm); b.remove(); LD = null; };
+    const fim = () => { clearInterval(b._tm); somChamandoParar(); b.remove(); LD = null; };
     b._fim = fim;
-    b.querySelector('[data-r]').onclick = () => { resultadoLigacao(l, { min: Math.max(1, Math.round((Date.now() - ini) / 60000)) }); };
+    b.querySelector('[data-r]').onclick = () => { somChamandoParar(); resultadoLigacao(l, { min: Math.max(1, Math.round((Date.now() - ini) / 60000)) }); };
     b.querySelector('[data-o]').onclick = () => { outrasFormas(l); };
     // Script durante a ligação: abre a página de Scripts na aba certa (closer ou SDR); o painel da ligação continua na tela
     b.querySelector('[data-scr]').onclick = () => {
@@ -24701,14 +24722,14 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     };
     b.querySelector('[data-vol]').onclick = ev => { ev.target.hidden = true; irConversas(l, false); };
     b.querySelector('[data-at]').onclick = ev => {   // a pessoa atendeu: painel fica verde, mostra "Em ligação" e o cronômetro recomeça do zero
-      ini = Date.now(); b.classList.remove('ld-chamando'); b.classList.add('ld-falando'); ev.target.remove(); const bn = b.querySelector('[data-na]'); if (bn) bn.remove();
+      somAtendeu(); ini = Date.now(); b.classList.remove('ld-chamando'); b.classList.add('ld-falando'); ev.target.remove(); const bn = b.querySelector('[data-na]'); if (bn) bn.remove();
       const st = b.querySelector('.ld-st'); if (st) st.textContent = 'Em ligação com ' + (l.nome || 'o lead');
       if (LD) LD.atendeu = true;
       post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 ' + (l.nome || 'Lead') + ' atendeu a ligação.', colaborador_nome: (typeof user !== 'undefined' && user && user.nome) || null, colaborador_id: (typeof user !== 'undefined' && user && user.id) || null }).catch(() => {});
     };
     // não atendeu: encerra o painel de chamada, registra a tentativa e cria o lembrete; oferece ligar de novo ou mandar mensagem
     b.querySelector('[data-na]').onclick = async () => {
-      clearInterval(b._tm);
+      clearInterval(b._tm); somNaoAtendeu();
       const u = (typeof user !== 'undefined' && user) || {}, nm2 = l.nome || 'o lead';
       const amanha = new Date(Date.now() + 864e5).toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' });
       const seg = Math.floor((Date.now() - ini) / 1000);
@@ -24746,7 +24767,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   const saiu = () => { if (LD && !LD.saiuEm) LD.saiuEm = Date.now(); };
   window.addEventListener('blur', saiu);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saiu(); });
-  const aoVoltar = () => { if (!LD || !LD.saiuEm || document.hidden) return; const fora = Date.now() - LD.saiuEm; LD.saiuEm = 0; if (fora < 25000) return; const b = document.getElementById('aa-ld'); if (!b) return; const st = b.querySelector('.ld-st'); if (st) st.textContent = b.classList.contains('ld-chamando') ? (LD.l.nome || 'O lead') + ' atendeu?' : 'Terminou com ' + (LD.l.nome || 'o lead') + '? Registre o resultado'; b.classList.remove('min'); b.classList.add('ld-fim'); };
+  const aoVoltar = () => { if (!LD || !LD.saiuEm || document.hidden) return; const fora = Date.now() - LD.saiuEm; LD.saiuEm = 0; if (fora < 25000) return; somChamandoParar(); const b = document.getElementById('aa-ld'); if (!b) return; const st = b.querySelector('.ld-st'); if (st) st.textContent = b.classList.contains('ld-chamando') ? (LD.l.nome || 'O lead') + ' atendeu?' : 'Terminou com ' + (LD.l.nome || 'o lead') + '? Registre o resultado'; b.classList.remove('min'); b.classList.add('ld-fim'); };
   window.addEventListener('focus', aoVoltar); document.addEventListener('visibilitychange', aoVoltar);
   // ---------- 7.15 · LIGAÇÃO PELO WHATSAPP: o CRM acompanha a liberação da Meta e avisa ----------
   let WAL = null, WALem = 0;
