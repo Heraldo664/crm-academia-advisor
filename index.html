@@ -478,6 +478,22 @@ table{width:100%;border-collapse:collapse;margin:14px 0 22px;font-size:18px;back
 </head>
 <body>
 <script>
+/* 7.16 · avisos do CRM sem janela do navegador: aparecem como aviso discreto no canto, somem sozinhos */
+window.showToast = window.showToast || function (t) {
+  try {
+    let box = document.getElementById('aa-toasts');
+    if (!box) { box = document.createElement('div'); box.id = 'aa-toasts'; box.style.cssText = 'position:fixed;right:18px;bottom:18px;z-index:2147483000;display:flex;flex-direction:column;gap:8px;max-width:min(420px,calc(100vw - 36px))'; document.body.appendChild(box); }
+    const d = document.createElement('div');
+    d.style.cssText = 'background:#0B1F33;color:#fff;border-left:4px solid #FF8A2A;border-radius:10px;padding:12px 34px 12px 14px;font:600 13.5px/1.45 system-ui,Segoe UI,sans-serif;box-shadow:0 10px 30px rgba(0,0,0,.3);position:relative;white-space:pre-line;cursor:pointer';
+    d.textContent = String(t == null ? '' : t);
+    const x = document.createElement('span'); x.textContent = '×'; x.style.cssText = 'position:absolute;right:10px;top:7px;font-size:18px;opacity:.7'; d.appendChild(x);
+    d.onclick = () => d.remove();
+    box.appendChild(d);
+    setTimeout(() => d.remove(), Math.min(15000, 5000 + String(t).length * 45));
+  } catch (e) { console.warn(t); }
+};
+</script>
+<script>
 /* v5.9 · Proteção contra código escondido em textos (XSS): nome, mensagem ou campo vindo de formulário/WhatsApp
    nunca vira código na tela. Troca < > " por sinais parecidos e bloqueia links "javascript:". */
 (function(){
@@ -7724,7 +7740,7 @@ window.__initGuiaMentor = init;
 // CONFIG
 // ============================================================
 const SUPA_URL = 'https://spnhtjqwafqubgybyobx.supabase.co';
-const APP_VERSION = '7.15'; // Incremente ao publicar atualizacoes;
+const APP_VERSION = '7.16'; // Incremente ao publicar atualizacoes;
 // quem vê tudo como o admin (leads, conversas e agenda): admin, ou colaborador com preferencias.ver_tudo (ex.: Karine Joner)
 function verTudo(){ try { return !!(user && (user.papel === 'admin' || (user.preferencias && user.preferencias.ver_tudo))); } catch (e) { return false; } }
 const SUPA_KEY = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InNwbmh0anF3YWZxdWJneWJ5b2J4Iiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODE4MDU1MDAsImV4cCI6MjA5NzM4MTUwMH0.JSIxno7WlwcR0nBliBnwgvppnSByvKPyCP319ghn6Es';
@@ -24005,6 +24021,7 @@ body:has(#login-screen:not([style*="none"])) #aa-lateral,body:has(#login-screen:
     if (k === 'ant' || k === 'prox') return navegar(k === 'prox' ? 1 : -1);
     if (!l) return;
     if (k === 'wa') { const id = String(l.id); fecharDireto(); try { navigateTo('conversas'); } catch (e) {} setTimeout(() => { if (window.aaiAbrir) window.aaiAbrir(id); }, 700); return; }
+    if (k === 'tel' && window.aaLigarDireto) return window.aaLigarDireto(l);
     if (k === 'tel') { const t = String(l.telefone || '').replace(/\D/g, ''); if (!t) return aviso('Este lead não tem telefone.'); window.location.href = 'tel:+' + (t.length <= 11 ? '55' + t : t); return; }
     if (k === 'agendar') { aba('ficha'); setTimeout(() => { const d = $('#l-data-diag'); if (d) { d.scrollIntoView({ block: 'center', behavior: 'smooth' }); d.focus(); } }, 60); return; }
     if (k === 'etapa') { aba('ficha'); setTimeout(() => { const s = $('#l-status'); if (s) { s.scrollIntoView({ block: 'center', behavior: 'smooth' }); s.focus(); } }, 60); return; }
@@ -24869,7 +24886,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   async function ligadorStatus() { try { return await ligadorReq('/status', 3000); } catch (e) { return null; } }
   async function ligarLigador(l) {
     const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
-    let r; try { r = await ligadorReq('/ligar?n=' + encodeURIComponent('+' + t), 6000); } catch (e) { return aviso('O Ligador da Academia não respondeu neste computador. Confira se ele está instalado e o celular no mesmo Wi-Fi do notebook.'); }
+    let r; try { r = await ligadorReq('/ligar?n=' + encodeURIComponent('+' + t), 12000); } catch (e) { return aviso('O Ligador da Academia não respondeu neste computador. Confira se ele está instalado e o celular no mesmo Wi-Fi do notebook.'); }
     if (!r || r.erro || r.ok === false) return aviso('Não consegui ligar pelo celular: ' + ((r && (r.erro || r.saida)) || 'sem resposta'));
     const u = (typeof user !== 'undefined' && user) || {};
     post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 Ligação iniciada pelo CRM (celular da empresa, direto) para ' + telBonito(t) + '.', colaborador_nome: u.nome || null, colaborador_id: u.id || null }).catch(() => {});
@@ -24877,6 +24894,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     barraLigacao(l, t, { pc: true });
     const b = document.getElementById('aa-ld'); if (!b) return;
     const st = b.querySelector('.ld-st'); if (st) st.textContent = 'Chamando ' + (l.nome || 'o lead') + '…';
+    b.classList.add('ld-chamando'); somChamando();
     ['[data-at]', '[data-na]'].forEach(q => { const x = b.querySelector(q); if (x) x.hidden = true; });
     const bm = document.createElement('button'); bm.className = 'ld-b'; bm.textContent = '🎙️ Mudo'; bm.title = 'Silenciar o microfone na ligação';
     let mudo = false; bm.onclick = () => { ligadorReq('/mudo').catch(() => {}); mudo = !mudo; bm.textContent = mudo ? '🔇 Sem som' : '🎙️ Mudo'; bm.classList.toggle('ld-na', mudo); };
@@ -24900,12 +24918,14 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       if (emCurso) viu = true;
       if (ativa && !atendeu) { atendeu = true; const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
-      if (!viu && Date.now() - t0 > 15000) { clearInterval(tm); aviso('O celular não iniciou a ligação. Confira se o celular está no mesmo Wi-Fi do notebook.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
+      if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
       if (!preciso && viu && Date.now() - t0 > 10000) { const at = b.querySelector('[data-at]'), na = b.querySelector('[data-na]'); if (at && at.hidden && !atendeu) at.hidden = false; if (na && na.hidden && !atendeu) na.hidden = false; }
     }, 1200);
   }
   async function ligarDireto(l) {
+    // 7.15: com o Ligador da Academia funcionando, liga direto pelo celular (sem a janela do Windows)
+    { const lg0 = await ligadorStatus(); if (lg0 && lg0.aparelho) return ligarLigador(l); }
     if (!l) return;
     if (l.opt_out) return aviso('Este lead pediu para não ser contatado.');
     const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
