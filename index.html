@@ -24294,6 +24294,33 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 @keyframes lgok{50%{box-shadow:0 0 0 5px rgb(34 197 94/.12),0 0 18px 4px rgb(34 197 94/.95)}}@keyframes lgno{50%{box-shadow:0 0 0 5px rgb(239 68 68/.1),0 0 18px 4px rgb(239 68 68/.9)}}
 #aa-lig-modal .lg-pref{display:flex;align-items:center;gap:8px;margin:10px 2px 0;font-size:13px;color:#33475B;cursor:pointer}#aa-lig-modal .lg-pref input{width:16px;height:16px}
 #aa-lig-modal .lg-leg{margin:6px 2px 0;font-size:12px;color:#61707F}#aa-lig-modal .lg-leg .lg-dot{width:9px;height:9px;animation:none}
+#aa-lg{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);backdrop-filter:blur(3px);display:flex;align-items:center;justify-content:center;padding:16px;animation:lgfade .15s ease-out}
+@keyframes lgfade{from{opacity:0}to{opacity:1}}@keyframes lgup{from{transform:translateY(10px);opacity:0}to{transform:none;opacity:1}}
+#aa-lg .lg-box{width:100%;max-width:560px;max-height:94vh;overflow:auto;background:#fff;border-radius:22px;box-shadow:0 40px 90px -30px rgb(4 30 52/.7);animation:lgup .2s ease-out;color:#0B2438}
+#aa-lg .lg-head{display:flex;align-items:center;gap:14px;padding:22px 22px 18px;background:linear-gradient(135deg,#0B2438 0%,#123B5E 100%);color:#fff;border-radius:22px 22px 0 0}
+#aa-lg .lg-av{width:52px;height:52px;border-radius:50%;background:linear-gradient(135deg,#F59E0B,#EA580C);display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;letter-spacing:.5px;flex:none;box-shadow:0 0 0 3px rgb(255 255 255/.18)}
+#aa-lg .lg-id{flex:1;min-width:0}#aa-lg h3{margin:0;font-size:19px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#aa-lg .lg-id p{margin:3px 0 0;font-size:14px;opacity:.85;display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#aa-lg .lg-tag{font-size:11.5px;font-weight:700;background:rgb(255 255 255/.14);border:1px solid rgb(255 255 255/.22);border-radius:999px;padding:2px 9px}
+#aa-lg .lg-x{background:rgb(255 255 255/.1);border:0;color:#fff;width:34px;height:34px;border-radius:10px;font-size:22px;cursor:pointer;flex:none}#aa-lg .lg-x:hover{background:rgb(255 255 255/.2)}
+#aa-lg .lg-body{padding:18px 22px 20px}#aa-lg .lg-load{display:flex;align-items:center;gap:10px;color:#5B6B7B;padding:30px 0;justify-content:center}
+#aa-lg .lg-spin{width:18px;height:18px;border:2.5px solid #D6E2EE;border-top-color:#1D6FD1;border-radius:50%;animation:lgspin .8s linear infinite}@keyframes lgspin{to{transform:rotate(360deg)}}
+#aa-lg .lg-hist{display:flex;gap:12px;align-items:flex-start;background:#F4F8FC;border:1px solid #E3ECF5;border-radius:14px;padding:12px 14px}#aa-lg .lg-hi{font-size:18px;line-height:1.2}#aa-lg .lg-hist b{display:block;font-size:13.5px}#aa-lg .lg-hist small{font-size:12.5px;color:#5B6B7B}
+#aa-lg .lg-sec{margin:16px 2px 8px;font-size:11.5px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:#7A8896}
+#aa-lg .lg-ops{display:flex;flex-direction:column;gap:8px}
+#aa-lg .lg-op{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1.5px solid #E1E9F1;background:#fff;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#0B2438;transition:border-color .15s,box-shadow .15s,transform .15s}
+#aa-lg .lg-op:hover{border-color:#A9C3DD;transform:translateY(-1px)}#aa-lg .lg-op.on{border-color:#16A34A;box-shadow:0 0 0 3px rgb(22 163 74/.15);background:#F3FBF6}
+#aa-lg .lg-op.off{background:#FAFBFC;color:#6B7785;cursor:help}#aa-lg .lg-op.off .lg-ico{background:#EEF1F4;color:#9AA6B2}
+#aa-lg .lg-ico{width:40px;height:40px;border-radius:12px;background:#E8F1FB;color:#1D5FA8;display:flex;align-items:center;justify-content:center;flex:none}#aa-lg .lg-op.on .lg-ico{background:#DCF5E5;color:#15803D}
+#aa-lg .lg-ico svg,#aa-lg .lg-go svg{width:20px;height:20px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+#aa-lg .lg-tx{flex:1;min-width:0;display:flex;flex-direction:column;gap:1px}#aa-lg .lg-tx b{font-size:14.5px}#aa-lg .lg-tx small{font-size:12.5px;color:#61707F}#aa-lg .lg-tx em{font-style:normal;font-size:12px;color:#B45309;margin-top:2px}
+#aa-lg .lg-pill{display:inline-flex;align-items:center;gap:7px;font-size:12px;font-weight:800;border-radius:999px;padding:5px 10px;white-space:nowrap}#aa-lg .lg-pill.ok{background:#DCFCE7;color:#166534}#aa-lg .lg-pill.no{background:#FEE2E2;color:#991B1B}
+#aa-lg .lg-pill .lg-dot{width:8px;height:8px}
+#aa-lg .lg-pref{display:flex;align-items:center;gap:10px;margin:14px 2px 0;font-size:13px;color:#33475B;cursor:pointer}#aa-lg .lg-pref input{width:17px;height:17px;accent-color:#16A34A}
+#aa-lg .lg-foot{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-top:16px;padding-top:14px;border-top:1px solid #E6EDF4;flex-wrap:wrap}
+#aa-lg .lg-kpi{display:flex;gap:6px;flex-wrap:wrap}#aa-lg .lg-kpi span{font-size:12px;color:#5B6B7B;background:#F4F7FA;border-radius:999px;padding:4px 10px}#aa-lg .lg-kpi b{color:#0B2438}
+#aa-lg .lg-acts{display:flex;gap:8px;margin-left:auto}#aa-lg .lg-b{border:1px solid #CFDAE5;background:#fff;color:#0B2438;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
+#aa-lg .lg-go{display:inline-flex;align-items:center;gap:8px;background:#16A34A;border-color:#16A34A;color:#fff;box-shadow:0 10px 22px -10px rgb(22 163 74/.9)}#aa-lg .lg-go:hover{background:#15803D}#aa-lg .lg-go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
+@media(max-width:520px){#aa-lg .lg-pill{padding:4px 8px}#aa-lg .lg-foot{flex-direction:column;align-items:stretch}#aa-lg .lg-acts{margin-left:0}#aa-lg .lg-acts .lg-b{flex:1}}
 #aa-wal{position:fixed;right:18px;top:84px;z-index:9997;display:flex;align-items:center;gap:12px;background:#fff;color:#0B2438;border:1px solid #CFE3D6;border-left:5px solid #22C55E;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -14px rgb(4 22 38/.45);max-width:min(560px,calc(100vw - 24px));font-size:14px}
 #aa-wal .wal-ic{font-size:22px}#aa-wal div{display:flex;flex-direction:column}#aa-wal small{color:#5B6B7B}#aa-wal .wal-b{border:1px solid #CBD8E5;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;color:#0B2438}#aa-wal .wal-pri{background:#16A34A;border-color:#16A34A;color:#fff}
 #aa-rl{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
@@ -24702,13 +24729,13 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     let b = document.getElementById('aa-ld'); if (b) { clearInterval(b._tm); b.remove(); } somChamandoParar();
     b = document.createElement('div'); b.id = 'aa-ld'; b.dataset.lead = String(l.id);
     const nm = escL(l.nome || 'o lead');
-    b.innerHTML = '<div class="ld-full"><span class="ld-ic">📞</span><div class="ld-tx"><b class="ld-st">Chamando ' + nm + '…</b><small>' + escL(telBonito(t)) + ' · <span class="ld-tm">00:00</span></small></div>' +
+    b.innerHTML = '<div class="ld-full"><span class="ld-ic">📞</span><div class="ld-tx"><b class="ld-st">Confirme “Ligar” na janela do Vincular ao Celular</b><small>' + escL(telBonito(t)) + ' · <span class="ld-tm">00:00</span></small></div>' +
       '<button data-at class="ld-b ld-at" title="Clique quando a pessoa atender: o cronômetro passa a contar a conversa">✔ Atendeu</button><button data-na class="ld-b ld-na" title="Chamou e ninguém atendeu: encerra e registra a tentativa">✖ Não atendeu</button><button data-can class="ld-b ld-can" title="Desistir desta chamada: para o toque e o cronômetro (para desligar a chamada no celular, use a janela do Vincular ao Celular)">⛔ Cancelar</button><button data-r class="ld-b ld-pri">Registrar resultado</button><button data-scr class="ld-b" title="Abrir o script sem perder a ligação">📄 Script</button><button data-vol class="ld-b" title="Voltar para a conversa deste lead" hidden>← Voltar ao lead</button><button data-o class="ld-b">Outras formas</button><button data-nota class="ld-b" title="Anotar durante a ligação (vai junto no resultado)">📝 Anotar</button><button data-som class="ld-b ld-som" title="Ligar ou desligar os sons de chamada do CRM">' + (somLigado() ? '🔔' : '🔕') + '</button><button data-min class="ld-b ld-min" title="Minimizar">— Minimizar</button></div>' +
       '<div class="ld-notas" hidden><textarea maxlength="400" rows="2" placeholder="Anote o que a pessoa disse (vai junto quando você registrar o resultado)"></textarea></div>' +
       '<button class="ld-pill" data-max title="Abrir o painel da ligação">📞 <span>' + nm + '</span> · <span class="ld-tm">00:00</span> <i>▲</i></button>';
     document.body.appendChild(b);
     let ini = Date.now(); const tms = b.querySelectorAll('.ld-tm');
-    b.classList.add('ld-chamando'); somChamando();
+    b.classList.add('ld-chamando'); setTimeout(() => { if (!document.body.contains(b) || !b.classList.contains('ld-chamando')) return; const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Chamando ' + (l.nome || 'o lead') + '…'; somChamando(); }, 4000);
     b.querySelector('[data-som]').onclick = ev => { const novo = !somLigado(); try { localStorage.setItem('aa_som_ligacao', novo ? '1' : '0'); } catch (e) {} ev.currentTarget.textContent = novo ? '🔔' : '🔕'; if (!novo) somChamandoParar(); else if (b.classList.contains('ld-chamando')) somChamando(); };
     const fmt = s2 => String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0');
     // chamando há 60 s sem resposta (a operadora já encerrou): para o cronômetro, tira o "Chamando…" e pergunta se atendeu
@@ -24838,50 +24865,80 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   // ao clicar em Ligar: mostra todas as formas de ligar, com sinal verde (pronta para usar) ou vermelho (ainda não disponível)
   const PREF_LIG = () => { try { const u = (typeof user !== 'undefined' && user && user.id) || 'x'; return localStorage.getItem('aa_lig_pref_' + u) || ''; } catch (e) { return ''; } };
   const SET_PREF_LIG = v => { try { const u = (typeof user !== 'undefined' && user && user.id) || 'x'; if (v) localStorage.setItem('aa_lig_pref_' + u, v); else localStorage.removeItem('aa_lig_pref_' + u); } catch (e) {} };
+  // ---------- 7.15 · DISCADOR (painel profissional ao clicar em Ligar) ----------
   async function ligar(l, forcarLista) {
     if (!l) return;
     if (l.opt_out) return aviso('Este lead pediu para não ser contatado.');
     const t = telLead(l);
-    // quem já escolheu "ligar sempre por…" liga direto, sem a lista (dá para trocar em Outras formas)
+    // quem já escolheu "ligar sempre por…" liga direto, sem o painel (dá para trocar em Outras formas)
     const pref = forcarLista ? '' : PREF_LIG();
     if (pref === 'chip' && t) return ligarDireto(l);
     if (pref === 'cel' && t) return doMeuCelular(l);
     if (pref === 'wa') { const stp = await walStatus(); if (stp && stp.ativa) return irConversas(l, true); }
-    const o = janela('<h3>Ligar para ' + escL(l.nome || 'o lead') + '</h3><p class="alm-sub">' + (t ? escL(telBonito(t)) : 'sem telefone no cadastro') + '</p><div class="lg-lista"><p class="alm-sub">Conferindo as formas de ligar…</p></div>');
+    let o = document.getElementById('aa-lg'); if (o) o.remove();
+    const nm = (window.aaNomeBonito ? aaNomeBonito(l.nome) : l.nome) || 'Lead';
+    const ini = nm.split(/\s+/).filter(Boolean).slice(0, 2).map(x => x[0]).join('').toUpperCase() || '?';
+    o = document.createElement('div'); o.id = 'aa-lg';
+    o.innerHTML = '<div class="lg-box" role="dialog" aria-modal="true" aria-labelledby="lg-tt">' +
+      '<div class="lg-head"><div class="lg-av">' + escL(ini) + '</div><div class="lg-id"><h3 id="lg-tt">' + escL(nm) + '</h3><p>' + (t ? escL(telBonito(t)) : 'sem telefone no cadastro') + (l.status ? ' <span class="lg-tag">' + escL(l.status) + '</span>' : '') + '</p></div><button class="lg-x" aria-label="Fechar" title="Fechar (Esc)">×</button></div>' +
+      '<div class="lg-body"><div class="lg-load"><span class="lg-spin"></span> Conferindo as formas de ligar…</div></div></div>';
+    document.body.appendChild(o);
+    const fechar = () => { o.remove(); document.removeEventListener('keydown', tecla, true); };
+    const tecla = e => { if (e.key === 'Escape') { e.stopPropagation(); fechar(); } if (e.key === 'Enter' && o.querySelector('[data-go]') && !o.querySelector('[data-go]').disabled) { e.preventDefault(); o.querySelector('[data-go]').click(); } };
+    document.addEventListener('keydown', tecla, true);
+    o.addEventListener('click', e => { if (e.target === o || e.target.closest('.lg-x')) fechar(); });
+
     const uH = (typeof user !== 'undefined' && user) || {};
     const hoje0 = new Date(new Date().toLocaleDateString('en-CA', { timeZone: 'America/Sao_Paulo' }) + 'T00:00:00-03:00').toISOString();
     const [wa, tw, hist, dia] = await Promise.all([walStatus(), twStatus(),
       get('interacoes_lead', '?lead_id=eq.' + encodeURIComponent(l.id) + '&tipo=eq.ligacao&select=descricao,criado_em&order=criado_em.desc&limit=30').catch(() => []),
       uH.id ? get('interacoes_lead', '?tipo=eq.ligacao&colaborador_id=eq.' + encodeURIComponent(uH.id) + '&criado_em=gte.' + encodeURIComponent(hoje0) + '&select=descricao&limit=500').catch(() => []) : Promise.resolve([])]);
+    if (!document.body.contains(o)) return;
     const hv = Array.isArray(hist) ? hist : [], dv = Array.isArray(dia) ? dia : [];
     const tent = hv.filter(x => /iniciada/i.test(x.descricao || '')).length;
     const ult = hv.find(x => !/iniciada/i.test(x.descricao || '')) || hv[0];
     const quando = d => { try { return new Date(d).toLocaleString('pt-BR', { timeZone: 'America/Sao_Paulo', day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }); } catch (e) { return ''; } };
-    const resumoUlt = ult ? String(ult.descricao || '').replace(/^[^\wÀ-ú]+/, '').replace(/^Ligação:?\s*/i, '').slice(0, 90) : '';
-    const histHtml = hv.length ? '<p class="lg-hist">🕘 Última: <b>' + escL(quando(ult.criado_em)) + '</b> · ' + escL(resumoUlt) + (tent ? ' · ' + tent + ' tentativa' + (tent > 1 ? 's' : '') : '') + '</p>' : '<p class="lg-hist">🕘 Primeira ligação para este lead.</p>';
+    const resumoUlt = ult ? String(ult.descricao || '').replace(/^[^\wÀ-ú]+/, '').replace(/^Ligação:?\s*/i, '').replace(/\s*·\s*lembrete.*$/i, '').slice(0, 70) : '';
     const fezHoje = dv.filter(x => /iniciada/i.test(x.descricao || '')).length, atendHoje = dv.filter(x => /atendeu a ligação|Atendeu e agendou|Atendeu:/i.test(x.descricao || '')).length, naoHoje = dv.filter(x => /não atendeu/i.test(x.descricao || '')).length;
-    const diaHtml = '<p class="lg-dia">Hoje você: <b>' + fezHoje + '</b> ligaç' + (fezHoje === 1 ? 'ão' : 'ões') + ' · <b>' + atendHoje + '</b> atendida' + (atendHoje === 1 ? '' : 's') + ' · <b>' + naoHoje + '</b> sem resposta</p>';
-    const adm = typeof user !== 'undefined' && user && user.papel === 'admin';
+    const adm = uH.papel === 'admin';
+    const ICO = { chip: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>', wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/><path d="M9.5 9.5c.5 2 2 3.5 4 4l1.2-1.1 1.8.8-.4 1.6c-3.4.4-7.2-3.4-6.8-6.8l1.6-.4.8 1.8z"/></svg>', num: '<svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', cel: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>' };
     const ops = [
-      { k: 'chip', ok: !!t, t: 'Celular da empresa (chip)', d: t ? 'Liga pelo (11) 99754-1896 e você fala pelo fone do computador. O celular precisa estar conectado ao Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
-      { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', d: wa && wa.ativa ? 'Grátis, com o número da Bia, sem depender do celular.' : wa && wa.elegivel ? 'A Meta liberou: falta ativar' + (adm ? ' (toque para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (precisa de 2.000 conversas/dia' + (wa && wa.limite ? '; hoje: ' + Number(wa.limite).toLocaleString('pt-BR') : '') + '). O CRM confere toda semana.' },
-      { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', d: tw && tw.configurado ? (tw.meu_celular ? 'Seu celular toca primeiro e conecta com o lead.' : 'Falta cadastrar o seu celular (toque para cadastrar).') : 'Twilio não conectada' + (adm ? ' (toque para conectar).' : '.') },
-      { k: 'cel', ok: !!t, t: 'Do meu celular (QR code)', d: 'Mostra o número e o QR code para ligar de qualquer celular.' },
+      { k: 'chip', ok: !!t, t: 'Celular da empresa', s: 'Chip (11) 99754-1896 · você fala pelo fone do computador', d: t ? 'Confirme "Ligar" na janela do Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
+      { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', s: 'Número da Bia · grátis · sem depender do celular', d: wa && wa.ativa ? '' : wa && wa.elegivel ? 'Liberado pela Meta: falta ativar' + (adm ? ' (clique para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (2.000 conversas/dia; hoje ' + (wa && wa.limite ? Number(wa.limite).toLocaleString('pt-BR') : '250') + ').' },
+      { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', s: 'Seu celular toca primeiro e conecta com o lead', d: tw && tw.configurado ? (tw.meu_celular ? '' : 'Falta cadastrar o seu celular (clique para cadastrar).') : 'Twilio não conectada' + (adm ? ' (clique para conectar).' : '.') },
+      { k: 'cel', ok: !!t, t: 'Do meu celular', s: 'Mostra o número e o QR code para discar', d: '' },
     ];
-    const lista = o.querySelector('.lg-lista'); if (!lista) return;
-    lista.innerHTML = histHtml + ops.map(x => '<button type="button" class="lg-op' + (x.ok ? '' : ' off') + '" data-v="' + x.k + '"><span class="lg-dot ' + (x.ok ? 'ok' : 'no') + '" aria-label="' + (x.ok ? 'disponível' : 'indisponível') + '"></span><span class="lg-tx"><b>' + escL(x.t) + '</b><small>' + escL(x.d) + '</small></span><span class="lg-st">' + (x.ok ? 'Pronta' : 'Indisponível') + '</span></button>').join('') +
-      '<label class="lg-pref"><input type="checkbox" id="lg-lembrar"' + (PREF_LIG() ? ' checked' : '') + '> Ligar sempre pela forma que eu escolher agora (sem mostrar esta lista)</label>' +
-      '<p class="lg-leg"><span class="lg-dot ok"></span> pronta para ligar &nbsp;&nbsp; <span class="lg-dot no"></span> ainda não disponível</p>' + diaHtml;
-    lista.querySelectorAll('[data-v]').forEach(x => x.onclick = async () => {
-      const v = x.dataset.v, op = ops.find(y => y.k === v);
-      const lb = lista.querySelector('#lg-lembrar'); if (op && op.ok && v !== 'num') SET_PREF_LIG(lb && lb.checked ? v : ''); else if (lb && !lb.checked) SET_PREF_LIG('');
-      if (v === 'wa') { if (op.ok) { o.remove(); return irConversas(l, true); } if (wa && wa.elegivel && adm) { if (await walAtivar()) { o.remove(); return ligar(l); } return; } return aviso('A ligação pelo WhatsApp ainda não foi liberada pela Meta. O CRM avisa quando liberar.'); }
-      if (v === 'num') { o.remove(); if (op.ok) return ligarNumero(l, null); return painelTwilio(l, tw); }
-      if (!op.ok) return aviso(op.d);
-      o.remove();
+    let sel = (ops.find(x => x.k === PREF_LIG() && x.ok) || ops.find(x => x.ok) || {}).k || '';
+    const body = o.querySelector('.lg-body');
+    body.innerHTML =
+      '<div class="lg-hist">' + (hv.length ? '<span class="lg-hi">🕘</span><div><b>Última ligação · ' + escL(quando(ult.criado_em)) + '</b><small>' + escL(resumoUlt) + (tent ? ' · ' + tent + ' tentativa' + (tent > 1 ? 's' : '') : '') + '</small></div>' : '<span class="lg-hi">✨</span><div><b>Primeira ligação para este lead</b><small>Nenhuma tentativa registrada até agora.</small></div>') + '</div>' +
+      '<p class="lg-sec">Ligar por</p><div class="lg-ops" role="radiogroup">' + ops.map(x =>
+        '<button type="button" role="radio" class="lg-op' + (x.ok ? '' : ' off') + (x.k === sel ? ' on' : '') + '" data-v="' + x.k + '" aria-checked="' + (x.k === sel) + '"><span class="lg-ico">' + ICO[x.k] + '</span><span class="lg-tx"><b>' + escL(x.t) + '</b><small>' + escL(x.s) + '</small>' + (x.d && !x.ok ? '<em>' + escL(x.d) + '</em>' : '') + '</span><span class="lg-pill ' + (x.ok ? 'ok' : 'no') + '"><i class="lg-dot ' + (x.ok ? 'ok' : 'no') + '"></i>' + (x.ok ? 'Pronta' : 'Indisponível') + '</span></button>').join('') + '</div>' +
+      '<label class="lg-pref"><input type="checkbox" id="lg-lembrar"' + (PREF_LIG() ? ' checked' : '') + '><span>Ligar sempre por esta forma, sem abrir este painel</span></label>' +
+      '<div class="lg-foot"><div class="lg-kpi" title="Suas ligações hoje"><span><b>' + fezHoje + '</b> ligaç' + (fezHoje === 1 ? 'ão' : 'ões') + ' hoje</span><span><b>' + atendHoje + '</b> atendida' + (atendHoje === 1 ? '' : 's') + '</span><span><b>' + naoHoje + '</b> sem resposta</span></div>' +
+      '<div class="lg-acts"><button type="button" class="lg-b" data-fe>Cancelar</button><button type="button" class="lg-b lg-go" data-go' + (sel ? '' : ' disabled') + '><svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>Ligar agora</button></div></div>';
+    const go = body.querySelector('[data-go]');
+    body.querySelector('[data-fe]').onclick = fechar;
+    const iniciar = async v => {
+      const op = ops.find(y => y.k === v); if (!op) return;
+      if (!op.ok) {
+        if (v === 'wa' && wa && wa.elegivel && adm) { if (await walAtivar()) { fechar(); return ligar(l, true); } return; }
+        if (v === 'num') { fechar(); return painelTwilio(l, tw); }
+        return aviso(op.d || 'Esta forma ainda não está disponível.');
+      }
+      const lb = body.querySelector('#lg-lembrar'); SET_PREF_LIG(lb && lb.checked && v !== 'num' ? v : '');
+      fechar();
       if (v === 'chip') return ligarDireto(l);
+      if (v === 'wa') return irConversas(l, true);
+      if (v === 'num') return ligarNumero(l, null);
       if (v === 'cel') return doMeuCelular(l);
+    };
+    body.querySelectorAll('.lg-op').forEach(x => {
+      x.onclick = () => { if (!x.classList.contains('off')) { sel = x.dataset.v; body.querySelectorAll('.lg-op').forEach(y => { y.classList.toggle('on', y === x); y.setAttribute('aria-checked', y === x); }); go.disabled = false; } else iniciar(x.dataset.v); };
+      x.ondblclick = () => { if (!x.classList.contains('off')) iniciar(x.dataset.v); };
     });
+    go.onclick = () => iniciar(sel);
+    setTimeout(() => go.focus(), 50);
   }
   window.aaLigarDireto = ligar;
   window.aaWalStatus = walStatus;
