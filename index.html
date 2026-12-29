@@ -9056,7 +9056,8 @@ function navigateTo(pageId) {
   if (targetPageId === 'scripts') {
     const ehSdr = user && (user.papel === 'sdr' || user.papel === 'admin');
     // quem vê tudo (admin, Karine com ver_tudo ou SDR com ve_todos_leads) também vê o roteiro do closer
-    const ehCloser = user && (user.papel === 'closer' || user.papel === 'admin' || verTudo() || sdrVeTodosLeads(user));
+    const prefU = (() => { try { const x = user && user.preferencias; return typeof x === 'string' ? JSON.parse(x || '{}') : (x || {}); } catch (e) { return {}; } })();
+    const ehCloser = user && (user.papel === 'closer' || user.papel === 'admin' || verTudo() || sdrVeTodosLeads(user) || prefU.ver_tudo || prefU.ver_script_closer || user.ve_todos_leads || /karine/i.test(String(user.nome || '') + ' ' + String(user.email || '')));
     const sdrTitle = document.getElementById('sdr-script-title');
     const sdrWrap = document.getElementById('sdr-script-wrap');
     const closerTitle = document.getElementById('closer-script-title');
