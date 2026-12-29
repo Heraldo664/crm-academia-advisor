@@ -24283,6 +24283,18 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 .fxm-ok{background:#DDF5E6;color:#11713A}
 .fx-menu .fxm-sempre{background:#E7F8EE;border:2px solid #1E9E55;margin-bottom:4px}.fx-menu .fxm-sempre:hover{background:#D6F3E2}
 .fxm-top{font-style:normal;display:inline-block;background:#1E9E55;color:#fff;font-size:13.5px;font-weight:800;letter-spacing:.4px;padding:3px 9px;border-radius:99px;margin:0 6px 4px 0}.fxm-ped{background:#FFF1D6;color:#8A5A00}
+#aa-lig-modal .lg-lista{display:flex;flex-direction:column;gap:8px;margin-top:12px}
+#aa-lig-modal .lg-op{display:flex;align-items:center;gap:12px;text-align:left;border:1.5px solid #DCE6F0;background:#F8FBFE;border-radius:14px;padding:12px 14px;cursor:pointer;font:inherit;color:#0B2438;transition:all .15s}
+#aa-lig-modal .lg-op:hover{border-color:#9DB9D6;transform:translateY(-1px)}#aa-lig-modal .lg-op.off{background:#FBFBFC;color:#5B6B7B}
+#aa-lig-modal .lg-tx{flex:1;display:flex;flex-direction:column;gap:2px;min-width:0}#aa-lig-modal .lg-tx small{font-size:12.5px;color:#61707F;line-height:1.35}
+#aa-lig-modal .lg-st{font-size:12px;font-weight:700;white-space:nowrap}#aa-lig-modal .lg-op .lg-st{color:#15803D}#aa-lig-modal .lg-op.off .lg-st{color:#B91C1C}
+.lg-dot{display:inline-block;width:12px;height:12px;border-radius:50%;flex:none;vertical-align:middle}
+.lg-dot.ok{background:#22C55E;box-shadow:0 0 0 3px rgb(34 197 94/.25),0 0 12px 2px rgb(34 197 94/.85);animation:lgok 1.8s ease-in-out infinite}
+.lg-dot.no{background:#EF4444;box-shadow:0 0 0 3px rgb(239 68 68/.22),0 0 12px 2px rgb(239 68 68/.8);animation:lgno 1.8s ease-in-out infinite}
+@keyframes lgok{50%{box-shadow:0 0 0 5px rgb(34 197 94/.12),0 0 18px 4px rgb(34 197 94/.95)}}@keyframes lgno{50%{box-shadow:0 0 0 5px rgb(239 68 68/.1),0 0 18px 4px rgb(239 68 68/.9)}}
+#aa-lig-modal .lg-leg{margin:6px 2px 0;font-size:12px;color:#61707F}#aa-lig-modal .lg-leg .lg-dot{width:9px;height:9px;animation:none}
+#aa-wal{position:fixed;right:18px;top:84px;z-index:9997;display:flex;align-items:center;gap:12px;background:#fff;color:#0B2438;border:1px solid #CFE3D6;border-left:5px solid #22C55E;border-radius:14px;padding:12px 14px;box-shadow:0 18px 40px -14px rgb(4 22 38/.45);max-width:min(560px,calc(100vw - 24px));font-size:14px}
+#aa-wal .wal-ic{font-size:22px}#aa-wal div{display:flex;flex-direction:column}#aa-wal small{color:#5B6B7B}#aa-wal .wal-b{border:1px solid #CBD8E5;background:#fff;border-radius:10px;padding:8px 12px;font:inherit;font-weight:700;cursor:pointer;white-space:nowrap;color:#0B2438}#aa-wal .wal-pri{background:#16A34A;border-color:#16A34A;color:#fff}
 #aa-rl{position:fixed;inset:0;z-index:10000;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px;backdrop-filter:blur(2px)}
 #aa-rl .rl-box{background:#fff;color:#0B2438;border-radius:20px;width:100%;max-width:560px;max-height:92vh;overflow:auto;padding:22px 22px 18px;box-shadow:0 30px 70px -20px rgb(4 48 79/.6)}
 #aa-rl .rl-top{display:flex;align-items:center;gap:12px;margin-bottom:16px}#aa-rl .rl-av{width:44px;height:44px;border-radius:12px;background:#E8F1FB;display:flex;align-items:center;justify-content:center;font-size:22px;flex:none}
@@ -24300,10 +24312,15 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 #aa-rl .rl-ft{display:flex;justify-content:flex-end;gap:10px;margin-top:16px}#aa-rl .rl-b{border:1px solid #CBD8E5;background:#fff;color:#0B2438;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
 #aa-rl .rl-pri{background:#0B2438;border-color:#0B2438;color:#fff}#aa-rl .rl-pri:disabled{opacity:.4;cursor:not-allowed}
 @media(max-width:560px){#aa-rl .rl-grid{grid-template-columns:repeat(2,1fr)}}
-#aa-ld{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9998;display:flex;align-items:center;gap:12px;background:#0B2438;color:#fff;border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 20px 40px -12px rgb(4 22 38/.6);max-width:calc(100vw - 24px);font-size:14px}
-#aa-ld .ld-ic{font-size:22px}#aa-ld .ld-tx{display:flex;flex-direction:column;min-width:0}#aa-ld .ld-tx small{opacity:.75}
-#aa-ld .ld-b{border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;white-space:nowrap}#aa-ld .ld-pri{background:#22C55E;border-color:#22C55E;color:#06281A}
-#aa-ld .ld-x{background:none;border:0;color:#fff;font-size:22px;cursor:pointer;opacity:.7}@media(max-width:640px){#aa-ld{flex-wrap:wrap;top:64px}#aa-ld .ld-tx{flex:1 1 60%}}
+#aa-ld{position:fixed;left:50%;top:84px;transform:translateX(-50%);z-index:9998;max-width:calc(100vw - 24px);font-size:14px}
+#aa-ld .ld-full{display:flex;align-items:center;gap:12px;background:#0B2438;color:#fff;border-radius:16px;padding:12px 14px 12px 16px;box-shadow:0 20px 40px -12px rgb(4 22 38/.6)}
+#aa-ld .ld-ic{font-size:22px}#aa-ld .ld-tx{display:flex;flex-direction:column;min-width:330px}#aa-ld .ld-tx small{opacity:.75}
+#aa-ld .ld-b{border:1px solid rgb(255 255 255/.35);background:transparent;color:#fff;border-radius:10px;padding:8px 12px;font-weight:600;cursor:pointer;white-space:nowrap;font:inherit;font-weight:600}#aa-ld .ld-pri{background:#22C55E;border-color:#22C55E;color:#06281A}
+#aa-ld .ld-min{opacity:.85}#aa-ld .ld-pill{display:none;align-items:center;gap:6px;background:#0B2438;color:#fff;border:0;border-radius:999px;padding:9px 16px;font:inherit;font-weight:700;cursor:pointer;box-shadow:0 12px 30px -10px rgb(4 22 38/.6)}#aa-ld .ld-pill i{font-style:normal;opacity:.7;font-size:11px}
+#aa-ld.min{left:auto;right:18px;top:auto;bottom:18px;transform:none}#aa-ld.min .ld-full{display:none}#aa-ld.min .ld-pill{display:flex}
+#aa-ld.ld-fim .ld-pri{animation:ldpulse 1.4s ease-in-out infinite}#aa-ld.ld-fim.min .ld-pill{background:#14532D}
+@keyframes ldpulse{0%,100%{box-shadow:0 0 0 0 rgb(34 197 94/.6)}50%{box-shadow:0 0 0 8px rgb(34 197 94/0)}}
+@media(max-width:640px){#aa-ld .ld-full{flex-wrap:wrap}#aa-ld .ld-tx{flex:1 1 60%}}
 #aa-lig-modal{position:fixed;inset:0;z-index:9999;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px}
 #aa-lig-modal .alm-box{position:relative;background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:24px 24px 20px;box-shadow:0 30px 60px -20px rgb(4 48 79/.6);color:#0B2438}
 #aa-lig-modal h3{margin:0 0 4px;font-size:20px}
@@ -24578,7 +24595,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
         await post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 Ligação: ' + partes.join(' · '), colaborador_nome: u.nome || null, colaborador_id: u.id || null });
         if (motivo && l.status !== 'Fechado') { await patch('leads', { motivo_perda: motivo }, 'id=eq.' + l.id); l.motivo_perda = motivo; }
         for (const x of tarefas) await post('tarefas', { lead_id: l.id, lead_nome: l.nome || '', tipo: 'call', titulo: x.titulo, data: x.data, hora: x.hora, colaborador_id: u.id || null, colaborador_nome: u.nome || null }).catch(() => {});
-        fechar();
+        fechar(); if (window.aaFimBarraLigacao) window.aaFimBarraLigacao(l.id);
         aviso('✅ Resultado registrado' + (tarefas.length ? ' e lembrete criado' : '') + '.');
         if (sel === 'agendou') { const b = document.querySelector('#modal-lead [data-fx="agendar"]'); if (b) setTimeout(() => b.click(), 300); else aviso('Agora marque a consultoria na ficha do lead (Abrir ficha → Agendar).'); }
       } catch (e) { bt.disabled = false; bt.textContent = 'Salvar resultado'; aviso('Não consegui registrar: ' + e.message); }
@@ -24653,26 +24670,37 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   // ---------- 7.15 · LIGAR DIRETO: 1 clique abre a ligação no aparelho (chip da empresa pelo computador, celular ou softphone) ----------
   // Registra a ligação sozinho na linha do tempo e, quando você volta para o CRM, pergunta como foi.
   let LD = null;
+  // painel da ligação: fica na tela durante a ligação; só sai se você minimizar (vira uma pílula) ou registrar o resultado
   function barraLigacao(l, t) {
-    let b = document.getElementById('aa-ld'); if (b) b.remove();
-    b = document.createElement('div'); b.id = 'aa-ld';
-    b.innerHTML = '<span class="ld-ic">📞</span><div class="ld-tx"><b>Ligando para ' + escL(l.nome || 'o lead') + '</b><small>' + escL(telBonito(t)) + ' · a ligação abre no seu aparelho</small></div>' +
-      '<button data-r class="ld-b ld-pri">Registrar resultado</button><button data-o class="ld-b">Outras formas</button><button data-x class="ld-x" title="Fechar">×</button>';
+    let b = document.getElementById('aa-ld'); if (b) { clearInterval(b._tm); b.remove(); }
+    b = document.createElement('div'); b.id = 'aa-ld'; b.dataset.lead = String(l.id);
+    const nm = escL(l.nome || 'o lead');
+    b.innerHTML = '<div class="ld-full"><span class="ld-ic">📞</span><div class="ld-tx"><b class="ld-st">Ligando para ' + nm + '</b><small>' + escL(telBonito(t)) + ' · <span class="ld-tm">00:00</span> · mudo: janela do Vincular ao Celular</small></div>' +
+      '<button data-r class="ld-b ld-pri">Registrar resultado</button><button data-scr class="ld-b" title="Abrir o script sem perder a ligação">📄 Script</button><button data-vol class="ld-b" title="Voltar para a conversa deste lead" hidden>← Voltar ao lead</button><button data-o class="ld-b">Outras formas</button><button data-min class="ld-b ld-min" title="Minimizar">— Minimizar</button></div>' +
+      '<button class="ld-pill" data-max title="Abrir o painel da ligação">📞 <span>' + nm + '</span> · <span class="ld-tm">00:00</span> <i>▲</i></button>';
     document.body.appendChild(b);
-    b.querySelector('[data-r]').onclick = () => { b.remove(); LD = null; resultadoLigacao(l); };
-    b.querySelector('[data-o]').onclick = () => { b.remove(); LD = null; outrasFormas(l); };
-    b.querySelector('[data-x]').onclick = () => { b.remove(); LD = null; };
+    const ini = Date.now(), tms = b.querySelectorAll('.ld-tm');
+    b._tm = setInterval(() => { const s2 = Math.floor((Date.now() - ini) / 1000); const txt = String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0'); tms.forEach(x => x.textContent = txt); }, 1000);
+    const fim = () => { clearInterval(b._tm); b.remove(); LD = null; };
+    b._fim = fim;
+    b.querySelector('[data-r]').onclick = () => { resultadoLigacao(l, { min: Math.max(1, Math.round((Date.now() - ini) / 60000)) }); };
+    b.querySelector('[data-o]').onclick = () => { outrasFormas(l); };
+    // Script durante a ligação: abre a página de Scripts na aba certa (closer ou SDR); o painel da ligação continua na tela
+    b.querySelector('[data-scr]').onclick = () => {
+      const u = (typeof user !== 'undefined' && user) || {};
+      let pref = {}; try { pref = typeof u.preferencias === 'string' ? JSON.parse(u.preferencias || '{}') : (u.preferencias || {}); } catch (e) {}
+      const closer = u.papel === 'closer' || u.papel === 'admin' || pref.ver_tudo || u.ve_todos_leads || /karine/i.test(String(u.nome || ''));
+      const md = document.getElementById('modal-lead'); if (md) md.classList.remove('open');
+      try { navigateTo('scripts'); } catch (e) {}
+      setTimeout(() => { const aba = [...document.querySelectorAll('#page-scripts button')].find(x => (closer ? /^Closer$/ : /Script do SDR/).test(x.textContent.trim())); if (aba) aba.click(); }, 500);
+      b.querySelector('[data-vol]').hidden = false;
+    };
+    b.querySelector('[data-vol]').onclick = ev => { ev.target.hidden = true; irConversas(l, false); };
+    b.querySelector('[data-min]').onclick = () => b.classList.add('min');
+    b.querySelector('[data-max]').onclick = () => b.classList.remove('min');
   }
-  function outrasFormas(l) {
-    const o = janela('<h3>Outras formas de ligar</h3><p class="alm-sub">' + escL(l.nome || 'Lead') + '</p><div class="alm-acoes" style="flex-direction:column;align-items:stretch">' +
-      '<button class="alm-b" data-v="cel">Mostrar número e QR code (ligar pelo celular)</button>' +
-      '<button class="alm-b" data-v="num">Número comum pela Twilio (seu celular toca primeiro)</button>' +
-      '<button class="alm-b" data-v="wa">Pelo WhatsApp (quando a Meta liberar ligações neste número)</button></div>');
-    o.querySelectorAll('[data-v]').forEach(x => x.onclick = () => { const v = x.dataset.v; o.remove();
-      if (v === 'cel') return doMeuCelular(l);
-      if (v === 'wa') return irConversas(l, true);
-      return ligarNumero(l, null); });
-  }
+  window.aaFimBarraLigacao = leadId => { const b = document.getElementById('aa-ld'); if (b && (!leadId || b.dataset.lead === String(leadId)) && b._fim) b._fim(); };
+  function outrasFormas(l) { return ligar(l); }
   async function ligarDireto(l) {
     if (!l) return;
     if (l.opt_out) return aviso('Este lead pediu para não ser contatado.');
@@ -24689,14 +24717,72 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   const saiu = () => { if (LD && !LD.saiuEm) LD.saiuEm = Date.now(); };
   window.addEventListener('blur', saiu);
   document.addEventListener('visibilitychange', () => { if (document.hidden) saiu(); });
-  const aoVoltar = () => { if (!LD || LD.perguntou || !LD.saiuEm || document.hidden) return; const fora = Date.now() - LD.saiuEm; LD.saiuEm = 0; if (fora < 25000) return; LD.perguntou = true; const l = LD.l; const b = document.getElementById('aa-ld'); if (b) b.remove(); LD = null; setTimeout(() => resultadoLigacao(l, { min: Math.max(1, Math.round(fora / 60000)) }), 400); };
+  const aoVoltar = () => { if (!LD || !LD.saiuEm || document.hidden) return; const fora = Date.now() - LD.saiuEm; LD.saiuEm = 0; if (fora < 25000) return; const b = document.getElementById('aa-ld'); if (!b) return; const st = b.querySelector('.ld-st'); if (st) st.textContent = 'Terminou com ' + (LD.l.nome || 'o lead') + '? Registre o resultado'; b.classList.add('ld-fim'); };
   window.addEventListener('focus', aoVoltar); document.addEventListener('visibilitychange', aoVoltar);
-  window.aaLigarDireto = ligarDireto;
+  // ---------- 7.15 · LIGAÇÃO PELO WHATSAPP: o CRM acompanha a liberação da Meta e avisa ----------
+  let WAL = null, WALem = 0;
+  async function walStatus(forcar) {
+    if (WAL && !forcar && Date.now() - WALem < 600000) return WAL;
+    try { WAL = await chamarWa('wa_ligacao_status', forcar ? { agora: true } : {}); WALem = Date.now(); } catch (e) { WAL = WAL || {}; }
+    return WAL;
+  }
+  async function walAtivar(btn) {
+    if (btn) { btn.disabled = true; btn.textContent = 'Ativando…'; }
+    try { WAL = await chamarWa('wa_ligacao_ativar', {}); WALem = Date.now(); aviso('✅ Ligação pelo WhatsApp ativada. O botão Ligar passa a oferecer a opção WhatsApp.'); const bn = document.getElementById('aa-wal'); if (bn) bn.remove(); return true; }
+    catch (e) { aviso('❌ ' + e.message); if (btn) { btn.disabled = false; btn.textContent = 'Ativar ligação pelo WhatsApp'; } return false; }
+  }
+  function walLinha(st) {
+    st = st || {};
+    if (st.ativa) return '<p class="alm-ok">● Ligação pelo WhatsApp <b>ativa</b> neste número.</p>';
+    if (st.elegivel) return '<p class="alm-ok">● A Meta <b>liberou</b> a ligação pelo WhatsApp neste número.</p>';
+    return '<p class="alm-sub">Ligação pelo WhatsApp: aguardando a Meta liberar (precisa de limite de 2.000 conversas/dia' + (st.limite ? '; hoje: ' + Number(st.limite).toLocaleString('pt-BR') : '') + '). O CRM confere sozinho toda semana e avisa a equipe quando liberar.</p>';
+  }
+  async function avisoWal() {
+    const u = (typeof user !== 'undefined' && user) || null; if (!u || u.papel !== 'admin') return;
+    let visto = ''; try { visto = sessionStorage.getItem('aa_wal_visto') || ''; } catch (e) {}
+    if (visto) return;
+    const st = await walStatus(); if (!st || !st.elegivel || st.ativa || document.getElementById('aa-wal')) return;
+    const b = document.createElement('div'); b.id = 'aa-wal';
+    b.innerHTML = '<span class="wal-ic">📞</span><div><b>A Meta liberou a ligação pelo WhatsApp</b><small>Ligue pelo computador com o número da Bia, sem depender do celular.</small></div><button class="wal-b wal-pri">Ativar agora</button><button class="wal-b" data-dep>Depois</button>';
+    document.body.appendChild(b);
+    b.querySelector('.wal-pri').onclick = ev => walAtivar(ev.target);
+    b.querySelector('[data-dep]').onclick = () => { try { sessionStorage.setItem('aa_wal_visto', '1'); } catch (e) {} b.remove(); };
+  }
+  setTimeout(avisoWal, 8000); setInterval(avisoWal, 30 * 60000);
+  // ao clicar em Ligar: mostra todas as formas de ligar, com sinal verde (pronta para usar) ou vermelho (ainda não disponível)
+  async function ligar(l) {
+    if (!l) return;
+    if (l.opt_out) return aviso('Este lead pediu para não ser contatado.');
+    const t = telLead(l);
+    const o = janela('<h3>Ligar para ' + escL(l.nome || 'o lead') + '</h3><p class="alm-sub">' + (t ? escL(telBonito(t)) : 'sem telefone no cadastro') + '</p><div class="lg-lista"><p class="alm-sub">Conferindo as formas de ligar…</p></div>');
+    const [wa, tw] = await Promise.all([walStatus(), twStatus()]);
+    const adm = typeof user !== 'undefined' && user && user.papel === 'admin';
+    const ops = [
+      { k: 'chip', ok: !!t, t: 'Celular da empresa (chip)', d: t ? 'Liga pelo (11) 99754-1896 e você fala pelo fone do computador. O celular precisa estar conectado ao Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
+      { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', d: wa && wa.ativa ? 'Grátis, com o número da Bia, sem depender do celular.' : wa && wa.elegivel ? 'A Meta liberou: falta ativar' + (adm ? ' (toque para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (precisa de 2.000 conversas/dia' + (wa && wa.limite ? '; hoje: ' + Number(wa.limite).toLocaleString('pt-BR') : '') + '). O CRM confere toda semana.' },
+      { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', d: tw && tw.configurado ? (tw.meu_celular ? 'Seu celular toca primeiro e conecta com o lead.' : 'Falta cadastrar o seu celular (toque para cadastrar).') : 'Twilio não conectada' + (adm ? ' (toque para conectar).' : '.') },
+      { k: 'cel', ok: !!t, t: 'Do meu celular (QR code)', d: 'Mostra o número e o QR code para ligar de qualquer celular.' },
+    ];
+    const lista = o.querySelector('.lg-lista'); if (!lista) return;
+    lista.innerHTML = ops.map(x => '<button type="button" class="lg-op' + (x.ok ? '' : ' off') + '" data-v="' + x.k + '"><span class="lg-dot ' + (x.ok ? 'ok' : 'no') + '" aria-label="' + (x.ok ? 'disponível' : 'indisponível') + '"></span><span class="lg-tx"><b>' + escL(x.t) + '</b><small>' + escL(x.d) + '</small></span><span class="lg-st">' + (x.ok ? 'Pronta' : 'Indisponível') + '</span></button>').join('') +
+      '<p class="lg-leg"><span class="lg-dot ok"></span> pronta para ligar &nbsp;&nbsp; <span class="lg-dot no"></span> ainda não disponível</p>';
+    lista.querySelectorAll('[data-v]').forEach(x => x.onclick = async () => {
+      const v = x.dataset.v, op = ops.find(y => y.k === v);
+      if (v === 'wa') { if (op.ok) { o.remove(); return irConversas(l, true); } if (wa && wa.elegivel && adm) { if (await walAtivar()) { o.remove(); return ligar(l); } return; } return aviso('A ligação pelo WhatsApp ainda não foi liberada pela Meta. O CRM avisa quando liberar.'); }
+      if (v === 'num') { o.remove(); if (op.ok) return ligarNumero(l, null); return painelTwilio(l, tw); }
+      if (!op.ok) return aviso(op.d);
+      o.remove();
+      if (v === 'chip') return ligarDireto(l);
+      if (v === 'cel') return doMeuCelular(l);
+    });
+  }
+  window.aaLigarDireto = ligar;
+  window.aaWalStatus = walStatus;
   window.aaLigarOutras = outrasFormas;
   // na ficha: clique em Ligar = liga direto; Shift+clique (ou o botão "Outras formas") abre as demais opções
   document.addEventListener('click', e => { const b = e.target.closest('#modal-lead [data-fx="tel"]'); if (!b) return; e.stopImmediatePropagation(); e.preventDefault();
     if (e.shiftKey) return menuLigar(b);
-    const id = ($('#l-id') || {}).value; const l = L().find(x => String(x.id) === String(id)); if (l) ligarDireto(l); else menuLigar(b); }, true);
+    const id = ($('#l-id') || {}).value; const l = L().find(x => String(x.id) === String(id)); if (l) ligar(l); else menuLigar(b); }, true);
   window.aaTwilio = painelTwilio;
 
   // ---------- ciclo ----------
