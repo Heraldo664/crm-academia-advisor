@@ -18589,7 +18589,7 @@ function limparErrosLocais() {
   .aai-head h3{margin:0;font-size:17px}
   .aai-sub{font-size:14px;color:var(--muted)}
   .aai-sub2{display:flex;gap:8px;align-items:center;margin:4px 0 2px}
-  .aai-st{font-size:14px;font-weight:700;color:var(--c);background:color-mix(in srgb,var(--c) 16%,transparent);border:1px solid color-mix(in srgb,var(--c) 45%,transparent);padding:3px 10px;border-radius:999px}
+  .aai-st{font-size:14px;font-weight:800;color:color-mix(in srgb,var(--c) 55%,#0B1F33);background:color-mix(in srgb,var(--c) 14%,#fff);border:1px solid color-mix(in srgb,var(--c) 55%,transparent);padding:3px 10px;border-radius:999px}
   .aai-prog{font-size:14px;font-weight:700;color:#0f172a;border:1px solid rgba(255,255,255,.25);padding:3px 9px;border-radius:999px;letter-spacing:.5px}
   .aai-head>div:not(.aai-acts){flex-shrink:0}
   .aai-acts{margin-left:auto;flex:1 1 auto;display:flex;gap:10px;flex-wrap:nowrap;justify-content:flex-end;align-items:center;padding-left:20px;min-width:0}
@@ -24351,7 +24351,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 #aa-lig-modal .lg-hist{margin:10px 0 2px;font-size:13px;color:#33475B;background:#F4F8FC;border-radius:10px;padding:8px 10px}#aa-lig-modal .lg-dia{margin:8px 2px 0;font-size:12.5px;color:#33475B;border-top:1px solid #E6EDF4;padding-top:8px}
 #aa-ld .ld-na{background:#FEE2E2;border-color:#FEE2E2;color:#991B1B}#aa-ld.ld-naoat .ld-full{background:#7F1D1D}#aa-ld.ld-naoat .ld-pri{background:#fff;border-color:#fff;color:#7F1D1D}#aa-ld.ld-fim.ld-chamando .ld-at,#aa-ld.ld-fim.ld-chamando .ld-na{animation:ldpulse 1.4s ease-in-out infinite}
 #aa-ld.ld-chamando .ld-ic{animation:ldring 1s ease-in-out infinite;display:inline-block}@keyframes ldring{0%,100%{transform:rotate(0)}10%,30%,50%{transform:rotate(-14deg)}20%,40%{transform:rotate(14deg)}60%{transform:rotate(0)}}
-#aa-ld.ld-falando .ld-full{background:#14532D}#aa-ld.ld-falando .ld-pill{background:#14532D}#aa-ld.ld-falando .ld-st::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;box-shadow:0 0 10px 2px #4ADE80;margin-right:8px;vertical-align:middle;animation:lgok 1.8s ease-in-out infinite}
+#aa-ld.ld-falando .ld-st::before{content:'';display:inline-block;width:9px;height:9px;border-radius:50%;background:#4ADE80;box-shadow:0 0 10px 2px #4ADE80;margin-right:8px;vertical-align:middle;animation:lgok 1.8s ease-in-out infinite}
 #aa-ld.ld-fim.min .ld-pill{background:#14532D}
 @keyframes ldpulse{0%,100%{box-shadow:0 0 0 0 rgb(34 197 94/.6)}50%{box-shadow:0 0 0 8px rgb(34 197 94/0)}}
 @media(max-width:640px){#aa-ld .ld-full{flex-wrap:wrap}#aa-ld .ld-tx{flex:1 1 60%}}
@@ -24725,7 +24725,8 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   window.aaSomLigacao = { chamando: somChamando, atendeu: somAtendeu, naoAtendeu: somNaoAtendeu, parar: somChamandoParar };
 
   // painel da ligação: fica na tela durante a ligação; só sai se você minimizar (vira uma pílula) ou registrar o resultado
-  function barraLigacao(l, t) {
+  function barraLigacao(l, t, opts) {
+    opts = opts || {};
     let b = document.getElementById('aa-ld'); if (b) { clearInterval(b._tm); b.remove(); } somChamandoParar();
     b = document.createElement('div'); b.id = 'aa-ld'; b.dataset.lead = String(l.id);
     const nm = escL(l.nome || 'o lead');
@@ -24735,12 +24736,12 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       '<button class="ld-pill" data-max title="Abrir o painel da ligação">📞 <span>' + nm + '</span> · <span class="ld-tm">00:00</span> <i>▲</i></button>';
     document.body.appendChild(b);
     let ini = Date.now(); const tms = b.querySelectorAll('.ld-tm');
-    b.classList.add('ld-chamando'); setTimeout(() => { if (!document.body.contains(b) || !b.classList.contains('ld-chamando')) return; const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Chamando ' + (l.nome || 'o lead') + '…'; somChamando(); }, 4000);
+    b.classList.add('ld-chamando'); if (opts.pc) { const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Conectando a ligação…'; } else setTimeout(() => { if (!document.body.contains(b) || !b.classList.contains('ld-chamando')) return; const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Chamando ' + (l.nome || 'o lead') + '…'; somChamando(); }, 4000);
     b.querySelector('[data-som]').onclick = ev => { const novo = !somLigado(); try { localStorage.setItem('aa_som_ligacao', novo ? '1' : '0'); } catch (e) {} ev.currentTarget.textContent = novo ? '🔔' : '🔕'; if (!novo) somChamandoParar(); else if (b.classList.contains('ld-chamando')) somChamando(); };
     const fmt = s2 => String(Math.floor(s2 / 60)).padStart(2, '0') + ':' + String(s2 % 60).padStart(2, '0');
     // chamando há 60 s sem resposta (a operadora já encerrou): para o cronômetro, tira o "Chamando…" e pergunta se atendeu
     const congelarChamada = () => {
-      if (!b.classList.contains('ld-chamando')) return;
+      if (opts.pc || !b.classList.contains('ld-chamando')) return;
       clearInterval(b._tm); somChamandoParar();
       const seg = Math.floor((Date.now() - ini) / 1000);
       b.classList.remove('ld-chamando', 'min'); b.classList.add('ld-semresp', 'ld-fim');
@@ -24814,6 +24815,51 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   }
   window.aaFimBarraLigacao = leadId => { const b = document.getElementById('aa-ld'); if (b && (!leadId || b.dataset.lead === String(leadId)) && b._fim) b._fim(); };
   function outrasFormas(l) { return ligar(l, true); }
+  // ---------- 7.15 · LIGAÇÃO PELO NAVEGADOR (Twilio Voice): clica em Ligar e já chama, sem celular e sem janela do Windows ----------
+  const PC = { dev: null, call: null };
+  function carregarVozSDK() {
+    if (window.Twilio && window.Twilio.Device) return Promise.resolve(true);
+    const urls = ['https://cdn.jsdelivr.net/npm/@twilio/voice-sdk@2.19.2/dist/twilio.min.js', 'https://unpkg.com/@twilio/voice-sdk@2.19.2/dist/twilio.min.js'];
+    return urls.reduce((p, u) => p.then(ok => ok || new Promise(res => { const sc = document.createElement('script'); sc.src = u; sc.onload = () => res(!!(window.Twilio && window.Twilio.Device)); sc.onerror = () => res(false); document.head.appendChild(sc); })), Promise.resolve(false));
+  }
+  async function ligarNavegador(l) {
+    const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
+    if (PC.call) return aviso('Já existe uma ligação pelo navegador em andamento.');
+    if (!(await carregarVozSDK())) return aviso('Não consegui carregar o telefone do navegador. Confira a internet ou um bloqueador de anúncios.');
+    let tok; try { tok = (await chamarWa('twilio_voz_token', {})).token; } catch (e) { return aviso(/TWILIO_NAO_CONFIGURADO/.test(e.message) ? 'Conecte a Twilio primeiro (Ligar → Número comum).' : 'Twilio: ' + e.message); }
+    try {
+      if (!PC.dev) {
+        PC.dev = new Twilio.Device(tok, { edge: ['sao-paulo', 'ashburn'], codecPreferences: ['opus', 'pcmu'], closeProtection: 'Há uma ligação em andamento. Quer mesmo sair?' });
+        PC.dev.on('tokenWillExpire', async () => { try { PC.dev.updateToken((await chamarWa('twilio_voz_token', {})).token); } catch (e) {} });
+        PC.dev.on('error', e => aviso('Telefone do navegador: ' + (e && e.message || e)));
+      } else PC.dev.updateToken(tok);
+      LD = { l, ini: Date.now(), saiuEm: 0, perguntou: false };
+      barraLigacao(l, t, { pc: true });
+      const b = document.getElementById('aa-ld');
+      // no navegador o CRM sabe sozinho: some Atendeu / Não atendeu; entram Mudo e Desligar de verdade
+      ['[data-at]', '[data-na]'].forEach(q => { const x = b.querySelector(q); if (x) x.hidden = true; });
+      const call = await PC.dev.connect({ params: { lead_id: String(l.id) } });
+      PC.call = call; let atendeu = false;
+      const bm = document.createElement('button'); bm.className = 'ld-b'; bm.textContent = '🎙️ Mudo'; bm.title = 'Silenciar o seu microfone';
+      bm.onclick = () => { const m = !call.isMuted(); call.mute(m); bm.textContent = m ? '🔇 Sem som' : '🎙️ Mudo'; bm.classList.toggle('ld-na', m); };
+      const bd = document.createElement('button'); bd.className = 'ld-b ld-enc'; bd.textContent = '📴 Desligar'; bd.onclick = () => call.disconnect();
+      const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(bd); }
+      const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => call.disconnect();
+      call.on('ringing', () => { const st = b.querySelector('.ld-st'); if (st) st.textContent = 'Chamando ' + (l.nome || 'o lead') + '…'; });
+      call.on('accept', () => { atendeu = true; const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); });
+      const fim = () => {
+        PC.call = null; bm.remove(); bd.remove();
+        if (!document.body.contains(b)) return;
+        if (atendeu) { const enc = b.querySelector('.ld-enc'); if (enc) enc.click(); }
+        else { const na = b.querySelector('[data-na]'); if (na) na.click(); }
+      };
+      call.on('disconnect', fim); call.on('cancel', fim); call.on('reject', fim);
+      call.on('error', e => { aviso('A ligação não completou: ' + (e && e.message || e)); fim(); });
+    } catch (e) {
+      PC.call = null; aviso(/Permission|NotAllowed/i.test(String(e && (e.name || e.message))) ? 'Libere o microfone para o CRM (ícone de cadeado ao lado do endereço) e tente de novo.' : 'Não consegui ligar: ' + (e && e.message || e));
+      const b = document.getElementById('aa-ld'); if (b && b._fim) b._fim();
+    }
+  }
   async function ligarDireto(l) {
     if (!l) return;
     if (l.opt_out) return aviso('Este lead pediu para não ser contatado.');
@@ -24872,6 +24918,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const t = telLead(l);
     // quem já escolheu "ligar sempre por…" liga direto, sem o painel (dá para trocar em Outras formas)
     const pref = forcarLista ? '' : PREF_LIG();
+    if (pref === 'pc' && t) { const tw0 = await twStatus(); if (tw0 && tw0.configurado) return ligarNavegador(l); }
     if (pref === 'chip' && t) return ligarDireto(l);
     if (pref === 'cel' && t) return doMeuCelular(l);
     if (pref === 'wa') { const stp = await walStatus(); if (stp && stp.ativa) return irConversas(l, true); }
@@ -24901,8 +24948,9 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const resumoUlt = ult ? String(ult.descricao || '').replace(/^[^\wÀ-ú]+/, '').replace(/^Ligação:?\s*/i, '').replace(/\s*·\s*lembrete.*$/i, '').slice(0, 70) : '';
     const fezHoje = dv.filter(x => /iniciada/i.test(x.descricao || '')).length, atendHoje = dv.filter(x => /atendeu a ligação|Atendeu e agendou|Atendeu:/i.test(x.descricao || '')).length, naoHoje = dv.filter(x => /não atendeu/i.test(x.descricao || '')).length;
     const adm = uH.papel === 'admin';
-    const ICO = { chip: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>', wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/><path d="M9.5 9.5c.5 2 2 3.5 4 4l1.2-1.1 1.8.8-.4 1.6c-3.4.4-7.2-3.4-6.8-6.8l1.6-.4.8 1.8z"/></svg>', num: '<svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', cel: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>' };
+    const ICO = { pc: '<svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></svg>', chip: '<svg viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M10 18h4"/></svg>', wa: '<svg viewBox="0 0 24 24"><path d="M4 20l1.3-3.9A8 8 0 1 1 8 19l-4 1z"/><path d="M9.5 9.5c.5 2 2 3.5 4 4l1.2-1.1 1.8.8-.4 1.6c-3.4.4-7.2-3.4-6.8-6.8l1.6-.4.8 1.8z"/></svg>', num: '<svg viewBox="0 0 24 24"><path d="M5 4h3l2 5-2.5 1.5a11 11 0 0 0 6 6L15 14l5 2v3a2 2 0 0 1-2 2A16 16 0 0 1 3 6a2 2 0 0 1 2-2"/></svg>', cel: '<svg viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM18 18h3v3h-3z"/></svg>' };
     const ops = [
+      { k: 'pc', ok: !!(t && tw && tw.configurado), t: 'Pelo navegador (direto)', s: 'Clica e já chama · sem celular e sem janela do Windows · detecta atendeu e não atendeu', d: tw && tw.configurado ? '' : 'Precisa da Twilio conectada' + (adm ? ' (clique para conectar).' : '.') },
       { k: 'chip', ok: !!t, t: 'Celular da empresa', s: 'Chip (11) 99754-1896 · você fala pelo fone do computador', d: t ? 'Confirme "Ligar" na janela do Vincular ao Celular.' : 'Este lead não tem telefone no cadastro.' },
       { k: 'wa', ok: !!(wa && wa.ativa), t: 'WhatsApp pelo computador', s: 'Número da Bia · grátis · sem depender do celular', d: wa && wa.ativa ? '' : wa && wa.elegivel ? 'Liberado pela Meta: falta ativar' + (adm ? ' (clique para ativar).' : ' (peça ao admin).') : 'Aguardando a Meta liberar (2.000 conversas/dia; hoje ' + (wa && wa.limite ? Number(wa.limite).toLocaleString('pt-BR') : '250') + ').' },
       { k: 'num', ok: !!(tw && tw.configurado && tw.meu_celular), t: 'Número comum (Twilio)', s: 'Seu celular toca primeiro e conecta com o lead', d: tw && tw.configurado ? (tw.meu_celular ? '' : 'Falta cadastrar o seu celular (clique para cadastrar).') : 'Twilio não conectada' + (adm ? ' (clique para conectar).' : '.') },
@@ -24923,11 +24971,12 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const op = ops.find(y => y.k === v); if (!op) return;
       if (!op.ok) {
         if (v === 'wa' && wa && wa.elegivel && adm) { if (await walAtivar()) { fechar(); return ligar(l, true); } return; }
-        if (v === 'num') { fechar(); return painelTwilio(l, tw); }
+        if (v === 'num' || v === 'pc') { fechar(); return painelTwilio(l, tw); }
         return aviso(op.d || 'Esta forma ainda não está disponível.');
       }
       const lb = body.querySelector('#lg-lembrar'); SET_PREF_LIG(lb && lb.checked && v !== 'num' ? v : '');
       fechar();
+      if (v === 'pc') return ligarNavegador(l);
       if (v === 'chip') return ligarDireto(l);
       if (v === 'wa') return irConversas(l, true);
       if (v === 'num') return ligarNumero(l, null);
