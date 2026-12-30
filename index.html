@@ -24931,7 +24931,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   async function ligadorStatus() { try { return await ligadorReq('/status', 3000); } catch (e) { return null; } }
   async function ligarLigador(l) {
     const t = telLead(l); if (!t) return aviso('Este lead não tem telefone no cadastro.');
-    let r; try { r = await ligadorReq('/ligar?n=' + encodeURIComponent('+' + t), 12000); } catch (e) { return aviso('O Ligador da Academia não respondeu neste computador. Confira se ele está instalado e o celular no mesmo Wi-Fi do notebook.'); }
+    let r; try { r = await ligadorReq('/ligar?n=' + encodeURIComponent('+' + t), 25000); } catch (e) { return aviso('O Ligador da Academia não respondeu neste computador. Confira se ele está instalado e o celular no mesmo Wi-Fi do notebook.'); }
     if (!r || r.erro || r.ok === false) return aviso('Não consegui ligar pelo celular: ' + ((r && (r.erro || r.saida)) || 'sem resposta'));
     const u = (typeof user !== 'undefined' && user) || {};
     post('interacoes_lead', { lead_id: l.id, tipo: 'ligacao', descricao: '📞 Ligação iniciada pelo CRM (celular da empresa, direto) para ' + telBonito(t) + '.', colaborador_nome: u.nome || null, colaborador_id: u.id || null }).catch(() => {});
@@ -24957,10 +24957,10 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     rota.innerHTML = [['notebook', '💻 Notebook'], ['celular', '📱 Celular'], ['vivavoz', '📢 Viva-voz']].map(([k, t]) => '<button data-rt="' + k + '">' + t + '</button>').join('');
     const marca = k => rota.querySelectorAll('[data-rt]').forEach(x => x.classList.toggle('on', x.dataset.rt === k));
     const mudaRota = async (k, auto) => { const antes = rotaAtual; rotaAtual = k; marca(k); rota.classList.add('busy'); if (!auto) { try { localStorage.setItem('aa_som_rota', k); } catch (e) {} }
-      try { const r = await ligadorReq('/audio?para=' + k, 12000); if (!r || !r.ok) { rotaAtual = antes; marca(antes); if (!auto) aviso((r && r.erro) || 'Não consegui mudar o som.'); } } catch (e) { rotaAtual = antes; marca(antes); if (!auto) aviso('O Ligador não respondeu.'); }
+      try { const r = await ligadorReq('/audio?para=' + k, 25000); if (!r || !r.ok) { rotaAtual = antes; marca(antes); if (!auto) aviso((r && r.erro) || 'Não consegui mudar o som.'); } } catch (e) { rotaAtual = antes; marca(antes); if (!auto) aviso('O Ligador não respondeu.'); }
       rota.classList.remove('busy'); };
     rota.querySelectorAll('[data-rt]').forEach(x => x.onclick = () => mudaRota(x.dataset.rt));
-    marca(rotaAtual);
+    rotaAtual = (r && r.modo === 'notebook') ? 'notebook' : 'celular'; marca(rotaAtual);
     const bvm = vol, bvp = rota, bvv = document.createElement('span');
     const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(vol); br.before(rota); br.before(bd); }
     const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => ligadorReq('/desligar').catch(() => {});
@@ -24974,12 +24974,12 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     };
     const tm = setInterval(async () => {
       if (!document.body.contains(b)) return clearInterval(tm);
-      let e; try { e = await ligadorReq('/estado', 2500); falhas = 0; } catch (er) { if (++falhas >= 5) { clearInterval(tm); ['[data-at]', '[data-na]'].forEach(q => { const x = b.querySelector(q); if (x) x.hidden = false; }); } return; }
+      let e; try { e = await ligadorReq('/estado', 2500); falhas = 0; } catch (er) { if (++falhas >= 8 && !atendeu) { ['[data-at]', '[data-na]'].forEach(q => { const x = b.querySelector(q); if (x) x.hidden = false; }); } return; }
       if (e.preciso) preciso = true;
       const ativa = e.estado === 'ACTIVE' || e.estado === 'ON_HOLD';
       const emCurso = ativa || /DIALING|CONNECTING|PULLING|DISCONNECTING/.test(e.estado || '') || e.callState === 2;
       if (emCurso) viu = true;
-      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); setTimeout(() => mudaRota(rotaAtual, true), 1200); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
+      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
       if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
