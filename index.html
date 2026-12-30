@@ -24398,6 +24398,10 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 #aa-ld.ld-fim.min .ld-pill{background:#14532D}
 @keyframes ldpulse{0%,100%{box-shadow:0 0 0 0 rgb(34 197 94/.6)}50%{box-shadow:0 0 0 8px rgb(34 197 94/0)}}
 @media(max-width:640px){#aa-ld .ld-full{flex-wrap:wrap}#aa-ld .ld-tx{flex:1 1 60%}}
+#aa-ld .ld-full{flex-wrap:nowrap;align-items:flex-start}#aa-ld .ld-full>.ld-ic{padding-top:6px}#aa-ld .ld-full>.ld-tx{flex:0 1 290px;min-width:200px;padding-top:4px}
+#aa-ld .ld-bts{display:flex;flex-wrap:wrap;justify-content:flex-start;align-content:flex-start;gap:8px;flex:1 1 auto;min-width:0}
+#aa-ld .ld-full>.ld-notas{flex-basis:100%}#aa-ld .ld-full:has(>.ld-notas:not([hidden])){flex-wrap:wrap}
+@media(max-width:760px){#aa-ld .ld-full{flex-wrap:wrap}#aa-ld .ld-bts{justify-content:flex-start;flex-basis:100%}}
 #aa-lig-modal{position:fixed;inset:0;z-index:9999;background:rgb(4 22 38/.55);display:flex;align-items:center;justify-content:center;padding:16px}
 #aa-lig-modal .alm-box{position:relative;background:#fff;border-radius:18px;max-width:480px;width:100%;max-height:92vh;overflow:auto;padding:24px 24px 20px;box-shadow:0 30px 60px -20px rgb(4 48 79/.6);color:#0B2438}
 #aa-lig-modal h3{margin:0 0 4px;font-size:20px}
@@ -24778,6 +24782,8 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       '<div class="ld-notas" hidden><textarea maxlength="400" rows="2" placeholder="Anote o que a pessoa disse (vai junto quando você registrar o resultado)"></textarea></div>' +
       '<button class="ld-pill" data-max title="Abrir o painel da ligação">📞 <span>' + nm + '</span> · <span class="ld-tm">00:00</span> <i>▲</i></button>';
     document.body.appendChild(b);
+    // 7.16: todos os botões num bloco à direita; o que não cabe desce para baixo dos próprios botões
+    { const full = b.querySelector('.ld-full'), bts = document.createElement('div'); bts.className = 'ld-bts'; full.querySelectorAll(':scope > .ld-b').forEach(x => bts.appendChild(x)); const nts = full.querySelector(':scope > .ld-notas'); if (nts) full.insertBefore(bts, nts); else full.appendChild(bts); }
     let ini = Date.now(); const tms = b.querySelectorAll('.ld-tm');
     b.classList.add('ld-chamando'); if (opts.pc) { const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Conectando a ligação…'; } else setTimeout(() => { if (!document.body.contains(b) || !b.classList.contains('ld-chamando')) return; const st0 = b.querySelector('.ld-st'); if (st0) st0.textContent = 'Chamando ' + (l.nome || 'o lead') + '…'; somChamando(); }, 4000);
     b.querySelector('[data-som]').onclick = ev => { const novo = !somLigado(); try { localStorage.setItem('aa_som_ligacao', novo ? '1' : '0'); } catch (e) {} ev.currentTarget.textContent = novo ? '🔔' : '🔕'; if (!novo) somChamandoParar(); else if (b.classList.contains('ld-chamando')) somChamando(); };
@@ -24828,6 +24834,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       b.querySelector('.ld-full').innerHTML = '<span class="ld-ic">📵</span><div class="ld-tx"><b>' + escL(nm2) + ' não atendeu</b><small>Chamou por ' + (seg >= 60 ? Math.floor(seg / 60) + ' min ' + (seg % 60) + ' s' : seg + ' s') + ' · tentativa registrada · lembrete para amanhã às 10h</small></div>' +
         '<button class="ld-b ld-pri" data-de>↻ Ligar de novo</button><button class="ld-b" data-msg>💬 Mandar mensagem</button><button class="ld-b" data-fe>Fechar</button>';
       const full = b.querySelector('.ld-full');
+      { const bts = document.createElement('div'); bts.className = 'ld-bts'; full.querySelectorAll(':scope > .ld-b').forEach(x => bts.appendChild(x)); full.appendChild(bts); }
       full.querySelector('[data-de]').onclick = () => { b.remove(); LD = null; ligarDireto(l); };
       full.querySelector('[data-msg]').onclick = () => { b.remove(); LD = null; irConversas(l, false);
         // deixa pronta (sem enviar) uma mensagem avisando da tentativa; você revisa e envia
@@ -24928,8 +24935,8 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     // 7.16: volume e viva-voz do celular, direto do CRM
     const mk = (txt, tit, fn) => { const x = document.createElement('button'); x.className = 'ld-b'; x.textContent = txt; x.title = tit; x.onclick = fn; return x; };
     const bvm = mk('🔉 −', 'Diminuir o volume da ligação', () => ligadorReq('/volume?d=down').catch(() => {}));
-    const bvp = mk('🔊 +', 'Aumentar o volume da ligação', () => ligadorReq('/volume?d=up').catch(() => {}));
-    let viva = false; const bvv = mk('📢 Viva-voz', 'Ligar o alto-falante do celular', async () => { bvv.disabled = true; try { const r = await ligadorReq('/vivavoz', 9000); if (r && r.ok) { viva = !viva; bvv.classList.toggle('ld-na', viva); bvv.textContent = viva ? '📢 Viva-voz ligado' : '📢 Viva-voz'; } else aviso((r && r.erro) || 'Não consegui ligar o viva-voz.'); } catch (e) { aviso('O Ligador não respondeu.'); } bvv.disabled = false; });
+    const bvp = mk('🔊 +', 'Aumentar o volume da ligação', () => { ligadorReq('/volume?d=up').catch(() => {}); ligadorReq('/volpc').catch(() => {}); });
+    let viva = false; const bvv = mk('📢 Viva-voz', 'Som pelo alto-falante do CELULAR (use quando estiver com o celular, não no notebook)', async () => { bvv.disabled = true; try { const r = await ligadorReq('/vivavoz', 9000); if (r && r.ok) { viva = !viva; bvv.classList.toggle('ld-na', viva); bvv.textContent = viva ? '📢 Viva-voz ligado' : '📢 Viva-voz'; } else aviso((r && r.erro) || 'Não consegui ligar o viva-voz.'); } catch (e) { aviso('O Ligador não respondeu.'); } bvv.disabled = false; });
     const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(bvm); br.before(bvp); br.before(bvv); br.before(bd); }
     const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => ligadorReq('/desligar').catch(() => {});
     // acompanha a ligação no celular: chamando → atendeu → encerrou (sozinho)
@@ -24947,7 +24954,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const ativa = e.estado === 'ACTIVE' || e.estado === 'ON_HOLD';
       const emCurso = ativa || /DIALING|CONNECTING|PULLING|DISCONNECTING/.test(e.estado || '') || e.callState === 2;
       if (emCurso) viu = true;
-      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
+      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
       if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
