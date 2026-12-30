@@ -24943,14 +24943,17 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     ['[data-at]', '[data-na]'].forEach(q => { const x = b.querySelector(q); if (x) x.hidden = true; });
     const bm = document.createElement('button'); bm.className = 'ld-b'; bm.textContent = '🎙️ Mudo'; bm.title = 'Silenciar o microfone na ligação';
     let mudo = false; bm.onclick = () => { ligadorReq('/mudo').catch(() => {}); mudo = !mudo; bm.textContent = mudo ? '🔇 Sem som' : '🎙️ Mudo'; bm.classList.toggle('ld-na', mudo); };
-    const bd = document.createElement('button'); bd.className = 'ld-b ld-enc'; bd.textContent = '📴 Desligar'; bd.onclick = () => ligadorReq('/desligar').catch(() => {});
+    const bd = document.createElement('button'); bd.className = 'ld-b ld-enc'; bd.textContent = '📴 Desligar';
+    bd.onclick = () => { bd.disabled = true; bd.textContent = 'Encerrando…'; const st2 = b.querySelector('.ld-st'); if (st2) st2.textContent = 'Encerrando a ligação…'; ligadorReq('/desligar', 8000).catch(() => {}); setTimeout(() => ligadorReq('/desligar', 8000).catch(() => {}), 2500); setTimeout(() => { if (document.body.contains(b) && bd.disabled) acabar(); }, 6000); };
     // 7.16: volume (com barrinha) e por onde sai o som (notebook, celular ou viva-voz) — o botão reage na hora
     const mk = (txt, tit, fn) => { const x = document.createElement('button'); x.className = 'ld-b'; x.textContent = txt; x.title = tit; x.onclick = fn; return x; };
     const vol = document.createElement('span'); vol.className = 'ld-vol'; vol.title = 'Volume da ligação';
     let nivel = 7, maxV = 10;
     const desenha = () => { const n = Math.round(nivel / maxV * 10); vol.querySelector('.ld-vb').innerHTML = Array.from({ length: 10 }, (_, k) => '<i class="' + (k < n ? 'on' : '') + '"></i>').join(''); };
     vol.innerHTML = '<button class="ld-vbt" data-vd title="Diminuir">−</button><span class="ld-vb"></span><button class="ld-vbt" data-vu title="Aumentar">+</button>';
-    const ajusta = d => { const passo = Math.max(1, Math.round(maxV / 10)) * 2; nivel = Math.max(0, Math.min(maxV, nivel + (d > 0 ? passo : -passo))); desenha(); ligadorReq('/volume?d=' + (d > 0 ? 'up' : 'down'), 6000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); if (d > 0) ligadorReq('/volpc').catch(() => {}); };
+    let pend = 0, tVol = null;
+    const ajusta = d => { nivel = Math.max(0, Math.min(maxV, nivel + d)); desenha(); pend += d; clearTimeout(tVol);
+      tVol = setTimeout(() => { const n = pend; pend = 0; if (!n) return; ligadorReq('/volume?d=' + (n > 0 ? 'up' : 'down') + '&n=' + Math.abs(n), 6000).catch(() => {}); if (n > 0) ligadorReq('/volpc').catch(() => {}); }, 350); };
     vol.querySelector('[data-vd]').onclick = () => ajusta(-1); vol.querySelector('[data-vu]').onclick = () => ajusta(1); desenha();
     const rota = document.createElement('span'); rota.className = 'ld-rota'; rota.title = 'Por onde sai o som da ligação';
     let rotaAtual = (() => { try { return localStorage.getItem('aa_som_rota') || 'notebook'; } catch (e) { return 'notebook'; } })();
@@ -24960,13 +24963,15 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       try { const r = await ligadorReq('/audio?para=' + k, 25000); if (!r || !r.ok) { rotaAtual = antes; marca(antes); if (!auto) aviso((r && r.erro) || 'Não consegui mudar o som.'); } } catch (e) { rotaAtual = antes; marca(antes); if (!auto) aviso('O Ligador não respondeu.'); }
       rota.classList.remove('busy'); };
     rota.querySelectorAll('[data-rt]').forEach(x => x.onclick = () => mudaRota(x.dataset.rt));
-    rotaAtual = (r && r.modo === 'notebook') ? 'notebook' : 'celular'; marca(rotaAtual);
+    nivel = 10; desenha();
     const bvm = vol, bvp = rota, bvv = document.createElement('span');
-    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(vol); br.before(rota); br.before(bd); }
+    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(vol); br.before(bd); }
     const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => ligadorReq('/desligar').catch(() => {});
     // acompanha a ligação no celular: chamando → atendeu → encerrou (sozinho)
     let atendeu = false, viu = false, preciso = false, falhas = 0; const t0 = Date.now();
+    let acabou = false;
     const acabar = () => {
+      if (acabou) return; acabou = true;
       clearInterval(tm); [bm, bd, bvm, bvp, bvv].forEach(x => x.remove());
       if (!document.body.contains(b)) return;
       if (atendeu) { const enc = b.querySelector('.ld-enc'); if (enc) enc.click(); }
@@ -24979,7 +24984,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const ativa = e.estado === 'ACTIVE' || e.estado === 'ON_HOLD';
       const emCurso = ativa || /DIALING|CONNECTING|PULLING|DISCONNECTING/.test(e.estado || '') || e.callState === 2;
       if (emCurso) viu = true;
-      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
+      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).catch(() => {}); nivel = maxV; desenha(); ligadorReq('/volpc', 5000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
       if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
