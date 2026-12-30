@@ -8927,7 +8927,7 @@ function startActivityTracking() {
   // em vez de continuar rodando a cada 1/4/5min em cada aba esquecida
   // aberta em segundo plano.
   activityTimer = trackInterval(setInterval(skipInBackground(ping), 300000)); // otimizado: 5min ao invés de 1min
-  trackInterval(setInterval(skipInBackground(verificarSessao), 60 * 1000)); // checa a cada 1min — reage rápido quando o admin remove/suspende alguém
+  trackInterval(setInterval(skipInBackground(verificarSessao), 3 * 60 * 1000)); // economia: 3 min (antes 1 min)
   trackInterval(setInterval(skipInBackground(garantirSessaoValida), 4 * 60 * 1000)); // renova o token do Supabase Auth antes de vencer, evitando "JWT expired"
   window._bgSaver.onVisible.push(ping, verificarSessao, garantirSessaoValida);
 
@@ -18910,7 +18910,7 @@ function limparErrosLocais() {
       });
     })();
     setTimeout(saudeResumo, 800);
-    if (!st.saudeTimer) st.saudeTimer = setInterval(saudeResumo, 10 * 60e3);
+    if (!st.saudeTimer) st.saudeTimer = setInterval(saudeResumo, 5 * 3600e3);   // economia: 5 h (antes 10 min)
   }
   function renderFiltros(){
     const f = [
@@ -18993,7 +18993,21 @@ function limparErrosLocais() {
     const tFoco = document.activeElement && document.activeElement.id === 'aai-txt' ? [document.activeElement.selectionStart, document.activeElement.selectionEnd] : null;
     // a conversa aberta só é baixada de novo quando chega mensagem nova nela, ao trocar de conversa, ou a cada 2 min
     if (!rolar && !st.threadSujo && st.threadLead === String(st.sel) && Date.now() - (st.threadEm || 0) < 300e3 && document.getElementById('aai-th')) return;
-    const msgs = await _origGet('whatsapp_conversas', `?lead_id=eq.${encodeURIComponent(st.sel)}&select=*&order=enviada_em.asc&limit=500`).catch(() => []) || [];
+    // economia (7.16): a conversa aberta é guardada; nas atualizações busca só as mensagens dos últimos minutos (e o status de entrega delas)
+    st.thC = st.thC || {}; const ck = String(st.sel), cache = st.thC[ck];
+    let msgs;
+    if (cache && Date.now() - cache.em < 4 * 3600e3 && cache.msgs.length) {   // conversa inteira de novo só a cada 4 h
+      const base = Date.parse(cache.msgs[cache.msgs.length - 1].enviada_em) || Date.now();
+      const desde = new Date(Math.min(base, Date.now()) - 15 * 60e3).toISOString();
+      const novas = await _origGet('whatsapp_conversas', `?lead_id=eq.${encodeURIComponent(st.sel)}&enviada_em=gte.${encodeURIComponent(desde)}&select=*&order=enviada_em.asc&limit=200`).catch(() => null);
+      if (novas) { const porId = new Map(cache.msgs.map(m => [String(m.id), m])); novas.forEach(m => porId.set(String(m.id), m)); msgs = [...porId.values()].sort((x, y) => String(x.enviada_em).localeCompare(String(y.enviada_em))).slice(-500); }
+      else msgs = cache.msgs;
+      st.thC[ck] = { msgs, em: cache.em };
+    } else {
+      msgs = await _origGet('whatsapp_conversas', `?lead_id=eq.${encodeURIComponent(st.sel)}&select=*&order=enviada_em.asc&limit=500`).catch(() => []) || [];
+      st.thC[ck] = { msgs, em: Date.now() };
+      const ks = Object.keys(st.thC); if (ks.length > 25) delete st.thC[ks[0]];
+    }
     st.threadSujo = false; st.threadLead = String(st.sel); st.threadEm = Date.now();
     if (String(l.id) !== String(st.sel)) return;
     const assinatura = st.sel + '|' + msgs.length + '|' + msgs.filter(m => m.status_entrega === 'read').length + '|' + msgs.filter(m => m.status_entrega === 'delivered').length + '|' + (msgs.length ? msgs[msgs.length - 1].enviada_em : '') + '|' + (l.automacao_whatsapp_status || '') + '|' + (l.status || '') + '|' + Math.floor(Date.now() / 600000);
@@ -19568,7 +19582,8 @@ function limparErrosLocais() {
     } catch (e) { fecharPainel(); alert(e.message); }
   };
   window.aaiRecusar = async () => { const c = LG.oferta; LG.vistas[c.id] = 'recusou'; fecharPainel(); call('recusar', { call_id: c.id }).catch(() => {}); };
-  setInterval(() => { if (typeof user !== 'undefined' && user) verTocando(); }, 4000);
+  // economia (7.16): só procura ligação tocando quando a ligação pelo WhatsApp estiver ativa e o CRM estiver na tela
+  setInterval(() => { let on = false; try { on = localStorage.getItem('aa_wal_ativa') === '1'; } catch (e) {} if (on && typeof user !== 'undefined' && user) verTocando(); }, 6000);
   // colar print (Ctrl+V) na caixa de mensagem: abre a mesma janela de envio de arquivo
   window.aaiColar = ev => {
     const itens = (ev.clipboardData && ev.clipboardData.items) || [];
@@ -19969,7 +19984,7 @@ function limparErrosLocais() {
   // ---------------------------------------------------------------- encaixe
   window.renderCloserAgenda = function(){ renderNova(); carregarExtras(false); };
   try { renderCloserAgenda = window.renderCloserAgenda; } catch (e) {}
-  setInterval(() => { if (!user) return; if (!document.hidden) renderNova(); verificarAlertas(); }, 30000);
+  setInterval(() => { if (!user) return; if (!document.hidden) renderNova(); verificarAlertas(); }, 60000);   // economia: 60 s (antes 30 s); o alerta continua funcionando com o CRM minimizado
   setInterval(() => { if (user && !document.hidden) carregarExtras(true); }, 600000);   // economia de Egress: 10 min e só com o CRM visível
 })();
 </script>
@@ -20306,7 +20321,7 @@ function limparErrosLocais() {
   function iniciar(){
     criarBotao();
     carregar();
-    setInterval(() => { if (document.hidden) { alertar(); badge(); return; } criarBotao(); carregar(); }, 60000);
+    let _mtUlt = Date.now(); setInterval(() => { if (document.hidden) { alertar(); badge(); return; } criarBotao(); if (Date.now() - _mtUlt > 170000) { _mtUlt = Date.now(); carregar(); } else { alertar(); badge(); } }, 60000);   // economia: busca a cada 3 min
   }
   // espera o login do CRM
   const espera = setInterval(() => { if (typeof user !== 'undefined' && user && document.querySelector('.topbar-user')) { clearInterval(espera); iniciar(); } }, 1000);
@@ -20465,7 +20480,7 @@ function limparErrosLocais() {
       else { f.className = ''; f.innerHTML = ''; }
     } catch (_) {}
   };
-  setTimeout(aaCreditoChecar, 4000); setInterval(aaCreditoChecar, 15 * 60000);
+  setTimeout(aaCreditoChecar, 4000); setInterval(aaCreditoChecar, 30 * 60000);   // economia: 30 min (antes 15 min)
 })();
 </script>
 <!-- ===== Tema "Azul profissional" das Conversas (4.32): lateral escura separada, conversa em fundo azul com escritório ou desenhos, balões claros de alto contraste ===== -->
@@ -20626,7 +20641,7 @@ function limparErrosLocais() {
         lista.forEach((a) => { try { new Notification(a.titulo, { body: a.corpo, tag: 'reuniao-' + a.id, requireInteraction: true }); } catch (e) {} });
     } catch (e) {}
   }
-  setInterval(conferir, 60_000); setTimeout(conferir, 8000);
+  let _arUlt = 0; setInterval(() => { const gap = 115000; if (Date.now() - _arUlt < gap) return; _arUlt = Date.now(); conferir(); }, 30_000); setTimeout(() => { _arUlt = Date.now(); conferir(); }, 8000);   // economia: a cada 2 min (antes 1 min)
   // notificação do sistema mesmo com o CRM fechado (Web Push)
   let aaPushOk = false;
   function b64ToU8(b) { const p = '='.repeat((4 - b.length % 4) % 4); const r = atob((b + p).replace(/-/g, '+').replace(/_/g, '/')); return Uint8Array.from(r, (c) => c.charCodeAt(0)); }
@@ -25015,7 +25030,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
   let WAL = null, WALem = 0;
   async function walStatus(forcar) {
     if (WAL && !forcar && Date.now() - WALem < 600000) return WAL;
-    try { WAL = await chamarWa('wa_ligacao_status', forcar ? { agora: true } : {}); WALem = Date.now(); } catch (e) { WAL = WAL || {}; }
+    try { WAL = await chamarWa('wa_ligacao_status', forcar ? { agora: true } : {}); WALem = Date.now(); try { localStorage.setItem('aa_wal_ativa', WAL && WAL.ativa ? '1' : '0'); } catch (e) {} } catch (e) { WAL = WAL || {}; }
     return WAL;
   }
   async function walAtivar(btn) {
