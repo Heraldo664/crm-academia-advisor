@@ -24338,6 +24338,18 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
 #aa-lg .lg-acts{display:flex;gap:8px;margin-left:auto}#aa-lg .lg-b{border:1px solid #CFDAE5;background:#fff;color:#0B2438;border-radius:12px;padding:10px 16px;font:inherit;font-weight:700;cursor:pointer}
 #aa-lg .lg-go{display:inline-flex;align-items:center;gap:8px;background:#16A34A;border-color:#16A34A;color:#fff;box-shadow:0 10px 22px -10px rgb(22 163 74/.9)}#aa-lg .lg-go:hover{background:#15803D}#aa-lg .lg-go:disabled{opacity:.45;cursor:not-allowed;box-shadow:none}
 @media(max-width:520px){#aa-lg .lg-pill{padding:4px 8px}#aa-lg .lg-foot{flex-direction:column;align-items:stretch}#aa-lg .lg-acts{margin-left:0}#aa-lg .lg-acts .lg-b{flex:1}}
+/* 7.16 · volume e saída do som na barra da ligação */
+#aa-ld .ld-vol{display:inline-flex;align-items:center;gap:6px;border:1px solid rgb(255 255 255/.35);border-radius:10px;padding:3px 6px}
+#aa-ld .ld-vbt{background:transparent;border:0;color:#fff;font:inherit;font-weight:800;font-size:16px;width:24px;height:26px;border-radius:7px;cursor:pointer}#aa-ld .ld-vbt:hover{background:rgb(255 255 255/.12)}#aa-ld .ld-vbt:active{transform:scale(.9)}
+#aa-ld .ld-vb{display:inline-flex;align-items:flex-end;gap:2px;height:16px}
+#aa-ld .ld-vb i{display:block;width:4px;border-radius:2px;background:rgb(255 255 255/.22);transition:background .12s}
+#aa-ld .ld-vb i:nth-child(1){height:5px}#aa-ld .ld-vb i:nth-child(2){height:6px}#aa-ld .ld-vb i:nth-child(3){height:7px}#aa-ld .ld-vb i:nth-child(4){height:8px}#aa-ld .ld-vb i:nth-child(5){height:9px}#aa-ld .ld-vb i:nth-child(6){height:10px}#aa-ld .ld-vb i:nth-child(7){height:12px}#aa-ld .ld-vb i:nth-child(8){height:13px}#aa-ld .ld-vb i:nth-child(9){height:15px}#aa-ld .ld-vb i:nth-child(10){height:16px}
+#aa-ld .ld-vb i.on{background:#22C55E}
+#aa-ld .ld-rota{display:inline-flex;border:1px solid rgb(255 255 255/.35);border-radius:10px;overflow:hidden}
+#aa-ld .ld-rota button{background:transparent;border:0;color:#fff;font:inherit;font-size:12.5px;font-weight:600;padding:7px 9px;cursor:pointer;white-space:nowrap}
+#aa-ld .ld-rota button+button{border-left:1px solid rgb(255 255 255/.2)}
+#aa-ld .ld-rota button.on{background:#fff;color:#0B2438;font-weight:800}
+#aa-ld .ld-rota.busy button.on{background:#FDE68A}
 /* 7.16 · discador compacto */
 #aa-lg .lg-box{max-width:470px;border-radius:18px}
 #aa-lg .lg-head{padding:14px 16px;gap:12px;border-radius:18px 18px 0 0}
@@ -24932,12 +24944,25 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
     const bm = document.createElement('button'); bm.className = 'ld-b'; bm.textContent = '🎙️ Mudo'; bm.title = 'Silenciar o microfone na ligação';
     let mudo = false; bm.onclick = () => { ligadorReq('/mudo').catch(() => {}); mudo = !mudo; bm.textContent = mudo ? '🔇 Sem som' : '🎙️ Mudo'; bm.classList.toggle('ld-na', mudo); };
     const bd = document.createElement('button'); bd.className = 'ld-b ld-enc'; bd.textContent = '📴 Desligar'; bd.onclick = () => ligadorReq('/desligar').catch(() => {});
-    // 7.16: volume e viva-voz do celular, direto do CRM
+    // 7.16: volume (com barrinha) e por onde sai o som (notebook, celular ou viva-voz) — o botão reage na hora
     const mk = (txt, tit, fn) => { const x = document.createElement('button'); x.className = 'ld-b'; x.textContent = txt; x.title = tit; x.onclick = fn; return x; };
-    const bvm = mk('🔉 −', 'Diminuir o volume da ligação', () => ligadorReq('/volume?d=down').catch(() => {}));
-    const bvp = mk('🔊 +', 'Aumentar o volume da ligação', () => { ligadorReq('/volume?d=up').catch(() => {}); ligadorReq('/volpc').catch(() => {}); });
-    let viva = false; const bvv = mk('📢 Viva-voz', 'Som pelo alto-falante do CELULAR (use quando estiver com o celular, não no notebook)', async () => { bvv.disabled = true; try { const r = await ligadorReq('/vivavoz', 9000); if (r && r.ok) { viva = !viva; bvv.classList.toggle('ld-na', viva); bvv.textContent = viva ? '📢 Viva-voz ligado' : '📢 Viva-voz'; } else aviso((r && r.erro) || 'Não consegui ligar o viva-voz.'); } catch (e) { aviso('O Ligador não respondeu.'); } bvv.disabled = false; });
-    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(bvm); br.before(bvp); br.before(bvv); br.before(bd); }
+    const vol = document.createElement('span'); vol.className = 'ld-vol'; vol.title = 'Volume da ligação';
+    let nivel = 7, maxV = 10;
+    const desenha = () => { const n = Math.round(nivel / maxV * 10); vol.querySelector('.ld-vb').innerHTML = Array.from({ length: 10 }, (_, k) => '<i class="' + (k < n ? 'on' : '') + '"></i>').join(''); };
+    vol.innerHTML = '<button class="ld-vbt" data-vd title="Diminuir">−</button><span class="ld-vb"></span><button class="ld-vbt" data-vu title="Aumentar">+</button>';
+    const ajusta = d => { const passo = Math.max(1, Math.round(maxV / 10)) * 2; nivel = Math.max(0, Math.min(maxV, nivel + (d > 0 ? passo : -passo))); desenha(); ligadorReq('/volume?d=' + (d > 0 ? 'up' : 'down'), 6000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); if (d > 0) ligadorReq('/volpc').catch(() => {}); };
+    vol.querySelector('[data-vd]').onclick = () => ajusta(-1); vol.querySelector('[data-vu]').onclick = () => ajusta(1); desenha();
+    const rota = document.createElement('span'); rota.className = 'ld-rota'; rota.title = 'Por onde sai o som da ligação';
+    let rotaAtual = (() => { try { return localStorage.getItem('aa_som_rota') || 'notebook'; } catch (e) { return 'notebook'; } })();
+    rota.innerHTML = [['notebook', '💻 Notebook'], ['celular', '📱 Celular'], ['vivavoz', '📢 Viva-voz']].map(([k, t]) => '<button data-rt="' + k + '">' + t + '</button>').join('');
+    const marca = k => rota.querySelectorAll('[data-rt]').forEach(x => x.classList.toggle('on', x.dataset.rt === k));
+    const mudaRota = async (k, auto) => { const antes = rotaAtual; rotaAtual = k; marca(k); rota.classList.add('busy'); if (!auto) { try { localStorage.setItem('aa_som_rota', k); } catch (e) {} }
+      try { const r = await ligadorReq('/audio?para=' + k, 12000); if (!r || !r.ok) { rotaAtual = antes; marca(antes); if (!auto) aviso((r && r.erro) || 'Não consegui mudar o som.'); } } catch (e) { rotaAtual = antes; marca(antes); if (!auto) aviso('O Ligador não respondeu.'); }
+      rota.classList.remove('busy'); };
+    rota.querySelectorAll('[data-rt]').forEach(x => x.onclick = () => mudaRota(x.dataset.rt));
+    marca(rotaAtual);
+    const bvm = vol, bvp = rota, bvv = document.createElement('span');
+    const br = b.querySelector('[data-r]'); if (br) { br.before(bm); br.before(vol); br.before(rota); br.before(bd); }
     const bc = b.querySelector('[data-can]'); if (bc) bc.onclick = () => ligadorReq('/desligar').catch(() => {});
     // acompanha a ligação no celular: chamando → atendeu → encerrou (sozinho)
     let atendeu = false, viu = false, preciso = false, falhas = 0; const t0 = Date.now();
@@ -24954,7 +24979,7 @@ code.mk-k{background:#EEF6FC;border:1px solid #D7E8F3;border-radius:6px;padding:
       const ativa = e.estado === 'ACTIVE' || e.estado === 'ON_HOLD';
       const emCurso = ativa || /DIALING|CONNECTING|PULLING|DISCONNECTING/.test(e.estado || '') || e.callState === 2;
       if (emCurso) viu = true;
-      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
+      if (ativa && !atendeu) { atendeu = true; ligadorReq('/volume?d=up&max=1', 8000).then(r => { if (r && r.nivel >= 0 && r.max > 0) { nivel = r.nivel; maxV = r.max; desenha(); } }).catch(() => {}); ligadorReq('/volpc', 5000).catch(() => {}); setTimeout(() => mudaRota(rotaAtual, true), 1200); const at = b.querySelector('[data-at]'); if (at) at.click(); b.querySelectorAll('.ld-enc').forEach(x => { if (x !== bd) x.hidden = true; }); }
       if (viu && !emCurso && e.callState === 0) return acabar();
       if (!viu && Date.now() - t0 > 20000) { clearInterval(tm); somChamandoParar(); aviso('O CRM mandou o celular ligar, mas ele não começou a chamar. Olhe a tela do celular da empresa: se aparecer um pedido de permissão para fazer chamadas, toque em Permitir (ou Sempre permitir) e tente de novo.'); const na = b.querySelector('[data-na]'); if (na) { na.hidden = false; } }
       // celular sem informação de "atendeu": mostra os botões manuais depois de 10 s
