@@ -10173,54 +10173,61 @@ function renderKPIsMacro() {
 }
 
 // ─── Nota de Eficiência Comercial (0 a 10) ──────────────────────────────
-// Combina 3 pilares com pesos iguais, a partir de dados já carregados:
-//  1) Conversão: % de leads ativos (não "Contatar") que fecharam
-//  2) Saúde do pipeline: % de leads SEM alerta de follow-up (sem risco de esfriar)
-//  3) Ritmo comercial: % de leads "Contatar" sendo atendidos a tempo (sem atraso de SLA)
+// Usa o MESMO período escolhido no topo do Dashboard (como os cards ao lado).
+// Antes somava todo o histórico: a fila antiga de leads nunca contatados
+// derrubava a nota para sempre, mesmo com o mês indo bem.
+// 3 pilares (pesos 40/35/25), só com leads que entraram no período:
+//  1) Conversão: taxa de fechamento do período comparada à média histórica
+//     da própria equipe (igual ou acima da média = pilar completo)
+//  2) Follow-up: % dos leads em andamento sem alerta de 2+ dias parado
+//  3) 1º contato: % dos leads que saíram de "Contatar" em até 4h
+//     (quem entrou há menos de 4h ainda não conta como atraso)
+function calcularNotaEficiencia(lista, periodo, agora) {
+  const inP = s => { const d = isoToLocalDate(s); return d && d >= periodo.inicio && d <= periodo.fim; };
+  const doPeriodo = lista.filter(l => inP(l.criado_em));
+  const fechadosP = lista.filter(l => l.status === 'Fechado' && inP(l.data_compra_prevista || l.criado_em)).length;
+  if (doPeriodo.length === 0 && fechadosP === 0) return null;
+
+  const fechHist = lista.filter(l => l.status === 'Fechado').length;
+  const taxaHist = lista.length ? fechHist / lista.length : 0;
+  const taxaP = doPeriodo.length ? Math.min(1, fechadosP / doPeriodo.length) : 1;
+  const pConversao = taxaHist > 0 ? Math.min(1, taxaP / taxaHist) : (taxaP > 0 ? 1 : 0);
+
+  const andamento = doPeriodo.filter(l => FOLLOWUP_ATIVOS.includes(l.status));
+  const comAlerta = andamento.filter(l => followupAlerta(l)).length;
+  const pFollow = andamento.length ? 1 - comAlerta / andamento.length : 1;
+
+  const avaliaveis = doPeriodo.filter(l => l.status !== 'Contatar' || (l.criado_em && (agora - new Date(l.criado_em)) / 60000 > 240));
+  const atrasados = avaliaveis.filter(l => l.status === 'Contatar').length;
+  const pContato = avaliaveis.length ? 1 - atrasados / avaliaveis.length : 1;
+
+  const nota = Math.round((pConversao * 0.4 + pFollow * 0.35 + pContato * 0.25) * 100) / 10;
+  return { nota, leads: doPeriodo.length, fechados: fechadosP, taxaP, taxaHist, pFollow, pContato, andamento: andamento.length, avaliaveis: avaliaveis.length };
+}
+
 function renderNotaEficiencia() {
   const el = document.getElementById('kpi-eficiencia-num');
   const sub = document.getElementById('kpi-eficiencia-sub');
+  const box = document.getElementById('kpi-eficiencia-mes');
   if (!el) return;
-
-  const ativos = leads.filter(l => l.status && l.status !== 'Perdido');
-  const totalAtivos = ativos.length;
-
-  // Pilar 1 — Conversão (fechados / leads que já passaram de "Contatar")
-  const avancaram = ativos.filter(l => l.status !== 'Contatar').length;
-  const fechados = ativos.filter(l => l.status === 'Fechado').length;
-  const pConversao = avancaram > 0 ? fechados / avancaram : 0;
-
-  // Pilar 2 — Saúde do pipeline (sem alerta de follow-up estagnado)
-  const comAlerta = ativos.filter(l => typeof followupAlerta === 'function' && followupAlerta(l)).length;
-  const pSaude = totalAtivos > 0 ? 1 - (comAlerta / totalAtivos) : 1;
-
-  // Pilar 3 — Ritmo no primeiro contato (leads em "Contatar" há mais de 4h, sem SLA)
-  const filaContatar = leads.filter(l => l.status === 'Contatar');
-  const atrasados = filaContatar.filter(l => {
-    if (!l.criado_em) return false;
-    const minutos = (Date.now() - new Date(l.criado_em)) / 60000;
-    return minutos > 240; // mais de 4h sem contato = atraso de SLA
-  }).length;
-  const pRitmo = filaContatar.length > 0 ? 1 - (atrasados / filaContatar.length) : 1;
-
-  const nota = totalAtivos === 0 && filaContatar.length === 0
-    ? null
-    : Math.round((pConversao * 0.4 + pSaude * 0.35 + pRitmo * 0.25) * 100) / 10;
-
-  if (nota === null) {
+  const r = calcularNotaEficiencia(leads, dashPeriodoAtual, Date.now());
+  if (!r) {
     el.textContent = '—';
     el.style.color = 'var(--muted)';
-    if (sub) sub.textContent = 'sem dados suficientes ainda';
+    if (sub) sub.textContent = 'sem leads neste período';
     return;
   }
-
+  const nota = r.nota;
   const corNota = nota >= 8 ? 'var(--green)' : nota >= 6 ? 'var(--yellow)' : 'var(--red)';
   const conceito = nota >= 9 ? 'Excelente' : nota >= 8 ? 'Ótimo' : nota >= 6.5 ? 'Bom' : nota >= 5 ? 'Atenção' : 'Crítico';
+  const pct = v => Math.round(v * 100) + '%';
   el.textContent = nota.toFixed(1);
   el.style.color = corNota;
   if (sub) {
-    sub.innerHTML = `<span style="color:${corNota};font-weight:700">${conceito}</span> · conversão, follow-up e ritmo de contato`;
+    const amostra = r.leads < 10 ? ` · poucos dados (${r.leads} ${r.leads === 1 ? 'lead' : 'leads'})` : '';
+    sub.innerHTML = `<span style="color:${corNota};font-weight:700">${conceito}</span> · conversão ${pct(r.taxaP)} (média ${pct(r.taxaHist)}) · follow-up ${pct(r.pFollow)} · 1º contato ${pct(r.pContato)}${amostra}`;
   }
+  if (box) box.title = `${dashPeriodoAtual.label}: ${r.leads} leads, ${r.fechados} fechamentos. Conversão do período comparada à média histórica da equipe (40%), leads em andamento sem alerta de 2+ dias parado (35%) e leads que saíram de "Contatar" em até 4h (25%).`;
 }
 
 function renderDashGeral() {
