@@ -18386,12 +18386,14 @@ function limparErrosLocais() {
     try { p = await aaCall('aa-whatsapp', 'prospeccao_painel'); } catch (e) { erro = e.message; }
     if (!p) return `<div class="aa-box" style="margin:6px 0 14px"><h4 style="margin:0 0 6px">📣 Prospecção ativa e indicações</h4><span class="aa-no">${aaEsc(erro || 'sem dados')}</span><div style="font-size:14px;color:var(--muted)">Publique a aa-whatsapp nova e rode o SQL 42.</div></div>`;
     const c = p.config || {}, e = p.estado || {}, q = String(e.qualidade || '').toUpperCase();
+    window.__aaReatLigada = !!c.reativacao_ligada;
     const cor = q === 'GREEN' ? '🟢' : q === 'YELLOW' ? '🟡' : q === 'RED' ? '🔴' : '⚪';
     const quando = e.verificado_em ? new Date(e.verificado_em).toLocaleString('pt-BR', { day: '2-digit', month: '2-digit', hour: '2-digit', minute: '2-digit' }) : 'nunca';
-    const est = !c.ligada && !c.indicacao_ligada ? '<span style="color:var(--muted)">Desligadas</span>' : e.pausado_motivo ? `<b class="aa-no">Pausadas: ${aaEsc(e.pausado_motivo)}</b>` : (e.modelo_pendente || e.modelo_ind_pendente) ? `<b class="aa-no">Modelo ${aaEsc(e.modelo_pendente || e.modelo_ind_pendente)} não encontrado na Meta: confira o nome do modelo</b>` : '<b class="aa-ok">Rodando (só com qualidade GREEN, seg–sex, 9h–18h)</b>';
+    const est = !c.ligada && !c.indicacao_ligada && !c.reativacao_ligada ? '<span style="color:var(--muted)">Desligadas</span>' : e.pausado_motivo ? `<b class="aa-no">Pausadas: ${aaEsc(e.pausado_motivo)}</b>` : (e.modelo_pendente || e.modelo_ind_pendente) ? `<b class="aa-no">Modelo ${aaEsc(e.modelo_pendente || e.modelo_ind_pendente)} não encontrado na Meta: confira o nome do modelo</b>` : '<b class="aa-ok">Rodando (só com qualidade GREEN, seg–sex, 9h–18h)</b>';
     return `<div class="aa-box" style="margin:6px 0 14px"><h4 style="margin:0 0 6px">📣 Prospecção ativa e indicações</h4>
       <div style="font-size:15px;margin-bottom:6px">Qualidade do número: <b>${cor} ${aaEsc(q || 'sem leitura')}</b>${e.tier ? ` · limite ${aaEsc(e.tier)}` : ''} <span style="font-size:14px;color:var(--muted)">(verificado ${aaEsc(quando)})</span></div>
-      <div style="font-size:15px;margin-bottom:6px">Enviados hoje: prospecção <b>${p.hoje.prospeccao}/${p.limite_hoje.prospeccao}</b> · pedidos de indicação <b>${p.hoje.indicacao}/${p.limite_hoje.indicacao}</b></div>
+      <div style="font-size:15px;margin-bottom:6px">Enviados hoje: prospecção <b>${p.hoje.prospeccao}/${p.limite_hoje.prospeccao}</b> · pedidos de indicação <b>${p.hoje.indicacao}/${p.limite_hoje.indicacao}</b>${p.hoje.reativacao !== undefined ? ` · reativações iniciadas <b>${p.hoje.reativacao}/${p.limite_hoje.reativacao}</b>` : ''}</div>
+      ${p.reativacao ? `<div style="font-size:15px;margin-bottom:6px">Leads parados prontos para reativar: <b>${aaEsc(p.reativacao.elegiveis_limite || p.reativacao.elegiveis)}</b> · em cadência agora: <b>${p.reativacao.em_cadencia}</b></div>` : ''}
       <div style="font-size:14px;margin-bottom:8px">Situação: ${est}${c.ligada && e.liberada_em ? ` · rampa desde ${aaEsc(String(e.liberada_em).split('-').reverse().join('/'))}` : ''}</div>
       <div class="aa-grid2">
         <div><label>Prospecção ativa (status Contatar)</label><select id="aa-pr-lig"><option value="0" ${!c.ligada?'selected':''}>Desligada</option><option value="1" ${c.ligada?'selected':''}>Ligada</option></select></div>
@@ -18400,7 +18402,11 @@ function limparErrosLocais() {
         <div><label>Por dia depois da rampa</label><input id="aa-pr-lc" type="number" min="1" max="30" value="${aaEsc(c.limite_cheio ?? 30)}"></div>
         <div><label>Dias de rampa</label><input id="aa-pr-dr" type="number" min="0" max="30" value="${aaEsc(c.dias_rampa ?? 7)}"></div>
         <div><label>Pedidos de indicação por dia</label><input id="aa-pr-il" type="number" min="1" max="30" value="${aaEsc(c.indicacao_limite_dia ?? 10)}"></div>
+        <div><label>Reativação de leads parados</label><select id="aa-pr-rt"><option value="0" ${!c.reativacao_ligada?'selected':''}>Desligada</option><option value="1" ${c.reativacao_ligada?'selected':''}>Ligada</option></select></div>
+        <div><label>Reativações iniciadas por dia</label><input id="aa-pr-rl" type="number" min="1" max="40" value="${aaEsc(c.reativacao_limite_dia ?? 15)}"></div>
+        <div><label>Parado há pelo menos (dias)</label><input id="aa-pr-rd" type="number" min="7" max="180" value="${aaEsc(c.reativacao_dias_parado ?? 14)}"></div>
       </div>
+      <div style="font-size:14px;color:var(--muted);margin-top:6px">Reativação: 4 toques com modelos já aprovados (retomada pelo objetivo do lead → depoimento do perfil → material → despedida), em dias e horários espaçados. Para na hora em que o lead responde, e a Bia conduz com investigação, visão e agendamento. Nunca repete o mesmo lead em menos de 90 dias.</div>
       <div class="aa-row" style="margin-top:8px"><button type="button" class="btn btn-primary btn-sm" onclick="aaProspSalvar()">Salvar</button><button type="button" class="btn btn-ghost btn-sm" onclick="aaProspVerificar()">Verificar qualidade agora</button><span id="aa-pr-msg" style="font-size:14.5px"></span></div>
       <div style="font-size:14px;color:var(--muted);margin-top:6px">Só envia com a qualidade GREEN. Com YELLOW ou RED, para sozinho e cria a tarefa "⚠️ Qualidade da conta WhatsApp caiu, prospecção pausada". Só leads com cadastro em formulário do site, mais recentes primeiro, um por vez com intervalo aleatório. Quem responde SAIR ou "não tenho interesse" nunca mais entra.</div></div>`;
   }
@@ -18408,7 +18414,9 @@ function limparErrosLocais() {
     const m = document.getElementById('aa-pr-msg'); m.textContent = 'Salvando...';
     const v = id => document.getElementById(id).value;
     try {
-      await aaCall('aa-whatsapp', 'prospeccao_salvar', { ligada: v('aa-pr-lig') === '1', indicacao_ligada: v('aa-pr-ind') === '1', limite_inicial: v('aa-pr-li'), limite_cheio: v('aa-pr-lc'), dias_rampa: v('aa-pr-dr'), indicacao_limite_dia: v('aa-pr-il') });
+      const rtAntes = !!(window.__aaReatLigada);
+      if (v('aa-pr-rt') === '1' && !rtAntes && !confirm('Ligar a reativação? A Bia vai começar a mandar os modelos aprovados para os leads parados, até o limite por dia. Cada modelo custa cerca de R$ 0,32 na Meta.')) { m.textContent = ''; return; }
+      await aaCall('aa-whatsapp', 'prospeccao_salvar', { ligada: v('aa-pr-lig') === '1', indicacao_ligada: v('aa-pr-ind') === '1', limite_inicial: v('aa-pr-li'), limite_cheio: v('aa-pr-lc'), dias_rampa: v('aa-pr-dr'), indicacao_limite_dia: v('aa-pr-il'), reativacao_ligada: v('aa-pr-rt') === '1', reativacao_limite_dia: v('aa-pr-rl'), reativacao_dias_parado: v('aa-pr-rd') });
       m.innerHTML = '<span class="aa-ok">Salvo.</span>'; setTimeout(() => aaTab(), 800);
     } catch (e) { m.innerHTML = `<span class="aa-no">${aaEsc(e.message)}</span>`; }
   };
